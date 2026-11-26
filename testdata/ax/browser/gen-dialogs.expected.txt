@@ -1,0 +1,14 @@
+=== step 0
+0 AXWebArea Shop, URL: example.com/page
+	1 button Buy
+	2 container Confirm purchase
+		3 heading Confirm purchase, Value: 2
+			4 text Confirm purchase
+		5 text You will be charged $10.
+		6 button Pay
+		7 button Close
+	8 container Session expiring
+		9 text Your session expires in 1 minute.
+		10 button Stay signed in
+
+The focused UI element is 7 button Close

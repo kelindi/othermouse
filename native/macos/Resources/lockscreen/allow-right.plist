@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>class</key>
+	<string>evaluate-mechanisms</string>
+	<key>comment</key>
+	<string>Other Mouse lock-screen auto-unlock. Allows only when Other Mouse started an unlock attempt for an active agent turn and no physical input was seen since the lock. Removed by tcu-lockscreen.sh uninstall.</string>
+	<key>mechanisms</key>
+	<array>
+		<string>TCULockScreen:allow</string>
+	</array>
+	<key>shared</key>
+	<false/>
+	<key>tries</key>
+	<integer>1</integer>
+</dict>
+</plist>

@@ -1,0 +1,10 @@
+=== step 0
+0 AXWebArea Links, URL: example.com/path?x=1#top
+	1 link Description: a, Value: a.com/x
+	2 link Description: b, Value: b.com
+	3 link Description: c, Value: ftp://c.com/file
+	4 link Description: d, Value: wwwx.com/x?q=1#frag
+	5 link Description: e, Value: sub.www.e.com/
+	6 link Description: f, Value: mailto:f@example.com
+	7 link Description: g, Value: HTTPS://WWW.G.COM/X
+	8 link Description: h, Value: h.com/pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp?query=1#hash

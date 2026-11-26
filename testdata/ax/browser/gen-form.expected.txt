@@ -1,0 +1,67 @@
+=== step 0
+0 AXWebArea Sign up, URL: example.com/page
+	1 heading Create account, Value: 1
+		2 text Create account
+	3 container
+		4 text Full name
+		5 text field Full name, Value: Ada
+		6 text Email
+		7 text field Email, ID: email
+		8 text field Search the docs
+		9 text field (settable) Description: Password, Value: <redacted>
+		10 stepper (settable) Description: Age, Value: 42
+		11 slider (settable) Description: Volume, Value: 30, Details: 30 percent
+		12 checkbox (settable, integer) Subscribe, Value: 1
+		13 checkbox Terms, Value: 2
+		14 Plan
+			15 radio button (settable, integer) Free, Value: 1
+			16 radio button (settable, integer) Pro, Value: 0
+		17 switch (settable, boolean) Dark mode, Value: 0
+		18 combo box (collapsed) Country, Value: Canada, Secondary Actions: Expand
+			19 menu
+				20 (selected) Canada
+				21 Mexico
+		22 text entry area (settable) Description: Bio, Value: line one
+line two
+		23 date field (settable) Description: Day, Value: 2026-01-02
+		24 color well (settable) Description: Tint, Value: #ff0000
+		25 search text field (settable) Description: Query, Placeholder: Find…
+		26 button Create account
+		27 button Cancel
+
+The focused UI element is 5 text field Full name, Value: Ada
+=== step 1
+0 AXWebArea Sign up, URL: example.com/page
+	1 heading Create account, Value: 1
+		2 text Create account
+	3 container
+		4 text Full name
+		5 text field Full name, Value: Ada
+		6 text Email
+		7 text field Email, Value: ada@example.com, ID: email
+		8 text field Search the docs
+		9 text field (settable) Description: Password, Value: <redacted>
+		10 stepper (settable) Description: Age, Value: 42
+		11 slider (settable) Description: Volume, Value: 30, Details: 30 percent
+		12 checkbox (settable, integer) Subscribe, Value: 1
+		13 checkbox Terms, Value: 2
+		14 Plan
+			15 radio button (settable, integer) Free, Value: 1
+			16 radio button (settable, integer) Pro, Value: 0
+		17 switch (settable, boolean) Dark mode, Value: 0
+		18 combo box (collapsed) Country, Value: Canada, Secondary Actions: Expand
+			19 menu
+				20 (selected) Canada
+				21 Mexico
+		22 text entry area (settable) Description: Bio, Value: line one
+line two
+		23 date field (settable) Description: Day, Value: 2026-01-02
+		24 color well (settable) Description: Tint, Value: #ff0000
+		25 search text field (settable) Description: Query, Placeholder: Find…
+		26 button (disabled) Create account
+		27 button Cancel
+
+The focused UI element is 7 text field Email, Value: ada@example.com, ID: email
+=== step 2
+There has been no change in the accessibility tree.
+The focused UI element is 7 text field Email, Value: ada@example.com, ID: email

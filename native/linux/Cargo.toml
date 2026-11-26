@@ -1,0 +1,22 @@
+[package]
+name = "tcu-linux-driver"
+version = "0.1.0"
+edition = "2021"
+description = "tcu Linux driver: X11 + AT-SPI behind the TCUComputerUseIPC-1 socket"
+publish = false
+
+[[bin]]
+name = "tcu-linux-driver"
+path = "src/main.rs"
+
+[dependencies]
+serde = "1"
+serde_json = "1"
+x11rb = { version = "0.13", features = ["xtest", "xfixes"] }
+zbus = { version = "5", default-features = false, features = ["blocking-api", "async-io"] }
+jpeg-encoder = "0.6"
+base64 = "0.22"
+libc = "0.2"
+
+[profile.release]
+strip = true

@@ -1,0 +1,12 @@
+=== step 0
+0 AXWebArea States, URL: example.com/page
+	1 button (disabled) Disabled
+	2 link (disabled) Disabled link
+	3 button Busy
+	4 container (selected) pic, Description: Selected box, Value: inside
+	5 container (selectable) a
+b
+	6 checkbox Required, Value: 0
+	7 button Described, Help: tooltip text
+	8 button Aria described
+	9 slide Carousel, Value: 3

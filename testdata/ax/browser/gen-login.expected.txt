@@ -1,0 +1,22 @@
+=== step 0
+0 AXWebArea Example Login, URL: example.com/login
+	1 heading Sign in, Value: 1
+	2 text Welcome back to the example site.
+	3 text field (settable) Description: Email, ID: email
+	4 checkbox (settable, integer) Remember me, Value: 0
+	5 combo box (collapsed) Country, Value: Canada, Secondary Actions: Expand
+	6 link Description: Forgot password?, Value: example.com/forgot
+	7 button Sign in
+
+=== step 1
+0 AXWebArea Example Login, URL: example.com/login
+	1 heading Sign in, Value: 1
+	2 text Welcome back to the example site.
+	3 text field (settable) Description: Email, Value: bob@x.com, ID: email
+	4 checkbox (settable, integer) Remember me, Value: 0
+	5 combo box (collapsed) Country, Value: Canada, Secondary Actions: Expand
+	6 link Description: Forgot password?, Value: example.com/forgot
+	7 button (disabled) Signing in…
+	8 container Checking credentials
+
+The focused UI element is 3 text field (settable) Description: Email, Value: bob@x.com, ID: email

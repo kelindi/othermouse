@@ -1,0 +1,9 @@
+=== step 0
+0 AXWebArea Host page, URL: example.com/page
+	1 heading Payment, Value: 2
+	2 container Card form
+		3 AXWebArea Pay, URL: pay.example/frame
+			4 text field (settable) Description: Card number, Value: <redacted>
+			5 button Pay now
+	6 container Ad
+		7 AXWebArea Page, URL: example.com/page

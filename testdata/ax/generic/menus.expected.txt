@@ -1,0 +1,10 @@
+=== step 0
+0 AXWebArea Menus, URL: example.com/
+	1 menu bar
+		2 File
+		3 Edit
+		4 menu File
+			5 New
+			6 (selected) Open
+			7 (disabled) Close
+	8 pop up button Sort, Value: Name

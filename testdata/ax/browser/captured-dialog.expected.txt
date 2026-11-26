@@ -1,0 +1,31 @@
+=== step 0
+0 AXWebArea Dialogs, URL: 127.0.0.1:8000/dialog
+	1 text Behind
+	2 container Confirm
+		3 heading Confirm, Value: 2, ID: t
+			4 text Confirm
+		5 text Sure?
+		6 button Yes
+		7 button No
+	8 text Saved!
+	9 text 3 items
+	10 progress indicator 30
+	11 level indicator 0.5
+	12 image Logo
+	13 image
+
+=== step 1
+0 AXWebArea Dialogs, URL: 127.0.0.1:8000/dialog
+	1 text Behind
+	2 container Confirm
+		3 heading Confirm, Value: 2, ID: t
+			4 text Confirm
+		5 text Sure?
+		6 button Yes
+		7 button No
+	8 text Saved!
+	9 text 3 items
+	10 progress indicator 30
+	11 level indicator 0.5
+	12 image Logo
+	13 image

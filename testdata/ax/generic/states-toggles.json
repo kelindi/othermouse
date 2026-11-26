@@ -1,0 +1,108 @@
+{
+ "steps": [
+  {
+   "full": false,
+   "root": {
+    "key": "root",
+    "role": "AXWebArea",
+    "title": "Toggles",
+    "url": "https://example.com/",
+    "children": [
+     {
+      "key": "k51",
+      "role": "AXCheckBox",
+      "roleDescription": "checkbox",
+      "title": "Off",
+      "value": 0,
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k52",
+      "role": "AXCheckBox",
+      "roleDescription": "checkbox",
+      "title": "On",
+      "value": 1,
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k53",
+      "role": "AXCheckBox",
+      "roleDescription": "checkbox",
+      "title": "Mixed",
+      "value": 2,
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k54",
+      "role": "AXRadioButton",
+      "roleDescription": "radio button",
+      "title": "Radio on",
+      "value": 1,
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k55",
+      "role": "AXRadioButton",
+      "roleDescription": "radio button",
+      "title": "Radio off",
+      "value": 0,
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k56",
+      "role": "AXCheckBox",
+      "subrole": "AXSwitch",
+      "roleDescription": "switch",
+      "title": "Wifi",
+      "value": 1,
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k57",
+      "role": "AXHeading",
+      "roleDescription": "heading",
+      "title": "Title",
+      "value": 1
+     },
+     {
+      "key": "k58",
+      "role": "AXHeading",
+      "roleDescription": "heading",
+      "title": "Subtitle",
+      "value": 3
+     }
+    ]
+   }
+  }
+ ]
+}

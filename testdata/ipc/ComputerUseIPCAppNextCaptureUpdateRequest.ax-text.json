@@ -1,0 +1,8 @@
+{
+ "request": {"requestID": "6F1C2A1E-0B7D-4C55-9E54-1A3F0C9B2D11"},
+ "response": {
+  "type": "ax_text",
+  "app": {"pid": 4242, "bundleIdentifier": "com.apple.TextEdit", "appPath": "/System/Applications/TextEdit.app"},
+  "text": "Computer Use state (CUA App Version: 0.1.0)\nWindow: \"Untitled\", App: TextEdit.\n0 standard window Untitled"
+ }
+}

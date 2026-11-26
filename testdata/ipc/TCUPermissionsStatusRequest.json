@@ -1,0 +1,9 @@
+{
+ "request": {
+  "prompt": false
+ },
+ "response": {
+  "accessibility": true,
+  "screenRecording": false
+ }
+}

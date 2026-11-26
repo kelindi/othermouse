@@ -1,0 +1,6 @@
+=== step 0
+0 AXWebArea Focus, URL: example.com/
+	1 button Not focused
+	2 text field (settable) Description: Email, Value: a@b.c, ID: email
+
+The focused UI element is 2 text field (settable) Description: Email, Value: a@b.c, ID: email

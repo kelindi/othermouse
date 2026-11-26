@@ -1,0 +1,13 @@
+{
+ "request": {
+  "app": "TextEdit"
+ },
+ "response": {
+  "decision": "allowed",
+  "target": {
+   "bundleIdentifier": "com.apple.TextEdit",
+   "displayName": "TextEdit",
+   "appPath": "/System/Applications/TextEdit.app"
+  }
+ }
+}

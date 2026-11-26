@@ -1,0 +1,35 @@
+{
+  "manifest_version": 3,
+  "name": "Other Mouse",
+  "description": "Lets your AI agents use this browser in the background through Other Mouse.",
+  "version": "0.1.0.1",
+  "version_name": "0.1.0-beta.1",
+  "minimum_chrome_version": "125",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAke6c/vNrN18knaTgITjVMnnYYpOFwLOMzE6UsJLWy0msvFjEEs8n3G4uCmD868VEHLkMt2SnkutKE37QpKxZ5hnZN/Yobx/uzBsN7HaVRLUURKud4dIz4ljpJzzBAX0/OkQjghXprCivuOTEo+KJB7W8QKe/U5JJQV8kEQ4RRIBYie59AoyKyA0rirq+RL6b4oy6r+MWaSZ4Rdp/LiS39//J/jzs87baVgwCFiAN40dXhcKYXtwKCkNy1N8xMl97s9/BwsqtA0sa+EZDHQ68wyKhbt46vVJhkP5UOLXRowdir2coFCbaaAHkLcAea3J6lL4R0xYWIwVQ0X4eVweT1wIDAQAB",
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "permissions": [
+    "debugger",
+    "tabs",
+    "tabGroups",
+    "nativeMessaging",
+    "scripting",
+    "downloads",
+    "history",
+    "bookmarks",
+    "storage",
+    "alarms",
+    "webNavigation"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ]
+}

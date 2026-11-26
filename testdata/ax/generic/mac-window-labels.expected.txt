@@ -1,0 +1,12 @@
+=== step 0
+0 standard window Document
+	1 toolbar
+		2 button Save, Description: Save the document, Help: Saves to disk
+		3 button Back
+	4 text entry area (settable) [truncated to visible range] tail of a long document
+	5 menu bar
+		6 menu bar item Apple
+		7 menu bar item (selected) File
+			8 menu
+				9 New
+				10 (disabled) Save…

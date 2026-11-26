@@ -1,0 +1,133 @@
+=== step 0
+0 AXWebArea Shop, URL: shop.example/
+	1 content list
+		2 container
+			3 link Description: Product number 0 with a fairly long descriptive title, Value: shop.example/p/0
+			4 text USD 0.99
+		5 container
+			6 link Description: Product number 1 with a fairly long descriptive title, Value: shop.example/p/1
+			7 text USD 1.99
+		8 container
+			9 link Description: Product number 2 with a fairly long descriptive title, Value: shop.example/p/2
+			10 text USD 2.99
+		11 container
+			12 link Description: Product number 3 with a fairly long descriptive title, Value: shop.example/p/3
+			13 text USD 3.99
+		14 container
+			15 link Description: Product number 4 with a fairly long descriptive title, Value: shop.example/p/4
+			16 text USD 4.99
+		17 container
+			18 link Description: Product number 5 with a fairly long descriptive title, Value: shop.example/p/5
+			19 text USD 5.99
+		20 container
+			21 link Description: Product number 6 with a fairly long descriptive title, Value: shop.example/p/6
+			22 text USD 6.99
+		23 container
+			24 link Description: Product number 7 with a fairly long descriptive title, Value: shop.example/p/7
+			25 text USD 7.99
+		26 container
+			27 link Description: Product number 8 with a fairly long descriptive title, Value: shop.example/p/8
+			28 text USD 8.99
+		29 container
+			30 link Description: Product number 9 with a fairly long descriptive title, Value: shop.example/p/9
+			31 text USD 9.99
+		32 container
+			33 link Description: Product number 10 with a fairly long descriptive title, Value: shop.example/p/10
+			34 text USD 10.99
+		35 container
+			36 link Description: Product number 11 with a fairly long descriptive title, Value: shop.example/p/11
+			37 text USD 11.99
+		38 container
+			39 link Description: Product number 12 with a fairly long descriptive title, Value: shop.example/p/12
+			40 text USD 12.99
+		41 container
+			42 link Description: Product number 13 with a fairly long descriptive title, Value: shop.example/p/13
+			43 text USD 13.99
+		44 container
+			45 link Description: Product number 14 with a fairly long descriptive title, Value: shop.example/p/14
+			46 text USD 14.99
+		47 container
+			48 link Description: Product number 15 with a fairly long descriptive title, Value: shop.example/p/15
+			49 text USD 15.99
+		50 container
+			51 link Description: Product number 16 with a fairly long descriptive title, Value: shop.example/p/16
+			52 text USD 16.99
+		53 container
+			54 link Description: Product number 17 with a fairly long descriptive title, Value: shop.example/p/17
+			55 text USD 17.99
+		56 container
+			57 link Description: Product number 18 with a fairly long descriptive title, Value: shop.example/p/18
+			58 text USD 18.99
+		59 container
+			60 link Description: Product number 19 with a fairly long descriptive title, Value: shop.example/p/19
+			61 text USD 19.99
+		62 container
+			63 link Description: Product number 20 with a fairly long descriptive title, Value: shop.example/p/20
+			64 text USD 20.99
+		65 container
+			66 link Description: Product number 21 with a fairly long descriptive title, Value: shop.example/p/21
+			67 text USD 21.99
+		68 container
+			69 link Description: Product number 22 with a fairly long descriptive title, Value: shop.example/p/22
+			70 text USD 22.99
+		71 container
+			72 link Description: Product number 23 with a fairly long descriptive title, Value: shop.example/p/23
+			73 text USD 23.99
+		74 container
+			75 link Description: Product number 24 with a fairly long descriptive title, Value: shop.example/p/24
+			76 text USD 24.99
+		77 container
+			78 link Description: Product number 25 with a fairly long descriptive title, Value: shop.example/p/25
+			79 text USD 25.99
+		80 container
+			81 link Description: Product number 26 with a fairly long descriptive title, Value: shop.example/p/26
+			82 text USD 26.99
+		83 container
+			84 link Description: Product number 27 with a fairly long descriptive title, Value: shop.example/p/27
+			85 text USD 27.99
+		86 container
+			87 link Description: Product number 28 with a fairly long descriptive title, Value: shop.example/p/28
+			88 text USD 28.99
+		89 container
+			90 link Description: Product number 29 with a fairly long descriptive title, Value: shop.example/p/29
+			91 text USD 29.99
+		92 container
+			93 link Description: Product number 30 with a fairly long descriptive title, Value: shop.example/p/30
+			94 text USD 30.99
+		95 container
+			96 link Description: Product number 31 with a fairly long descriptive title, Value: shop.example/p/31
+			97 text USD 31.99
+		98 container
+			99 link Description: Product number 32 with a fairly long descriptive title, Value: shop.example/p/32
+			100 text USD 32.99
+		101 container
+			102 link Description: Product number 33 with a fairly long descriptive title, Value: shop.example/p/33
+			103 text USD 33.99
+		104 container
+			105 link Description: Product number 34 with a fairly long descriptive title, Value: shop.example/p/34
+			106 text USD 34.99
+		107 container
+			108 link Description: Product number 35 with a fairly long descriptive title, Value: shop.example/p/35
+			109 text USD 35.99
+		110 container
+			111 link Description: Product number 36 with a fairly long descriptive title, Value: shop.example/p/36
+			112 text USD 36.99
+		113 container
+			114 link Description: Product number 37 with a fairly long descriptive title, Value: shop.example/p/37
+			115 text USD 37.99
+		116 container
+			117 link Description: Product number 38 with a fairly long descriptive title, Value: shop.example/p/38
+			118 text USD 38.99
+		119 container
+			120 link Description: Product number 39 with a fairly long descriptive title, Value: shop.example/p/39
+			121 text USD 39.99
+
+=== step 1
+The following is a diff from the previous accessibility tree with ~ and + representing changed and added elements, respectively. Removed elements are summarized by ID range.
+~			25 text USD 7.99 (SALE)
+=== step 2
+The following is a diff from the previous accessibility tree with ~ and + representing changed and added elements, respectively. Removed elements are summarized by ID range.
++	122 button Accept cookies
+=== step 3
+The following is a diff from the previous accessibility tree with ~ and + representing changed and added elements, respectively. Removed elements are summarized by ID range.
+Removed element IDs: 17-19

@@ -1,0 +1,22 @@
+0 window Untitled - Notepad
+	1 edit (focused, settable) Text Editor, Value: hello tcu
+		2 scroll bar (disabled) Vertical
+			3 button (disabled) Line up
+			4 thumb (disabled) Position
+			5 button (disabled) Line down
+	6 status bar
+		8 text Ln 1, Col 10 100% Windows (CRLF) UTF-8
+	12 title bar Value: Untitled - Notepad
+		13 menu bar System Menu Bar
+			14 menu item (collapsed) System, Secondary Actions: Expand
+		15 button Minimize, Description: Minimizes the window.
+		16 button Maximize, Description: Maximizes the window.
+		17 button Close, Description: Closes the window.
+	18 menu bar Application
+		19 menu item (collapsed) File, Secondary Actions: Expand
+		20 menu item (collapsed) Edit, Secondary Actions: Expand
+		21 menu item (collapsed) Format, Secondary Actions: Expand
+		22 menu item (collapsed) View, Secondary Actions: Expand
+		23 menu item (collapsed) Help, Secondary Actions: Expand
+
+Focused element: 1 edit (settable) Text Editor

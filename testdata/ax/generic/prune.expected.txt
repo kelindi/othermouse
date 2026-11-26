@@ -1,0 +1,7 @@
+=== step 0
+0 AXWebArea Prune, URL: example.com/
+	1 button Kept without actions
+	2 button
+	3 image
+	4 container Named empty
+	5 text field (settable)

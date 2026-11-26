@@ -1,0 +1,8 @@
+{
+ "request": {},
+ "response": {
+  "bundleIdentifier": "com.apple.TextEdit",
+  "name": "TextEdit",
+  "windowTitle": "Untitled"
+ }
+}

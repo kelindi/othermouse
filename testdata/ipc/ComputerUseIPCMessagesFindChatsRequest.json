@@ -1,0 +1,49 @@
+{
+ "request": {
+  "participants": [
+   "Alice"
+  ],
+  "exactParticipants": false,
+  "fromDate": 813110400,
+  "unreadOnly": false,
+  "limit": 20
+ },
+ "response": {
+  "chats": [
+   {
+    "guid": "iMessage;-;+15550000001",
+    "displayName": "Alice Example",
+    "service": "iMessage",
+    "lastMessageDate": 815702400,
+    "participants": [
+     "p1"
+    ],
+    "unreadCount": 2
+   },
+   {
+    "guid": "iMessage;+;chat100",
+    "displayName": "Weekend Plans",
+    "service": "iMessage",
+    "lastMessageDate": 815698800,
+    "participants": [
+     "p1",
+     "p2"
+    ]
+   }
+  ],
+  "participants": [
+   {
+    "localRef": "p1",
+    "handle": "+15550000001",
+    "name": "Alice Example",
+    "service": "iMessage"
+   },
+   {
+    "localRef": "p2",
+    "handle": "bob@example.com",
+    "service": "iMessage"
+   }
+  ],
+  "hasMore": false
+ }
+}

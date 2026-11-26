@@ -1,0 +1,35 @@
+0 window *Untitled - Notepad
+	1 window Notepad
+		2 text Do you want to save changes to Untitled?
+		3 button (focused) Save
+		4 button Don't Save
+		5 button Cancel
+		6 title bar Value: Notepad
+			7 button Close, Description: Closes the window.
+	8 edit (settable) Text Editor, Value: hello tcu\nsecond\tline
+		9 scroll bar (disabled) Vertical
+			10 button (disabled) Line up
+			11 thumb (disabled) Position
+			12 button (disabled) Line down
+	13 status bar
+		15 text Ln 1, Col 10 100% Windows (CRLF) UTF-8
+	19 title bar Value: *Untitled - Notepad
+		20 menu bar System Menu Bar
+			21 menu item (collapsed) System, Secondary Actions: Expand
+		22 button Minimize, Description: Minimizes the window.
+		23 button Maximize, Description: Maximizes the window.
+		24 button Close, Description: Closes the window.
+	25 menu bar Application
+		26 menu item (collapsed) File, Secondary Actions: Expand
+		27 menu item (collapsed) Edit, Secondary Actions: Expand
+		28 menu item (collapsed) Format, Secondary Actions: Expand
+		29 menu item (collapsed) View, Secondary Actions: Expand
+		30 menu item (collapsed) Help, Secondary Actions: Expand
+
+Focused element: 3 button Save
+
+Selected text: second
+
+Document text:
+hello tcu
+second	line

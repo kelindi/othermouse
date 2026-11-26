@@ -1,0 +1,26 @@
+{
+  "name": "@tcu/browser",
+  "version": "0.0.0",
+  "private": true,
+  "description": "CDP browser service, backends (managed Chromium, extension via native host, mcpapps), MV3 extension",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./client": {
+      "types": "./dist/client/index.d.ts",
+      "default": "./dist/client/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "extension",
+    "docs",
+    "src/site-instructions.json"
+  ],
+  "dependencies": {
+    "playwright-core": "^1.65.0"
+  }
+}

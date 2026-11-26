@@ -1,0 +1,22 @@
+{
+  "name": "tcu",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "packageManager": "pnpm@10.29.3",
+  "scripts": {
+    "build": "tsc -b",
+    "typecheck": "tsc -b --noEmit",
+    "test": "vitest run",
+    "swift:build": "swift build --package-path native/macos",
+    "swift:test": "swift test --package-path native/macos",
+    "app": "make -C native/macos app"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.0",
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.0"
+  }
+}

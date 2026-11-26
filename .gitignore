@@ -1,0 +1,9 @@
+node_modules/
+.build/
+dist/
+*.app/
+.DS_Store
+native/macos/build/
+target/
+/build/
+*.actual.txt

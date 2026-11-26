@@ -1,0 +1,10 @@
+[
+  { "name": "browser-basics", "mode": "included", "summary": "How browser tabs, accessibility state and element indices work." },
+  { "name": "tab-mentions-iab", "mode": "included", "summary": "Working in the Other Mouse browser.", "when": { "browserTypes": ["iab"] } },
+  { "name": "tab-claiming-chrome", "mode": "included", "summary": "Working with the user's own Chrome tabs.", "when": { "browserTypes": ["extension"] } },
+  { "name": "dialogs-files-downloads", "mode": "included", "summary": "JavaScript dialogs, file uploads and downloads.", "when": { "requiredApiMembers": ["Tab.playwright"] } },
+  { "name": "playwright", "mode": "lookup", "summary": "Read before using tab.playwright locators, DOM snapshots or evaluate.", "when": { "requiredApiMembers": ["Tab.playwright"] } },
+  { "name": "local-web-apps", "mode": "lookup", "summary": "Read when building or testing a web app on localhost." },
+  { "name": "cdp", "mode": "lookup", "summary": "Read before calling raw Chrome DevTools Protocol methods through the cdp tab capability.", "when": { "requiredTabCapabilities": ["cdp"] } },
+  { "name": "confirmations", "mode": "model", "summary": "When to ask the user before acting.", "requiredFor": ["tab_cdp_call", "tab_cdp_events", "webmcp_invoke_tool", "browser_management_call"] }
+]

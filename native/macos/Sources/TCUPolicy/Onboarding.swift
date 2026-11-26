@@ -1,0 +1,839 @@
+import AppKit
+import SwiftUI
+import TCUOverlay
+import TCUProtocol
+import TCUDesk
+
+private typealias P = PolicyStyle
+
+/// First-launch onboarding: one calm 440 pt window, four steps — Welcome, Permissions,
+/// Agents, Try it — plus Chrome, an optional side trip from Try it. Shown on first launch, from the status menu's
+/// "Set up…", at Agents from Settings' "Add to agents…", and at Permissions whenever a required permission turns off.
+/// Completion is `onboarding.completed` (a version) in `~/.tcu/config.json`.
+enum OnboardingStep: Int, CaseIterable, Comparable, Sendable {
+    case welcome, permissions, agents, desks, tryIt, browser
+    static func < (a: Self, b: Self) -> Bool { a.rawValue < b.rawValue }
+    /// The steps the dots count; `browser` is reached only from Try it.
+    static let main: [Self] = [.welcome, .permissions, .agents, .desks, .tryIt]
+
+    var name: String {
+        switch self {
+        case .welcome: "Welcome"; case .permissions: "Permissions"; case .agents: "Agents"
+        case .desks: DeskText.settingTitle; case .tryIt: "Try it"; case .browser: "Chrome"
+        }
+    }
+}
+
+/// The rules, without UI (unit-tested).
+enum Onboarding {
+    /// Bump to show onboarding again to everyone after an update that needs it.
+    static let version = 1
+
+    /// Continue is enabled: Permissions needs both; the rest (the browser is optional) are always done.
+    static func satisfied(_ step: OnboardingStep, permissions p: TCUPermissionsStatus, bridge: Bool) -> Bool {
+        step != .permissions || (p.accessibility && p.screenRecording)
+    }
+
+    /// The steps this Mac shows, in order: Desks only where desks can be made. Chrome is a side trip, not in the list.
+    static func steps(desks: Bool) -> [OnboardingStep] { OnboardingStep.main.filter { desks || $0 != .desks } }
+
+    /// "Skip for now" shows on Permissions while it is not done.
+    static func skippable(_ step: OnboardingStep) -> Bool { step == .permissions }
+
+    /// What to show when the service starts. An agent's launch shows Permissions only when one is off. A user's launch
+    /// shows everything the first time, and resumes an unfinished run (macOS's "Quit & Reopen" after the Screen
+    /// Recording grant) at Permissions while one is off, else where the user had got to; Permissions when one is off later.
+    static func launchStep(completed: Bool, reached: OnboardingStep = .welcome, permissions p: TCUPermissionsStatus,
+                           byAgent: Bool = false) -> OnboardingStep? {
+        let granted = p.accessibility && p.screenRecording
+        if completed || byAgent { return granted ? nil : .permissions }
+        if reached == .welcome { return .welcome }
+        return granted ? max(reached, .agents) : .permissions
+    }
+
+    /// Closing the window counts as done once the user got past Permissions (a stray Esc on Welcome doesn't).
+    static func completesOnClose(at step: OnboardingStep) -> Bool { step >= .agents }
+
+    /// A grant that looks stale: the user came back from System Settings over 10 s ago and it is still off (macOS keeps
+    /// the toggle on for an old signature of the app; TCC can't be read to tell).
+    static func stale(granted: Bool, returnedAt: Date?, now: Date = Date()) -> Bool {
+        !granted && returnedAt.map { now.timeIntervalSince($0) > 10 } == true
+    }
+
+    static func isCompleted(_ root: [String: Any]) -> Bool {
+        ((root["onboarding"] as? [String: Any])?["completed"] as? Int ?? 0) >= version
+    }
+
+    static func isCompleted(at url: URL = OverlayConfig.defaultURL) -> Bool {
+        (try? ConfigFile.read(url)).map(isCompleted) ?? false
+    }
+
+    /// The furthest step an unfinished run got to (`onboarding.step`).
+    static func reached(at url: URL = OverlayConfig.defaultURL) -> OnboardingStep {
+        let raw = ((try? ConfigFile.read(url))?["onboarding"] as? [String: Any])?["step"] as? Int
+        return raw.flatMap(OnboardingStep.init(rawValue:)) ?? .welcome
+    }
+
+    static func markReached(_ step: OnboardingStep, at url: URL = OverlayConfig.defaultURL) throws {
+        guard step > reached(at: url) else { return }
+        var root = try ConfigFile.read(url)
+        ConfigFile.set(&root, ["onboarding", "step"], step.rawValue)
+        try ConfigFile.write(root, to: url)
+    }
+
+    /// Writes `onboarding.completed`, keeping every other key.
+    static func markCompleted(at url: URL = OverlayConfig.defaultURL) throws {
+        var root = try ConfigFile.read(url)
+        ConfigFile.set(&root, ["onboarding", "completed"], version)
+        try ConfigFile.write(root, to: url)
+    }
+}
+
+/// One permission: its TCC service name (for `tccutil`) and System Settings pane.
+enum Permission: String, CaseIterable, Sendable {
+    case accessibility = "Accessibility", screenRecording = "ScreenCapture"
+    var title: String { self == .accessibility ? "Accessibility" : "Screen Recording" }
+    var pane: URL {
+        URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_\(self == .accessibility ? "Accessibility" : "ScreenCapture")")!
+    }
+    func granted(_ s: TCUPermissionsStatus) -> Bool { self == .accessibility ? s.accessibility : s.screenRecording }
+
+    /// Opens the Privacy pane with the drag card under it. No macOS request prompt: its "Open System Settings" alert
+    /// (and Deny) only adds a step, since dragging the app into the list adds and enables it.
+    @MainActor func open() {
+        ExpectedActivations.shared.expect(bundleID: "com.apple.systempreferences", for: 5)  // even if an agent drives it
+        NSWorkspace.shared.open(pane)
+        DragToSettings.shared.show(for: self) { self.granted(PermissionsWindowController.status()) }
+    }
+}
+
+/// The browser bridge: the `com.othermouse.browser` native-messaging host (`othermouse install chrome`) and
+/// the unpacked extension.
+enum BrowserBridge {
+    static let chromeDir = "Library/Application Support/Google/Chrome"
+    /// Home-relative user-data roots of the Chromium browsers `install chrome` registers with (browserRoots in
+    /// packages/browser/src/native-host/install.ts).
+    static let roots = [
+        "Google/Chrome", "Google/Chrome Beta", "Google/Chrome Canary", "Google/Chrome for Testing", "Chromium",
+        "Microsoft Edge", "Microsoft Edge Beta", "Microsoft Edge Dev", "Microsoft Edge Canary",
+        "BraveSoftware/Brave-Browser", "Vivaldi", "Arc/User Data",
+    ].map { "Library/Application Support/\($0)" }
+    /// Where `install chrome` copies the extension (Chrome's Load unpacked picker can't open an .app bundle).
+    static let copiedExtension = "Library/Application Support/Other Mouse/extension"
+
+    /// The host is registered with any of the browsers.
+    static func installed(home: URL) -> Bool {
+        roots.contains {
+            FileManager.default.fileExists(atPath: home.appendingPathComponent("\($0)/NativeMessagingHosts/com.othermouse.browser.json").path)
+        }
+    }
+
+    static func chromeInstalled(home: URL, apps: Harness.AppLookup) -> Bool {
+        apps("com.google.Chrome") != nil || FileManager.default.fileExists(atPath: home.appendingPathComponent(chromeDir).path)
+    }
+
+    /// The copy `install chrome` made, else the bundled `Contents/Resources/extension`, else the checkout's
+    /// packages/browser/extension (dev builds).
+    static func extensionDir(home: URL = FileManager.default.homeDirectoryForCurrentUser,
+                             resources: URL? = Bundle.main.resourceURL) -> URL {
+        let copied = home.appendingPathComponent(copiedExtension)
+        if FileManager.default.fileExists(atPath: copied.appendingPathComponent("manifest.json").path) { return copied }
+        if let r = resources?.appendingPathComponent("extension"), FileManager.default.fileExists(atPath: r.path) { return r }
+        return URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .appendingPathComponent("../../../../packages/browser/extension").standardized
+    }
+}
+
+enum TestDriveState: Equatable { case idle, running, done, failed(String) }
+
+@MainActor
+final class OnboardingModel: ObservableObject {
+    @Published var step = OnboardingStep.welcome
+    /// The direction of the last move (the slide follows it).
+    @Published var forward = true
+    /// Permissions and agents: the same model (and views) as the permissions window.
+    let perms = PermissionsModel()
+    @Published var stale: Set<Permission> = []
+    @Published var bridge = false
+    @Published var chrome = false
+    @Published var bridgeBusy = false
+    @Published var bridgeError: String?
+    /// "Set Up for Me": Other Mouse installs the connector and loads the extension itself (ChromeSetup).
+    @Published var chromeSetup = TestDriveState.idle
+    @Published var showManualChrome = false
+    @Published var drive = TestDriveState.idle
+    /// The last step's "Open at login" checkbox, applied when onboarding completes.
+    @Published var openAtLogin = true
+    /// The Desks step's switch (`desks.enabled`), written when the user continues from that step (so the test drive
+    /// after it already uses a desk). On for a first run.
+    @Published var desks = true
+    /// This Mac can make desks (the UI demo always shows the step); without that the step is left out.
+    var desksAvailable: Bool { still || DeskManager.shared.available }
+    var steps: [OnboardingStep] { Onboarding.steps(desks: desksAvailable) }
+    var storeDesks: (Bool) -> Void = { _ in }
+    /// Opened straight at Chrome (from Settings or the menu): just that page, with Done instead of Back/Continue.
+    @Published var standalone = false
+    /// The furthest step, kept so a relaunch resumes there.
+    var onStep: (OnboardingStep) -> Void = { _ in }
+    /// When the user came back to this window after opening a permission's pane.
+    var returnedAt: [Permission: Date] = [:]
+    private var opened: Set<Permission> = []
+    /// UI demo: fixed statuses, no transitions.
+    var statusOverride: TCUPermissionsStatus?
+    var still = false
+    var close: () -> Void = {}
+    var finish: () -> Void = {}
+
+    var status: TCUPermissionsStatus {
+        TCUPermissionsStatus(accessibility: perms.accessibility, screenRecording: perms.screenRecording)
+    }
+    var satisfied: Bool { Onboarding.satisfied(step, permissions: status, bridge: bridge) }
+    var motion: Animation? {
+        still || NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? nil : .easeOut(duration: 0.18)
+    }
+
+    func refresh() {
+        let s = statusOverride ?? PermissionsWindowController.status()
+        if perms.accessibility != s.accessibility { perms.accessibility = s.accessibility }
+        if perms.screenRecording != s.screenRecording { perms.screenRecording = s.screenRecording }
+        perms.refreshAgents()
+        let b = BrowserBridge.installed(home: perms.home), c = BrowserBridge.chromeInstalled(home: perms.home, apps: perms.apps)
+        if bridge != b { bridge = b }
+        if chrome != c { chrome = c }
+        let st = Set(Permission.allCases.filter { Onboarding.stale(granted: $0.granted(s), returnedAt: returnedAt[$0]) })
+        if stale != st { stale = st }
+    }
+
+    func go(_ to: OnboardingStep) {
+        guard to != step else { return }
+        forward = to > step
+        withAnimation(motion) { step = to }
+        if forward { onStep(to) }
+    }
+
+    func next() {
+        switch step {
+        case .tryIt: finish()
+        case .browser: standalone ? close() : go(.tryIt, forward: true)
+        default:
+            if step == .desks { storeDesks(desks) }
+            if let i = steps.firstIndex(of: step), i + 1 < steps.count { go(steps[i + 1]) }
+        }
+    }
+
+    func back() {
+        if step == .browser { go(.tryIt, forward: false) } else if let i = steps.firstIndex(of: step), i > 0 { go(steps[i - 1]) }
+    }
+
+    /// Chrome is a side trip: it slides like a step but isn't one.
+    func go(_ to: OnboardingStep, forward: Bool) {
+        self.forward = forward
+        withAnimation(motion) { step = to }
+    }
+
+    func open(_ p: Permission) {
+        opened.insert(p)
+        returnedAt[p] = nil
+        p.open()
+    }
+
+    /// The window became key again: back from System Settings for every pane opened since.
+    func returned() {
+        DragToSettings.shared.hide()
+        for p in opened where returnedAt[p] == nil { returnedAt[p] = Date() }
+        opened = []
+    }
+
+    /// The stale-grant fix: forget the app's entry for `p` and open the pane again to drag it back in.
+    func reset(_ p: Permission) {
+        let id = Bundle.main.bundleIdentifier ?? "com.othermouse.app"
+        let t = Process()
+        t.executableURL = URL(fileURLWithPath: "/usr/bin/tccutil")
+        t.arguments = ["reset", p.rawValue, id]
+        try? t.run()
+        t.waitUntilExit()
+        stale.remove(p)
+        open(p)
+    }
+
+    func installBridge() {
+        guard let cli = perms.cli, !bridgeBusy, perms.blocked == nil else { return }
+        bridgeBusy = true
+        bridgeError = nil
+        let home = perms.home
+        Task {
+            bridgeError = await cli.run(["install", "chrome", "--write", home.path])
+            bridgeBusy = false
+            refresh()
+        }
+    }
+
+    func openExtensions() {
+        Task { _ = try? await ChromeSetup.openExtensionsPage() }
+    }
+
+    func setUpChrome() {
+        guard chromeSetup != .running, let cli = perms.cli, perms.blocked == nil else { return }
+        chromeSetup = .running
+        bridgeError = nil
+        let home = perms.home
+        Task {
+            if !bridge, let error = await cli.run(["install", "chrome", "--write", home.path]) {
+                chromeSetup = .failed(error)
+                showManualChrome = true
+                return
+            }
+            refresh()
+            do {
+                try await ChromeSetup.run(extensionDir: BrowserBridge.extensionDir(home: home))
+                withAnimation(motion) { chromeSetup = .done }
+            } catch {
+                chromeSetup = .failed(error.localizedDescription)
+                withAnimation(motion) { showManualChrome = true }
+            }
+            NSApp.activate()  // back to this window
+        }
+    }
+
+    func revealExtension() {
+        ExpectedActivations.shared.expect(bundleID: "com.apple.finder", for: 5)
+        NSWorkspace.shared.activateFileViewerSelecting([BrowserBridge.extensionDir(home: perms.home)])
+    }
+
+    func testDrive() {
+        guard drive != .running else { return }
+        drive = .running
+        Task {
+            do {
+                await TestDrive.bringForward(beside: OnboardingWindowController.shared.frame)
+                try await TestDrive.run()
+                withAnimation(motion) { drive = .done }
+            } catch {
+                let e = error as? ServiceError
+                drive = .failed(e?.code == .userStoppedSession ? "Stopped with Esc." : e?.message ?? error.localizedDescription)
+            }
+        }
+    }
+}
+
+@MainActor
+final class OnboardingWindowController: NSObject, NSWindowDelegate {
+    static let shared = OnboardingWindowController()
+    let model = OnboardingModel()
+    private var window: NSWindow?
+    var frame: NSRect? { window?.frame }
+    private var timer: Timer?
+    /// Both permissions were on at the last check (the watch shows Permissions when that turns off).
+    private var wasGranted = false
+    /// Where completion is kept (the UI demo points it at a throwaway file).
+    var configURL = OverlayConfig.defaultURL
+
+    var isOpen: Bool { window?.isVisible == true }
+    var currentWindow: NSWindow? { window }
+
+    /// `activate`: false when an agent or a permission change brings it up, so it never takes focus from what the user is
+    /// typing in (it comes to the front without becoming key).
+    func show(step: OnboardingStep = .welcome, activate: Bool = true) {
+        if window == nil { build() }
+        if !isOpen {
+            model.standalone = step == .browser
+            model.step = step == .desks && !model.desksAvailable ? .tryIt : step  // a resume on a Mac without desks
+            model.drive = .idle
+            model.openAtLogin = Onboarding.isCompleted(at: configURL) ? LoginItem.isEnabled : true
+            model.desks = Onboarding.isCompleted(at: configURL) ? TCUConfig.load(from: configURL).desksEnabled : true
+            let url = configURL
+            model.storeDesks = { on in try? DeskChoice.store(on, at: url) }
+            window?.center()
+        } else { model.go(step) }
+        model.refresh()
+        SettingsWindowController.shared.installMainMenu()
+        window?.orderFrontRegardless()
+        if activate {
+            window?.makeKeyAndOrderFront(nil)
+            AppFront.show()
+        } else {
+            NSApp.setActivationPolicy(.regular)
+        }
+        timer?.invalidate()
+        timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in
+            MainActor.assumeIsolated { OnboardingWindowController.shared.model.refresh() }
+        }
+    }
+
+    func build() {
+        model.close = { [weak self] in self?.window?.performClose(nil) }
+        model.finish = { [weak self] in
+            guard let self else { return }
+            self.complete()
+            self.window?.close()
+        }
+        model.onStep = { [weak self] in guard let self else { return }; try? Onboarding.markReached($0, at: self.configURL) }
+        let host = NSHostingView(rootView: OnboardingView(model: model))
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: OnboardingView.width, height: OnboardingView.height),
+                              styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: false)
+        window.title = "Set Up \(P.productName)"
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true
+        window.isMovableByWindowBackground = true
+        window.backgroundColor = Brand.paperColor
+        window.contentView = host
+        window.isReleasedWhenClosed = false
+        window.tabbingMode = .disallowed
+        window.standardWindowButton(.miniaturizeButton)?.isHidden = true
+        window.standardWindowButton(.zoomButton)?.isHidden = true
+        window.delegate = self
+        self.window = window
+    }
+
+    /// At service start: the whole flow the first time, Permissions when one is off; then a watch that shows Permissions
+    /// whenever a granted permission turns off (e.g. an update changed the app's signature).
+    func start() {
+        let s = PermissionsWindowController.status()
+        wasGranted = s.accessibility && s.screenRecording
+        if let step = Onboarding.launchStep(completed: Onboarding.isCompleted(at: configURL), reached: Onboarding.reached(at: configURL),
+                                            permissions: s, byAgent: AppLaunch.byAgent) {
+            show(step: step, activate: !AppLaunch.byAgent)
+        }
+        Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { _ in
+            MainActor.assumeIsolated { OnboardingWindowController.shared.watch() }
+        }
+    }
+
+    private func watch() {
+        let s = PermissionsWindowController.status(), granted = s.accessibility && s.screenRecording
+        defer { wasGranted = granted }
+        if wasGranted && !granted && !PermissionsWindowController.shared.isOpen { show(step: .permissions, activate: false) }
+    }
+
+    /// Done, or closed past Permissions: onboarding is complete and "Open at login" applies.
+    private func complete() {
+        try? Onboarding.markCompleted(at: configURL)
+        if configURL == OverlayConfig.defaultURL { LoginItem.set(model.openAtLogin) }  // never from the UI demo's fake home
+    }
+
+    func windowDidBecomeKey(_ notification: Notification) {
+        model.returned()
+        model.refresh()
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        timer?.invalidate()
+        timer = nil
+        if Onboarding.completesOnClose(at: model.step) && !Onboarding.isCompleted(at: configURL) { complete() }
+        if !SettingsWindowController.shared.isOpen { NSApp.setActivationPolicy(.accessory) }
+    }
+}
+
+// MARK: - Views
+
+struct OnboardingView: View {
+    static let width: CGFloat = 440
+    static let height: CGFloat = 500
+    @ObservedObject var model: OnboardingModel
+
+    var body: some View {
+        VStack(spacing: 0) {
+            StepDots(step: model.step, steps: model.steps)
+                .opacity(model.standalone ? 0 : 1)
+                .frame(height: 28)  // in the transparent title bar, beside the close button
+            ZStack {
+                page(model.step)
+                    .id(model.step)
+                    .transition(model.motion == nil ? .identity : .asymmetric(
+                        insertion: .opacity.combined(with: .offset(x: model.forward ? 14 : -14)),
+                        removal: .opacity.combined(with: .offset(x: model.forward ? -14 : 14))))
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .clipped()
+            .padding(.bottom, 12)
+            footer
+        }
+        .padding(.horizontal, 28)
+        .padding(.bottom, 22)
+        .frame(width: Self.width, height: Self.height)
+        .background(P.paper)
+        .font(P.text(13))
+        .foregroundStyle(P.ink)
+        .background {
+            Button("Close") { if model.drive != .running { model.close() } }  // Esc (not mid-drive: Esc stops it)
+                .keyboardShortcut(.cancelAction)
+                .opacity(0)
+                .accessibilityHidden(true)
+        }
+    }
+
+    @ViewBuilder private func page(_ step: OnboardingStep) -> some View {
+        switch step {
+        case .welcome: WelcomePage(still: model.motion == nil)
+        case .permissions: PermissionsPage(model: model)
+        case .agents: AgentsPage(model: model)
+        case .desks: DesksPage(model: model)
+        case .tryIt: TryPage(model: model)
+        case .browser: BrowserPage(model: model)
+        }
+    }
+
+    private var footer: some View {
+        let step = model.step
+        let title = step == .welcome ? "Get Started" : step == .tryIt || model.standalone ? "Done" : "Continue"
+        return HStack(spacing: 14) {
+            if step != .welcome && !model.standalone {
+                Button("Back", action: model.back)
+                    .buttonStyle(.plain)
+                    .foregroundStyle(P.soft)
+            }
+            Spacer()
+            if Onboarding.skippable(step) && !model.satisfied {
+                Button("Skip", action: model.next)
+                    .buttonStyle(.plain)
+                    .foregroundStyle(P.soft)
+            }
+            Button(title, action: model.next)
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .keyboardShortcut(.defaultAction)
+                .disabled(!model.satisfied)
+        }
+        .font(P.text(13))
+        .frame(height: 44)
+    }
+}
+
+/// One small dot per main step: done in soft grey, the current one in ink, the rest hairline grey. Chrome counts as Try it.
+struct StepDots: View {
+    let step: OnboardingStep
+    var steps = OnboardingStep.main
+
+    var body: some View {
+        let at = step == .browser ? .tryIt : step
+        HStack(spacing: 7) {
+            ForEach(steps, id: \.self) { s in
+                Circle()
+                    .fill(s == at ? P.ink : s < at ? P.soft : P.rule)
+                    .frame(width: 5, height: 5)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Step \((steps.firstIndex(of: at) ?? 0) + 1) of \(steps.count), \(step.name)")
+    }
+}
+
+/// A step's title in the display serif and, when it earns one, a soft line under it.
+private struct Heading: View {
+    let title: String
+    var line: String? = nil
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            P.Display(title, size: 30, anchor: .leading)
+            if let line {
+                Text(line)
+                    .font(P.text(12.5))
+                    .foregroundStyle(P.soft)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, 14)
+        .padding(.bottom, 22)
+    }
+}
+
+/// The website's hero in small: "othermouse" spelled in pointers that turn toward your mouse and a wandering agent's.
+private struct WelcomePage: View {
+    let still: Bool
+
+    var body: some View {
+        GeometryReader { geo in
+            ZStack {
+                WelcomeField(still: still)
+                Text("Your agents get a mouse of their own.")
+                    .font(P.text(13))
+                    .foregroundStyle(P.soft)
+                    .padding(.horizontal, 10)
+                    .background(P.paper)
+                    .position(x: geo.size.width / 2, y: geo.size.height * FieldSim.taglineY)
+                    .allowsHitTesting(false)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(P.productName). Your agents get a mouse of their own.")
+    }
+}
+
+private struct PermissionsPage: View {
+    @ObservedObject var model: OnboardingModel
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Heading(title: "Permissions", line: "\(P.productName) needs both to see and use your apps.")
+            VStack(spacing: 0) {
+                ForEach(Permission.allCases, id: \.self) { p in
+                    PermissionLine(title: p.title, granted: p.granted(model.status)) { model.open(p) }
+                    if model.stale.contains(p) { StaleHint(permission: p) { model.reset(p) } }
+                }
+            }
+            .overlay(alignment: .bottom) { Hairline() }
+            .animation(model.motion, value: model.stale)
+        }
+    }
+}
+
+/// Under a permission that stays off after the user turned it on: the remove-and-add-again fix, or a reset.
+private struct StaleHint: View {
+    let permission: Permission
+    let reset: () -> Void
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Text("Still off? Remove \(P.productName) from the list, then add it again.")
+                .font(P.text(11.5)).foregroundStyle(P.soft)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            Button("Reset", action: reset)
+                .buttonStyle(.bordered).controlSize(.small)
+                .accessibilityLabel("Reset \(permission.title) for \(P.productName) and ask again")
+        }
+        .padding(.leading, 33)
+        .padding(.bottom, 10)
+        .transition(.opacity)
+    }
+}
+
+private struct AgentsPage: View {
+    @ObservedObject var model: OnboardingModel
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Heading(title: "Agents", line: "Add \(P.productName) to the agents you use.")
+            ScrollView {
+                AgentsSection(model: model.perms)
+                    .padding(.bottom, 16)
+            }
+            .scrollIndicators(.never)  // a scroller would sit on the buttons; the fade says there's more
+            .mask {
+                VStack(spacing: 0) {
+                    Color.black
+                    LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 20)
+                }
+            }
+            if model.perms.agents.values.contains(.added) {
+                Text("Agents pick it up in their next session.")
+                    .font(P.text(11.5)).foregroundStyle(P.muted)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+    }
+}
+
+/// Desks, explained: a small screen that shows where an agent's app goes with the switch on and off, three plain
+/// lines, and the switch.
+private struct DesksPage: View {
+    @ObservedObject var model: OnboardingModel
+    @State private var state = AgentState.acting
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Heading(title: DeskText.settingTitle, line: DeskText.onboardingLine)
+            Stage(config: OverlayConfig(), state: $state, pinned: nil, topic: .desks, still: model.still, desks: model.desks)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 7) {
+                ForEach(DeskText.onboardingPoints, id: \.self) { line in
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Circle().fill(P.muted).frame(width: 3, height: 3).offset(y: -3).accessibilityHidden(true)
+                        Text(line).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+            .font(P.text(12.5)).foregroundStyle(P.soft)
+            .opacity(model.desks ? 1 : 0.4)
+            .padding(.top, 14)
+            Spacer(minLength: 12)
+            Toggle(DeskText.onboardingTitle, isOn: $model.desks.animation(model.motion))
+                .toggleStyle(.checkbox)
+            Text(model.desks ? " " : DeskText.settingOff)
+                .font(P.text(11.5)).foregroundStyle(P.muted)
+                .padding(.leading, 20).padding(.top, 2)
+        }
+    }
+}
+
+private struct TryPage: View {
+    @ObservedObject var model: OnboardingModel
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let ready = model.status.accessibility && model.status.screenRecording
+        VStack(spacing: 0) {
+            if model.drive == .done {
+                Heading(title: "Ready", line: "Ask an agent to use any app on your Mac.")
+                P.mark(.observing, side: 56, onDark: scheme == .dark).accessibilityHidden(true)
+                    .padding(.top, 30)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .transition(.opacity)
+            } else {
+                Heading(title: "Try it", line: "Watch \(P.productName) use Calculator.")
+                VStack(alignment: .leading, spacing: 18) {
+                    P.mark(model.drive == .running ? .observing : .acting, side: 56, onDark: scheme == .dark).accessibilityHidden(true)
+                    Group {
+                        if model.drive == .running {
+                            HStack(spacing: 8) {
+                                ProgressView().controlSize(.small)
+                                Text("Using Calculator…").foregroundStyle(P.soft)
+                            }
+                        } else {
+                            Button(model.drive == .idle ? "Start" : "Try Again", action: model.testDrive)
+                                .buttonStyle(.bordered).controlSize(.large)
+                                .disabled(!ready)
+                        }
+                    }
+                    .frame(height: 32)
+                    Group {
+                        if case .failed(let e) = model.drive {
+                            Text(e).foregroundStyle(P.red)
+                        } else if !ready {
+                            Text("Allow both permissions first.")
+                        } else if model.drive == .running {
+                            Text("Press Esc to stop it.")
+                        } else {
+                            Text(" ")
+                        }
+                    }
+                    .font(P.text(11.5)).foregroundStyle(P.muted)
+                    .multilineTextAlignment(.leading)
+                    .lineLimit(2)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, 30)
+            }
+            Spacer(minLength: 0)
+            HStack {
+                Toggle("Open at login", isOn: $model.openAtLogin)
+                    .toggleStyle(.checkbox)
+                Spacer()
+                Button("Set Up Chrome…") { model.go(.browser, forward: true) }
+                    .buttonStyle(.plain)
+            }
+            .font(P.text(12)).foregroundStyle(P.soft)
+        }
+    }
+}
+
+private struct BrowserPage: View {
+    @ObservedObject var model: OnboardingModel
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Heading(title: "Chrome", line: "Optional. Agents can then use the Chrome you're signed in to.")
+            auto
+                .padding(.top, model.showManualChrome ? 14 : 34)
+            if model.showManualChrome {
+                manual.padding(.top, 14).transition(.opacity)
+            } else {
+                Spacer(minLength: 0)
+                Button("Do it myself") { withAnimation(model.motion) { model.showManualChrome = true } }
+                    .buttonStyle(.plain)
+                    .font(P.text(12)).foregroundStyle(P.soft)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+    }
+
+    /// Other Mouse does it: the main path.
+    @ViewBuilder private var auto: some View {
+        let ready = model.chrome && model.perms.cli != nil && model.perms.blocked == nil
+        VStack(alignment: .leading, spacing: 8) {
+            switch model.chromeSetup {
+            case .running:
+                ProgressView().controlSize(.small).frame(height: 28)
+                Text("Setting up Chrome…").foregroundStyle(P.ink)
+                Text("Hands off the keyboard for a few seconds.").foregroundStyle(P.soft)
+            case .done:
+                Image(systemName: "checkmark").font(.system(size: 15, weight: .semibold)).foregroundStyle(P.granted).frame(height: 28)
+                Text("Chrome is connected.").foregroundStyle(P.ink)
+                Button("Set Up Another Profile", action: model.setUpChrome).buttonStyle(.link).foregroundStyle(P.soft)
+            case .idle, .failed:
+                Button("Set Up for Me", action: model.setUpChrome)
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+                    .disabled(!ready)
+                if case .failed(let message) = model.chromeSetup {
+                    Text(message).foregroundStyle(P.red).lineLimit(2).multilineTextAlignment(.leading)
+                } else {
+                    Text("\(P.productName) opens Chrome and clicks through it for you.").foregroundStyle(P.soft)
+                }
+            }
+        }
+        .font(P.text(12.5))
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// The same, by hand.
+    private var manual: some View {
+        VStack(spacing: 0) {
+            VStack(spacing: 0) {
+                Instruction(n: 1, text: "Install the connector") {
+                    if model.bridgeBusy {
+                        ProgressView().controlSize(.small)
+                    } else if model.bridge {
+                        Image(systemName: "checkmark").font(.system(size: 11, weight: .semibold)).foregroundStyle(P.granted)
+                            .accessibilityLabel("Installed")
+                    } else {
+                        Button("Install", action: model.installBridge)
+                            .buttonStyle(.bordered)
+                            .disabled(model.perms.cli == nil || model.perms.blocked != nil)
+                    }
+                }
+                Instruction(n: 2, text: "Turn on Developer mode") {
+                    Button("Open", action: model.openExtensions)
+                        .buttonStyle(.bordered)
+                        .disabled(!model.chrome)
+                        .accessibilityLabel("Open chrome://extensions in Google Chrome")
+                }
+                Instruction(n: 3, text: "Click Load unpacked and choose the extension folder") {
+                    Button("Reveal", action: model.revealExtension)
+                        .buttonStyle(.bordered)
+                        .accessibilityLabel("Reveal the extension folder in Finder")
+                }
+            }
+            .overlay(alignment: .bottom) { Hairline() }
+            Group {
+                if let e = model.bridgeError {
+                    Text(e).lineLimit(1).truncationMode(.tail)
+                } else if let blocked = model.perms.blocked, !model.bridge {
+                    Text(blocked)
+                } else if !model.chrome {
+                    Text("Chrome isn't installed. Other Chromium browsers work the same way.")
+                } else if model.perms.cli == nil {
+                    Text("The command-line tool is missing. Reinstall \(P.productName).")
+                } else {
+                    Text("Repeat 2 and 3 in each Chrome profile you want agents to use.")
+                }
+            }
+            .font(P.text(11.5)).foregroundStyle(P.muted)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, 10)
+        }
+    }
+}
+
+/// A numbered step with one small control.
+private struct Instruction<Trailing: View>: View {
+    let n: Int
+    let text: String
+    @ViewBuilder let trailing: () -> Trailing
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 11) {
+            Text("\(n)").font(P.mono(11)).foregroundStyle(P.muted).frame(width: 22)
+            Text(text).font(P.text(13)).fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .layoutPriority(1)
+            trailing().controlSize(.small).fixedSize()
+        }
+        .frame(minHeight: 44)
+        .overlay(alignment: .top) { Hairline() }
+    }
+}

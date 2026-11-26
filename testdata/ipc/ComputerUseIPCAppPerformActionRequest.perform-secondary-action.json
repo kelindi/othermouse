@@ -1,0 +1,18 @@
+{
+ "request": {
+  "app": "/System/Applications/TextEdit.app",
+  "action": {
+   "performSecondaryAction": {
+    "elementID": "7",
+    "action": "Expand"
+   }
+  }
+ },
+ "response": {
+  "app": {
+   "pid": 4242,
+   "bundleIdentifier": "com.apple.TextEdit",
+   "appPath": "/System/Applications/TextEdit.app"
+  }
+ }
+}

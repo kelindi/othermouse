@@ -1,0 +1,26 @@
+{
+ "request": {
+  "target": {
+   "scope": "url",
+   "urlDomain": "bank.example"
+  },
+  "observe": false
+ },
+ "response": {
+  "observation": {
+   "defaultApplicationBehavior": "observe",
+   "defaultURLBehavior": "observe",
+   "allowlist": [],
+   "blocklist": [
+    {
+     "scope": "app",
+     "bundleID": "com.example.blocked"
+    },
+    {
+     "scope": "url",
+     "urlDomain": "bank.example"
+    }
+   ]
+  }
+ }
+}

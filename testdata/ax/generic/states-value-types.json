@@ -1,0 +1,139 @@
+{
+ "steps": [
+  {
+   "full": false,
+   "root": {
+    "key": "root",
+    "role": "AXWebArea",
+    "title": "Types",
+    "url": "https://example.com/",
+    "children": [
+     {
+      "key": "k42",
+      "role": "AXTextField",
+      "roleDescription": "text field",
+      "title": "String",
+      "value": "hello",
+      "isValueSettable": true,
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k43",
+      "role": "AXTextField",
+      "roleDescription": "text field",
+      "title": "Integer",
+      "value": 7,
+      "isValueSettable": true,
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k44",
+      "role": "AXTextField",
+      "roleDescription": "text field",
+      "title": "Negative",
+      "value": -3,
+      "isValueSettable": true,
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k45",
+      "role": "AXTextField",
+      "roleDescription": "text field",
+      "title": "Float",
+      "value": 2.5,
+      "isValueSettable": true,
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k46",
+      "role": "AXTextField",
+      "roleDescription": "text field",
+      "title": "Tiny",
+      "value": 1.5e-7,
+      "isValueSettable": true,
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k47",
+      "role": "AXComboBox",
+      "roleDescription": "combo box",
+      "title": "Combo float",
+      "value": 0.30000000000000004,
+      "isValueSettable": true,
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k48",
+      "role": "AXTextField",
+      "roleDescription": "text field",
+      "title": "Not settable",
+      "value": 9,
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k49",
+      "role": "AXSlider",
+      "roleDescription": "slider",
+      "title": "Volume",
+      "value": 64,
+      "valueDescription": "64 percent",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k50",
+      "role": "AXCheckBox",
+      "roleDescription": "checkbox",
+      "title": "Remember me",
+      "value": 0,
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

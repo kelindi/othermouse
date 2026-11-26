@@ -1,0 +1,144 @@
+{
+ "steps": [
+  {
+   "full": false,
+   "root": {
+    "key": "root",
+    "role": "AXWebArea",
+    "title": "States",
+    "url": "https://example.com/",
+    "children": [
+     {
+      "key": "k33",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Disabled",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ],
+      "isEnabled": false
+     },
+     {
+      "key": "k34",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Open menu",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ],
+      "isDisclosable": true,
+      "isDisclosing": true
+     },
+     {
+      "key": "k35",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Closed menu",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ],
+      "isDisclosable": true,
+      "isDisclosing": false
+     },
+     {
+      "key": "k36",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "All",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ],
+      "isSelected": true,
+      "isEnabled": false,
+      "isDisclosable": true,
+      "isDisclosing": true
+     },
+     {
+      "key": "k37",
+      "role": "AXRow",
+      "roleDescription": "row",
+      "title": "Folder",
+      "isSelected": true,
+      "isDisclosable": true,
+      "isDisclosing": false,
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k38",
+      "role": "AXComboBox",
+      "roleDescription": "combo box",
+      "title": "Country",
+      "value": "Canada",
+      "isDisclosable": true,
+      "isDisclosing": false,
+      "isValueSettable": true,
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k39",
+      "role": "AXComboBox",
+      "roleDescription": "combo box",
+      "title": "Open combo",
+      "isDisclosable": true,
+      "isDisclosing": true,
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k40",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ],
+      "isDisclosable": true,
+      "isDisclosing": false
+     },
+     {
+      "key": "k41",
+      "role": "AXTextField",
+      "roleDescription": "text field",
+      "description": "d",
+      "isDisclosable": true,
+      "isDisclosing": true,
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

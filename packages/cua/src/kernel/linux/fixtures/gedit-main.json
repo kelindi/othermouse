@@ -1,0 +1,415 @@
+{
+ "accessibility_source": "at_spi",
+ "app": "org.gnome.gedit",
+ "ax_tree": {
+  "children": [
+   {
+    "children": [
+     {
+      "children": [
+       {
+        "children": [
+         {
+          "id": ":1.0/org/a11y/atspi/accessible/18",
+          "role": "separator",
+          "states": [
+           "enabled",
+           "sensitive",
+           "showing",
+           "vertical",
+           "visible"
+          ]
+         },
+         {
+          "actions": [
+           "Click"
+          ],
+          "id": ":1.0/org/a11y/atspi/accessible/19",
+          "name": "Minimize",
+          "role": "button",
+          "states": [
+           "enabled",
+           "sensitive",
+           "showing",
+           "visible"
+          ]
+         },
+         {
+          "actions": [
+           "Click"
+          ],
+          "id": ":1.0/org/a11y/atspi/accessible/20",
+          "name": "Maximize",
+          "role": "button",
+          "states": [
+           "enabled",
+           "sensitive",
+           "showing",
+           "visible"
+          ]
+         },
+         {
+          "actions": [
+           "Click"
+          ],
+          "id": ":1.0/org/a11y/atspi/accessible/21",
+          "name": "Close",
+          "role": "button",
+          "states": [
+           "enabled",
+           "sensitive",
+           "showing",
+           "visible"
+          ]
+         }
+        ],
+        "id": ":1.0/org/a11y/atspi/accessible/12",
+        "role": "filler",
+        "states": [
+         "enabled",
+         "horizontal",
+         "sensitive",
+         "showing",
+         "visible"
+        ]
+       },
+       {
+        "actions": [
+         "Click"
+        ],
+        "description": "Save the current file",
+        "id": ":1.0/org/a11y/atspi/accessible/13",
+        "name": "Save",
+        "role": "button",
+        "states": [
+         "enabled",
+         "focusable",
+         "has_tooltip",
+         "sensitive",
+         "showing",
+         "visible"
+        ]
+       },
+       {
+        "actions": [
+         "Click"
+        ],
+        "id": ":1.0/org/a11y/atspi/accessible/14",
+        "name": "Menu",
+        "role": "toggle button",
+        "states": [
+         "enabled",
+         "focusable",
+         "sensitive",
+         "showing",
+         "visible"
+        ]
+       },
+       {
+        "children": [
+         {
+          "id": ":1.0/org/a11y/atspi/accessible/22",
+          "name": "*Untitled Document 1",
+          "role": "label",
+          "states": [
+           "enabled",
+           "multi_line",
+           "sensitive",
+           "showing",
+           "visible"
+          ]
+         }
+        ],
+        "id": ":1.0/org/a11y/atspi/accessible/15",
+        "role": "filler",
+        "states": [
+         "enabled",
+         "sensitive",
+         "showing",
+         "vertical",
+         "visible"
+        ]
+       },
+       {
+        "actions": [
+         "Click"
+        ],
+        "description": "Create a new document",
+        "id": ":1.0/org/a11y/atspi/accessible/16",
+        "role": "button",
+        "states": [
+         "enabled",
+         "focusable",
+         "has_tooltip",
+         "sensitive",
+         "showing",
+         "visible"
+        ]
+       },
+       {
+        "children": [
+         {
+          "actions": [
+           "Click"
+          ],
+          "description": "Open a file",
+          "id": ":1.0/org/a11y/atspi/accessible/24",
+          "name": "Open",
+          "role": "button",
+          "states": [
+           "enabled",
+           "focusable",
+           "has_tooltip",
+           "sensitive",
+           "showing",
+           "visible"
+          ]
+         },
+         {
+          "actions": [
+           "Click"
+          ],
+          "description": "Open a recently used file",
+          "id": ":1.0/org/a11y/atspi/accessible/25",
+          "name": "Menu",
+          "role": "toggle button",
+          "states": [
+           "enabled",
+           "focusable",
+           "has_tooltip",
+           "sensitive",
+           "showing",
+           "visible"
+          ]
+         }
+        ],
+        "id": ":1.0/org/a11y/atspi/accessible/17",
+        "role": "filler",
+        "states": [
+         "enabled",
+         "horizontal",
+         "sensitive",
+         "showing",
+         "visible"
+        ]
+       }
+      ],
+      "id": ":1.0/org/a11y/atspi/accessible/11",
+      "role": "panel",
+      "states": [
+       "enabled",
+       "sensitive",
+       "showing",
+       "visible"
+      ]
+     }
+    ],
+    "id": ":1.0/org/a11y/atspi/accessible/2",
+    "role": "split pane",
+    "states": [
+     "enabled",
+     "focusable",
+     "horizontal",
+     "sensitive",
+     "showing",
+     "visible"
+    ],
+    "value": "200"
+   },
+   {
+    "children": [
+     {
+      "children": [
+       {
+        "children": [
+         {
+          "children": [
+           {
+            "children": [
+             {
+              "children": [
+               {
+                "children": [
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     {
+                      "children": [
+                       {
+                        "children": [
+                         {
+                          "id": ":1.0/org/a11y/atspi/accessible/42",
+                          "role": "text",
+                          "states": [
+                           "editable",
+                           "enabled",
+                           "focusable",
+                           "focused",
+                           "has_tooltip",
+                           "multi_line",
+                           "sensitive",
+                           "showing",
+                           "visible"
+                          ],
+                          "value": "hello tcu\nsecond line"
+                         }
+                        ],
+                        "id": ":1.0/org/a11y/atspi/accessible/40",
+                        "role": "scroll pane",
+                        "states": [
+                         "enabled",
+                         "focusable",
+                         "sensitive",
+                         "showing",
+                         "visible"
+                        ]
+                       },
+                       {
+                        "id": ":1.0/org/a11y/atspi/accessible/41",
+                        "role": "panel",
+                        "states": [
+                         "enabled",
+                         "sensitive",
+                         "showing",
+                         "visible"
+                        ]
+                       }
+                      ],
+                      "id": ":1.0/org/a11y/atspi/accessible/39",
+                      "role": "panel",
+                      "states": [
+                       "enabled",
+                       "sensitive",
+                       "showing",
+                       "visible"
+                      ]
+                     }
+                    ],
+                    "id": ":1.0/org/a11y/atspi/accessible/38",
+                    "role": "filler",
+                    "states": [
+                     "enabled",
+                     "sensitive",
+                     "showing",
+                     "vertical",
+                     "visible"
+                    ]
+                   }
+                  ],
+                  "id": ":1.0/org/a11y/atspi/accessible/37",
+                  "role": "page tab",
+                  "states": [
+                   "enabled",
+                   "selectable",
+                   "selected",
+                   "showing",
+                   "visible"
+                  ]
+                 }
+                ],
+                "id": ":1.0/org/a11y/atspi/accessible/36",
+                "role": "page tab list",
+                "states": [
+                 "enabled",
+                 "sensitive",
+                 "showing",
+                 "visible"
+                ]
+               }
+              ],
+              "id": ":1.0/org/a11y/atspi/accessible/34",
+              "role": "panel",
+              "states": [
+               "enabled",
+               "sensitive",
+               "showing",
+               "vertical",
+               "visible"
+              ]
+             }
+            ],
+            "id": ":1.0/org/a11y/atspi/accessible/32",
+            "role": "split pane",
+            "states": [
+             "enabled",
+             "focusable",
+             "sensitive",
+             "showing",
+             "vertical",
+             "visible"
+            ],
+            "value": "534"
+           },
+           {
+            "id": ":1.0/org/a11y/atspi/accessible/33",
+            "role": "statusbar",
+            "states": [
+             "enabled",
+             "horizontal",
+             "sensitive",
+             "showing",
+             "visible"
+            ]
+           }
+          ],
+          "id": ":1.0/org/a11y/atspi/accessible/31",
+          "role": "filler",
+          "states": [
+           "enabled",
+           "sensitive",
+           "showing",
+           "vertical",
+           "visible"
+          ]
+         }
+        ],
+        "id": ":1.0/org/a11y/atspi/accessible/29",
+        "role": "split pane",
+        "states": [
+         "enabled",
+         "focusable",
+         "horizontal",
+         "sensitive",
+         "showing",
+         "visible"
+        ],
+        "value": "200"
+       }
+      ],
+      "id": ":1.0/org/a11y/atspi/accessible/27",
+      "role": "filler",
+      "states": [
+       "enabled",
+       "sensitive",
+       "showing",
+       "vertical",
+       "visible"
+      ]
+     }
+    ],
+    "id": ":1.0/org/a11y/atspi/accessible/3",
+    "role": "panel",
+    "states": [
+     "enabled",
+     "sensitive",
+     "showing",
+     "visible"
+    ]
+   }
+  ],
+  "id": ":1.0/org/a11y/atspi/accessible/1",
+  "name": "*Untitled Document 1 - gedit",
+  "role": "frame",
+  "states": [
+   "active",
+   "enabled",
+   "resizable",
+   "sensitive",
+   "showing",
+   "visible"
+  ]
+ },
+ "title": "*Untitled Document 1 - gedit",
+ "window": 2097400
+}

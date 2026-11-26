@@ -1,0 +1,21 @@
+{
+ "request": {
+  "app": "/System/Applications/TextEdit.app",
+  "disableDiff": true
+ },
+ "response": {
+  "app": {
+   "pid": 4242,
+   "bundleIdentifier": "com.apple.TextEdit",
+   "appPath": "/System/Applications/TextEdit.app"
+  },
+  "snapshot": {
+   "text": "Computer Use state (CUA App Version: 0.1.0)\n0 standard window Untitled",
+   "screenshot": {
+    "url": "file:///tmp/tcu-shots/a.png",
+    "mimeType": "image/png"
+   }
+  },
+  "appSpecificInstructions": "Use set_value for long text."
+ }
+}

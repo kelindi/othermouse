@@ -1,0 +1,23 @@
+{
+ "request": {
+  "app": "/System/Applications/TextEdit.app",
+  "action": {
+   "scroll": {
+    "at": {
+     "elementID": {
+      "_0": "4"
+     }
+    },
+    "direction": "down",
+    "pages": 1.5
+   }
+  }
+ },
+ "response": {
+  "app": {
+   "pid": 4242,
+   "bundleIdentifier": "com.apple.TextEdit",
+   "appPath": "/System/Applications/TextEdit.app"
+  }
+ }
+}

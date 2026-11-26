@@ -1,0 +1,49 @@
+=== step 0
+0 AXWebArea Table, URL: 127.0.0.1:8000/table
+	1 table Prices
+		2 text Prices
+		3 row
+			4 cell
+				5 text Item
+			6 cell
+				7 text Cost
+		8 row
+			9 cell
+				10 text Apple
+			11 cell
+				12 text $1
+		13 row
+			14 cell
+				15 link Description: Details, Value: 127.0.0.1:8000/apple
+			16 cell
+				17 text $2
+	18 table G
+		19 row a b
+			20 cell (selected) a
+			21 cell
+				22 text b
+
+=== step 1
+0 AXWebArea Table, URL: 127.0.0.1:8000/table
+	1 table Prices
+		2 text Prices
+		3 row
+			4 cell
+				5 text Item
+			6 cell
+				7 text Cost
+		8 row
+			9 cell
+				10 text Apple
+			11 cell
+				12 text $1
+		13 row
+			14 cell
+				15 link Description: Details, Value: 127.0.0.1:8000/apple
+			16 cell
+				17 text $2
+	18 table G
+		19 row a b
+			20 cell (selected) a
+			21 cell
+				22 text b

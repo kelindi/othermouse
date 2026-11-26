@@ -1,0 +1,88 @@
+=== step 0
+0 AXWebArea Form, URL: 127.0.0.1:8000/form
+	1 heading Sign up, Value: 1
+		2 text Sign up
+	3 container Account
+		4 text Account
+		5 text Name
+		6 text field (settable) Name, ID: n
+		7 text Email
+		8 text field (settable) Email, Value: <redacted>
+		9 text Password
+		10 text field (settable) Password, Value: <redacted>
+		11 search text field (settable) Search
+		12 text entry area (settable) Description: Bio, Value: hello
+world
+		13 stepper (settable, integer) Description: Age, Value: 3
+		14 slider (settable, integer) Description: Volume, Value: 40
+		15 checkbox (settable, integer)  Remember me, Value: 1
+		16 radio button (settable, integer)  A, Value: 0
+		17 radio button (settable, integer)  B, Value: 1
+		18 combo box (collapsed) Description: Country, Value: France, Secondary Actions: Expand
+			19 menu
+				20 Canada
+				21 (selected) France
+		22 list Tags
+			23 (selected) x
+			24 y
+		25 date field (settable) Description: Day, Value: 2026-01-02
+			26 container
+				27 stepper Description: Year Year, Value: 2026
+				28 text -
+				29 stepper Description: Month Month, Value: 1
+				30 text -
+				31 stepper Description: Day Day, Value: 2
+			32 pop up button Show date picker
+		33 color well (settable) Description: Tint, Value: #ff0000
+		34 button Attach
+		35 button (disabled) Disabled
+		36 button Send
+
+=== step 1
+The following is a diff from the previous accessibility tree with ~ and + representing changed and added elements, respectively. Removed elements are summarized by ID range.
+~		6 text field (settable) Name, Value: Ada, ID: n
+The focused UI element is 6 text field (settable) Name, Value: Ada, ID: n
+=== step 2
+The following is a diff from the previous accessibility tree with ~ and + representing changed and added elements, respectively. Removed elements are summarized by ID range.
+Removed element IDs: 36
+The focused UI element is 6 text field (settable) Name, Value: Ada, ID: n
+=== step 3
+0 AXWebArea Form, URL: 127.0.0.1:8000/form
+	1 heading Sign up, Value: 1
+		2 text Sign up
+	3 container Account
+		4 text Account
+		5 text Name
+		6 text field (settable) Name, Value: Ada, ID: n
+		7 text Email
+		8 text field (settable) Email, Value: <redacted>
+		9 text Password
+		10 text field (settable) Password, Value: <redacted>
+		11 search text field (settable) Search
+		12 text entry area (settable) Description: Bio, Value: hello
+world
+		13 stepper (settable, integer) Description: Age, Value: 3
+		14 slider (settable, integer) Description: Volume, Value: 40
+		15 checkbox (settable, integer)  Remember me, Value: 1
+		16 radio button (settable, integer)  A, Value: 0
+		17 radio button (settable, integer)  B, Value: 1
+		18 combo box (collapsed) Description: Country, Value: France, Secondary Actions: Expand
+			19 menu
+				20 Canada
+				21 (selected) France
+		22 list Tags
+			23 (selected) x
+			24 y
+		25 date field (settable) Description: Day, Value: 2026-01-02
+			26 container
+				27 stepper Description: Year Year, Value: 2026
+				28 text -
+				29 stepper Description: Month Month, Value: 1
+				30 text -
+				31 stepper Description: Day Day, Value: 2
+			32 pop up button Show date picker
+		33 color well (settable) Description: Tint, Value: #ff0000
+		34 button Attach
+		35 button (disabled) Disabled
+
+The focused UI element is 6 text field (settable) Name, Value: Ada, ID: n

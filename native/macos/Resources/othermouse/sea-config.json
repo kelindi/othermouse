@@ -1,0 +1,9 @@
+{
+  "main": "Resources/othermouse/main.cjs",
+  "output": "build/othermouse",
+  "disableExperimentalSEAWarning": true,
+  "useSnapshot": false,
+  "useCodeCache": false,
+  "execArgv": ["--experimental-vm-modules", "--disable-warning=ExperimentalWarning"],
+  "execArgvExtension": "none"
+}

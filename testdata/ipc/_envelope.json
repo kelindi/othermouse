@@ -1,0 +1,51 @@
+{
+ "ping": {
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "ping",
+  "params": {
+   "clientApiVersion": "TCUComputerUseIPC-1"
+  }
+ },
+ "pingResult": {
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+   "serverApiVersion": "TCUComputerUseIPC-1"
+  }
+ },
+ "request": {
+  "jsonrpc": "2.0",
+  "id": 2,
+  "method": "request",
+  "params": {
+   "clientApiVersion": "TCUComputerUseIPC-1",
+   "requestType": "ComputerUseIPCAppStopRequest",
+   "request": {
+    "app": "TextEdit"
+   },
+   "turnMetadata": {
+    "session_id": "s-1",
+    "turn_id": "t3",
+    "call_id": "c9"
+   },
+   "deadlineUnixMilliseconds": 1762600000000
+  }
+ },
+ "result": {
+  "jsonrpc": "2.0",
+  "id": 2,
+  "result": {}
+ },
+ "error": {
+  "jsonrpc": "2.0",
+  "id": 2,
+  "error": {
+   "code": -10011,
+   "message": "You first must call `get_app_state` for 'TextEdit' in this turn.",
+   "data": {
+    "name": "noActiveSession"
+   }
+  }
+ }
+}

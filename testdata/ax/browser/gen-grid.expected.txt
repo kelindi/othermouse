@@ -1,0 +1,13 @@
+=== step 0
+0 AXWebArea Inbox, URL: example.com/page
+	1 table Messages
+		2 row (selected) From Ada
+			3 cell
+				4 text Ada
+			5 cell
+				6 text Lunch?
+		7 row (selectable) From Bob
+			8 cell
+				9 text Bob
+			10 cell
+				11 checkbox Starred, Value: 1

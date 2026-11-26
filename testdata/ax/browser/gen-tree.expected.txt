@@ -1,0 +1,8 @@
+=== step 0
+0 AXWebArea Files, URL: example.com/page
+	1 outline Project
+		2 row (selectable, expanded) src, Secondary Actions: Collapse
+			3 container
+				4 row (selected) main.ts
+				5 row (selectable) util.ts
+		6 row (collapsed) docs, Secondary Actions: Expand

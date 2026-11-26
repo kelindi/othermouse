@@ -1,0 +1,106 @@
+=== step 0
+0 AXWebArea Roles, URL: localhost:5173/a?b=c#d
+	1 container N-generic
+	2 container N-paragraph
+	3 container N-img
+	4 image Description: N-image, Help: a description
+	5 container N-navigation
+	6 container N-main
+	7 container N-banner
+	8 container N-contentinfo
+	9 container N-region
+	10 container N-form
+	11 container N-search
+	12 table N-table
+	13 row N-row
+	14 cell N-cell
+	15 cell
+	16 cell N-rowheader
+	17 table N-grid
+	18 cell N-gridcell
+	19 tab (settable) N-tab
+	20 tab group N-tablist
+	21 container N-tabpanel
+	22 container N-menu
+	23 N-menuitem
+	24 menu bar N-menubar
+	25 N-menuitemcheckbox
+	26 N-menuitemradio
+	27 radio button N-radio
+	28 N-radiogroup
+	29 switch N-switch
+	30 slider N-slider
+	31 stepper N-spinbutton
+	32 progress indicator N-progressbar
+	33 search text field N-searchbox
+	34 list N-listbox
+	35 N-option
+	36 outline N-tree
+	37 row N-treeitem
+	38 container N-dialog
+	39 container N-alertdialog
+	40 container N-alert
+	41 container N-status
+	42 splitter N-separator
+	43 toolbar N-toolbar
+	44 container N-tooltip
+	45 container N-article
+	46 container N-figure
+	47 container N-code
+	48 container N-LabelText
+	49 container N-LineBreak
+	50 container N-Iframe
+	51 container N-video
+	52 container N-audio
+	53 menu N-MenuListPopup
+	54 N-MenuListOption
+	55 pop up button N-PopUpButton
+	56 button N-DisclosureTriangle
+	57 container N-emphasis
+	58 container N-strong
+	59 container N-time
+	60 container N-mark
+	61 container N-blockquote
+	62 container N-definition
+	63 container N-term
+	64 container N-math
+	65 container N-application
+	66 container N-document
+	67 container N-feed
+	68 container N-log
+	69 container N-marquee
+	70 container N-timer
+	71 container N-note
+	72 container N-group
+	73 container N-Section
+	74 AXListMarker N-ListMarker
+	75 container N-superscript
+	76 container N-caption
+	77 container N-legend
+	78 container N-Abbr
+	79 container N-Details
+	80 container N-summary
+	81 image N-Canvas
+	82 image N-SvgRoot
+	83 image N-graphics-symbol
+	84 level indicator N-meter
+	85 text field N-textbox
+	86 heading N-heading
+	87 link N-link
+	88 button N-button
+	89 checkbox N-checkbox
+	90 combo box N-combobox
+	91 content list N-list
+	92 container N-listitem
+	93 text N-StaticText
+	94 text field (settable) Password, Value: <redacted>
+	95 text multi
+line	text with "quotes" xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+	96 slider Volume, Value: 40, Details: 40 percent
+	97 row (selected, expanded) Folder, Secondary Actions: Collapse
+	98 tab (selected, settable, boolean) Tab A, Value: 1
+	99 link Hidden
+	100 pop up button Popup, Value: 1
+	101 text field (settable) Search, Placeholder: Type to search, ID: q
+
+The focused UI element is 101 text field (settable) Search, Placeholder: Type to search, ID: q

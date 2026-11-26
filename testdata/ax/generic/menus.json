@@ -1,0 +1,105 @@
+{
+ "steps": [
+  {
+   "full": false,
+   "root": {
+    "key": "root",
+    "role": "AXWebArea",
+    "title": "Menus",
+    "url": "https://example.com/",
+    "children": [
+     {
+      "key": "k93",
+      "role": "AXMenuBar",
+      "roleDescription": "menu bar",
+      "children": [
+       {
+        "key": "k87",
+        "role": "AXMenuItem",
+        "roleDescription": "",
+        "title": "File",
+        "actions": [
+         {
+          "name": "AXPress",
+          "description": "press"
+         }
+        ]
+       },
+       {
+        "key": "k88",
+        "role": "AXMenuItem",
+        "roleDescription": "",
+        "title": "Edit",
+        "actions": [
+         {
+          "name": "AXPress",
+          "description": "press"
+         }
+        ]
+       },
+       {
+        "key": "k92",
+        "role": "AXMenu",
+        "roleDescription": "menu",
+        "title": "File",
+        "children": [
+         {
+          "key": "k89",
+          "role": "AXMenuItem",
+          "roleDescription": "",
+          "title": "New",
+          "actions": [
+           {
+            "name": "AXPress",
+            "description": "press"
+           }
+          ]
+         },
+         {
+          "key": "k90",
+          "role": "AXMenuItem",
+          "roleDescription": "",
+          "title": "Open",
+          "actions": [
+           {
+            "name": "AXPress",
+            "description": "press"
+           }
+          ],
+          "isSelected": true
+         },
+         {
+          "key": "k91",
+          "role": "AXMenuItem",
+          "roleDescription": "",
+          "title": "Close",
+          "actions": [
+           {
+            "name": "AXPress",
+            "description": "press"
+           }
+          ],
+          "isEnabled": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "key": "k94",
+      "role": "AXPopUpButton",
+      "roleDescription": "pop up button",
+      "title": "Sort",
+      "value": "Name",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

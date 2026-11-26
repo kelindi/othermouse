@@ -1,0 +1,29 @@
+{
+ "request": {
+  "calendarID": "CAL-1",
+  "title": "Standup",
+  "startDate": 815788800,
+  "endDate": 815792400,
+  "isAllDay": false,
+  "location": "Room 1",
+  "recurrenceRFC2445": "FREQ=WEEKLY;BYDAY=MO;COUNT=4"
+ },
+ "response": {
+  "id": {
+   "identifier": "EV-1",
+   "startDate": 815788800,
+   "endDate": 815792400
+  },
+  "calendarID": "CAL-1",
+  "title": "Standup",
+  "startDate": 815788800,
+  "endDate": 815792400,
+  "isAllDay": false,
+  "location": "Room 1",
+  "attendees": [],
+  "recurrenceRFC2445": "FREQ=WEEKLY;BYDAY=MO;COUNT=4",
+  "isCanceled": false,
+  "currentUserParticipantStatus": "unknown",
+  "isEditable": true
+ }
+}

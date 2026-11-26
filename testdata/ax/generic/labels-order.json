@@ -1,0 +1,71 @@
+{
+ "steps": [
+  {
+   "full": false,
+   "root": {
+    "key": "root",
+    "role": "AXWebArea",
+    "title": "Labels",
+    "url": "https://example.com/",
+    "help": "root help",
+    "identifier": "rootid",
+    "children": [
+     {
+      "key": "k0",
+      "role": "AXTextField",
+      "roleDescription": "text field",
+      "description": "Email",
+      "help": "Your work address",
+      "value": "a@b.c",
+      "valueDescription": "an address",
+      "placeholderValue": "you@example.com",
+      "identifier": "email",
+      "url": "https://a.com/u",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ],
+      "isValueSettable": true
+     },
+     {
+      "key": "k1",
+      "role": "AXTextField",
+      "roleDescription": "text field",
+      "title": "Titled",
+      "help": "h",
+      "value": "v",
+      "identifier": "tid",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k2",
+      "role": "AXImage",
+      "roleDescription": "image",
+      "description": "Logo",
+      "help": "company logo"
+     },
+     {
+      "key": "k3",
+      "role": "AXLink",
+      "roleDescription": "link",
+      "description": "Docs",
+      "url": "https://www.example.com/docs",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

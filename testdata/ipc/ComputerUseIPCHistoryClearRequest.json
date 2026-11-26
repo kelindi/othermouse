@@ -1,0 +1,10 @@
+{
+ "request": {
+  "scope": "interval",
+  "interval": {
+   "start": 815702400,
+   "end": 815703000
+  }
+ },
+ "response": {}
+}

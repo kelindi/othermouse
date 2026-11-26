@@ -1,0 +1,17 @@
+{
+ "request": {
+  "reason": "tool_stopped"
+ },
+ "response": {
+  "isRecording": false,
+  "sessionID": "2026-11-09T10-00-00-c3d4",
+  "sessionDirectoryPath": "/Users/me/.tcu/recordings/2026-11-09T10-00-00-c3d4",
+  "eventsPath": "/Users/me/.tcu/recordings/2026-11-09T10-00-00-c3d4/events.jsonl",
+  "metadataPath": "/Users/me/.tcu/recordings/2026-11-09T10-00-00-c3d4/metadata.json",
+  "suppressedEventsPath": "/Users/me/.tcu/recordings/2026-11-09T10-00-00-c3d4/suppressed.jsonl",
+  "startedAt": 815702400,
+  "maxDurationSeconds": 1800,
+  "endedAt": 815702460,
+  "endReason": "tool_stopped"
+ }
+}

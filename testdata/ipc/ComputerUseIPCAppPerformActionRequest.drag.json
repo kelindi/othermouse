@@ -1,0 +1,24 @@
+{
+ "request": {
+  "app": "/System/Applications/TextEdit.app",
+  "action": {
+   "drag": {
+    "from": [
+     10,
+     20
+    ],
+    "to": [
+     300,
+     400
+    ]
+   }
+  }
+ },
+ "response": {
+  "app": {
+   "pid": 4242,
+   "bundleIdentifier": "com.apple.TextEdit",
+   "appPath": "/System/Applications/TextEdit.app"
+  }
+ }
+}

@@ -1,0 +1,27 @@
+{
+  "name": "@tcu/cua",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The cua API (kernel side), its docs, the native driver client and the plain 10-tool MCP mode",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./globals": {
+      "types": "./dist/kernel/globals.d.ts",
+      "default": "./dist/kernel/globals.js"
+    }
+  },
+  "files": [
+    "dist",
+    "docs",
+    "src/extras/history/summarizer.md"
+  ],
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@tcu/browser": "workspace:*",
+    "zod": "^4.6.7"
+  }
+}

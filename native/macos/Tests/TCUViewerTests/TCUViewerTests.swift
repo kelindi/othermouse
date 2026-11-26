@@ -1,0 +1,211 @@
+import AppKit
+import CoreGraphics
+import Foundation
+import TCUProtocol
+import Testing
+@testable import TCUViewer
+
+@Test func autoShowsOnlyWhenTheAppIsNotVisibleToTheUser() {
+    let p = ViewerPolicy()
+    #expect(p.shouldShow(hasSession: true, appVisibleToUser: false, canCapture: true))
+    #expect(!p.shouldShow(hasSession: true, appVisibleToUser: true, canCapture: true))
+    #expect(!p.shouldShow(hasSession: false, appVisibleToUser: false, canCapture: true))
+    #expect(!p.shouldShow(hasSession: true, appVisibleToUser: false, canCapture: false))
+}
+
+@Test func forcedModesLastForTheTurn() {
+    var p = ViewerPolicy()
+    p.forced = .hide
+    #expect(!p.shouldShow(hasSession: true, appVisibleToUser: false, canCapture: true))
+    p.forced = .show
+    #expect(p.shouldShow(hasSession: true, appVisibleToUser: true, canCapture: true))
+    p.closedForTurn = true                      // close button wins until the next turn
+    #expect(!p.shouldShow(hasSession: true, appVisibleToUser: false, canCapture: true))
+    p.endTurn()
+    #expect(p == ViewerPolicy())
+}
+
+@Test func configViewerOff() {
+    var p = ViewerPolicy()
+    p.configMode = .never
+    #expect(!p.shouldShow(hasSession: true, appVisibleToUser: false, canCapture: true))
+    p.forced = .show                            // an explicit request still shows it
+    #expect(p.shouldShow(hasSession: true, appVisibleToUser: false, canCapture: true))
+}
+
+@Test func registersViewerAndAudioRequests() {
+    let router = RequestRouter()
+    TCUViewerModule.register(into: router)
+    #expect(Set(router.registeredTypeNames) == [TCUViewerRequest.typeName, ComputerUseIPCStartAudioRecordingRequest.typeName,
+                                               ComputerUseIPCStopAudioRecordingRequest.typeName])
+}
+
+@Test func stopWithoutStartFails() async {
+    await #expect(throws: ServiceError.self) { _ = try await AudioRecorder().stop() }
+}
+
+/// Live: needs Screen Recording for the process running the tests (skipped otherwise).
+@Test(.enabled(if: CGPreflightScreenCaptureAccess(), "needs Screen Recording permission"))
+func threeSecondRecordingIsAValidWav() async throws {
+    let r = AudioRecorder()
+    try await r.start(maxDurationMilliseconds: 10_000)
+    try await Task.sleep(for: .seconds(3))
+    let url = try await r.stop()
+    let d = try Data(contentsOf: url)
+    defer { try? FileManager.default.removeItem(at: url) }
+    func u32(_ o: Int) -> UInt32 { d[o..<o + 4].enumerated().reduce(0) { $0 | UInt32($1.element) << (8 * $1.offset) } }
+    func u16(_ o: Int) -> UInt16 { UInt16(d[o]) | UInt16(d[o + 1]) << 8 }
+    #expect(String(decoding: d[0..<4], as: UTF8.self) == "RIFF")
+    #expect(String(decoding: d[8..<12], as: UTF8.self) == "WAVE")
+    // Find the fmt and data chunks.
+    var o = 12, fmt = -1, dataLen = -1
+    while o + 8 <= d.count {
+        let id = String(decoding: d[o..<o + 4], as: UTF8.self), len = Int(u32(o + 4))
+        if id == "fmt " { fmt = o + 8 }
+        if id == "data" { dataLen = len; break }
+        o += 8 + len + (len & 1)
+    }
+    #expect(fmt > 0)
+    #expect(u16(fmt) == 1)                  // PCM
+    #expect(u16(fmt + 2) == 2)              // stereo
+    #expect(u32(fmt + 4) == 24_000)         // 24 kHz
+    #expect(u16(fmt + 14) == 16)            // 16-bit
+    let seconds = Double(dataLen) / (24_000 * 4)
+    #expect(seconds > 2.5 && seconds < 3.6, "recorded \(seconds) s")
+}
+
+@Test @MainActor func glanceChipStaysPinnedToItsCorner() {
+    let panel = CGSize(width: 248, height: 178)
+    let chip = ViewerPanel.cardFrame(CGSize(width: 120, height: 78), in: panel, corner: .bottomRight)
+    let full = ViewerPanel.cardFrame(CGSize(width: 200, height: 130), in: panel, corner: .bottomRight)
+    #expect(chip.maxX == full.maxX && chip.minY == full.minY && chip.maxX == 224 && chip.minY == 24)
+    let tl = ViewerPanel.cardFrame(CGSize(width: 120, height: 78), in: panel, corner: .topLeft)
+    #expect(tl.minX == 24 && tl.maxY == 154)
+}
+
+// MARK: Desk viewer
+
+@Test func deskShowsOneWindowTightAndSeveralTogether() {
+    let desk = CGRect(x: 3000, y: 1200, width: 1440, height: 900)
+    let calc = DeskViewContent.Window(id: 7, bounds: CGRect(x: 3600, y: 1400, width: 232, height: 408))
+    #expect(DeskViewContent.choose(focus: 7, windows: [], desk: desk) == nil)
+    // One window: that window, exactly (what the viewer shows for any app).
+    #expect(DeskViewContent.choose(focus: 7, windows: [calc], desk: desk) == .window(7, calc.bounds))
+    // Two: their union plus the margins (more above, for the strip), never above the desk's menu bar band or outside
+    // the desk.
+    let dict = DeskViewContent.Window(id: 9, bounds: CGRect(x: 3300, y: 1400, width: 560, height: 380))
+    guard case .desk(let r) = DeskViewContent.choose(focus: 7, windows: [calc, dict], desk: desk) else {
+        Issue.record("expected the whole desk"); return
+    }
+    #expect(r == CGRect(x: 3300 - 16, y: 1400 - 48, width: 3860 + 16 - 3284, height: 1808 + 16 - 1352))
+    #expect(DeskViewContent.choose(focus: 9, windows: [calc, dict], desk: desk)?.source == r)
+    let high = DeskViewContent.Window(id: 10, bounds: CGRect(x: 3010, y: 1210, width: 560, height: 380))
+    let clamped = DeskViewContent.choose(focus: 7, windows: [calc, high], desk: desk)!.source
+    #expect(clamped.minX == 3000 && clamped.minY == 1200 + DeskViewContent.menuBar && desk.contains(clamped))
+}
+
+@Test func videoPointsMapToTheDeskAndBack() {
+    let source = CGRect(x: 3600, y: 1400, width: 232, height: 408)
+    let box = CGRect(x: 0, y: 0, width: 182, height: 320)   // the card for a 320 viewer
+    // Top-left of the video (y up) is the window's top-left; bottom-right its bottom-right.
+    let tl = DeskViewMapping.global(CGPoint(x: 0.5, y: 319.5), box: box, source: source)!
+    #expect(abs(tl.x - 3600) < 1 && abs(tl.y - 1400) < 1)
+    let br = DeskViewMapping.global(CGPoint(x: 181.5, y: 0.5), box: box, source: source)!
+    #expect(abs(br.x - 3832) < 1 && abs(br.y - 1808) < 1)
+    // A button in the middle survives the round trip.
+    let g = CGPoint(x: 3700, y: 1700)
+    let v = DeskViewMapping.video(g, box: box, source: source)
+    let back = DeskViewMapping.global(v, box: box, source: source)!
+    #expect(abs(back.x - g.x) < 0.001 && abs(back.y - g.y) < 0.001)
+    // Letterbox (a box wider than the picture): outside the picture maps to nothing.
+    let wide = CGRect(x: 0, y: 0, width: 400, height: 320)
+    #expect(DeskViewMapping.global(CGPoint(x: 10, y: 160), box: wide, source: source) == nil)
+    #expect(DeskViewMapping.global(CGPoint(x: 200, y: 160), box: wide, source: source) != nil)
+}
+
+@Test func clicksGoToTheFrontmostDeskWindowMenusFirst() {
+    let p = CGPoint(x: 3700, y: 1500)
+    let windows = [
+        DeskViewMapping.Hit(id: 1, pid: 99, layer: 25, bounds: CGRect(x: 0, y: 0, width: 9999, height: 9999)),   // system
+        DeskViewMapping.Hit(id: 2, pid: 50, layer: 0, bounds: CGRect(x: 3650, y: 1450, width: 100, height: 100)), // someone else
+        DeskViewMapping.Hit(id: 3, pid: 42, layer: 101, bounds: CGRect(x: 3680, y: 1480, width: 120, height: 90)), // its menu
+        DeskViewMapping.Hit(id: 4, pid: 42, layer: 0, bounds: CGRect(x: 3600, y: 1400, width: 232, height: 408)),
+    ]
+    #expect(DeskViewMapping.target(at: p, windows: windows, pids: [42])?.id == 3)
+    #expect(DeskViewMapping.target(at: CGPoint(x: 3610, y: 1410), windows: windows, pids: [42])?.id == 4)
+    #expect(DeskViewMapping.target(at: CGPoint(x: 10, y: 10), windows: windows, pids: [42]) == nil)
+}
+
+@Test func controlNeedsAClickAndEscOrLeavingGivesItBack() {
+    var c = DeskControl()
+    // Not on a desk (or brought here): nothing happens.
+    #expect(c.handle(.hover(true)) == .pass && c.phase == .off)
+    #expect(c.handle(.click) == .pass && !c.isControlling)
+    c.available = true
+    #expect(c.handle(.hover(true)) == .pass && c.phase == .hint)
+    // The first click takes control and is not forwarded; later clicks are.
+    #expect(c.handle(.click) == .swallow && c.isControlling)
+    #expect(c.handle(.click) == .forward)
+    // Esc gives it back (swallowed: not the app's, not a stop); the hint stays while hovered.
+    #expect(c.handle(.escape) == .swallow && c.phase == .hint)
+    #expect(c.handle(.escape) == .pass)          // a later Esc is the user's (stops agents as usual)
+    _ = c.handle(.click)
+    #expect(c.handle(.hover(false)) == .pass && c.phase == .off)  // leaving the video
+    _ = c.handle(.hover(true)); _ = c.handle(.click)
+    c.available = false                          // brought here, hidden, collapsed
+    #expect(c.phase == .off && !c.available)
+}
+
+@Test func stripKeepsTargetsAndNeverTruncatesTheName() {
+    let name: CGFloat = 66, label: CGFloat = 92  // "Calculator" in mono 11; the "Bring here" pill
+    let wide = StripLayout.compute(width: 320, height: 200, titleWidth: name, labelWidth: label)
+    #expect(wide.title?.width == name && wide.moveShowsLabel)
+    #expect(wide.close.width == 24 && wide.close.height == 24 && wide.close.maxX == 316)
+    #expect(wide.move!.maxX <= wide.close.minX && wide.title!.maxX <= wide.move!.minX)
+    // The Calculator card at 320: the pill fits, the name does not (it is hidden, not cut).
+    let calc = StripLayout.compute(width: 182, height: 320, titleWidth: name, labelWidth: label)
+    #expect(calc.title == nil && calc.moveShowsLabel)
+    // The smallest viewer: icon-only buttons, both 24 pt, side by side inside the card.
+    let small = StripLayout.compute(width: 68, height: 120, titleWidth: name, labelWidth: label)
+    #expect(small.title == nil && !small.moveShowsLabel && small.move!.width == 24 && small.move!.minX >= 0)
+    #expect(small.move!.maxX <= small.close.minX)
+    // Not a desk app: the name and close only, as before.
+    let plain = StripLayout.compute(width: 320, height: 200, titleWidth: name, labelWidth: nil)
+    #expect(plain.move == nil && plain.title != nil)
+}
+
+@Test func keysWhileControllingGoToTheAppEscReleases() {
+    #expect(KeyCapture.route(type: .keyDown, keyCode: 53, flags: []) == .release)
+    #expect(KeyCapture.route(type: .keyUp, keyCode: 53, flags: []) == .release)
+    #expect(KeyCapture.route(type: .keyDown, keyCode: 53, flags: .maskShift) == .forward)  // ⇧Esc is the app's
+    #expect(KeyCapture.route(type: .keyDown, keyCode: 0, flags: []) == .forward)
+    #expect(KeyCapture.route(type: .keyDown, keyCode: 13, flags: .maskCommand) == .forward)  // ⌘W: the desk app's
+    #expect(KeyCapture.route(type: .keyDown, keyCode: 48, flags: .maskCommand) == .releaseAndPass)  // ⌘Tab
+    #expect(KeyCapture.route(type: .keyDown, keyCode: 49, flags: .maskCommand) == .releaseAndPass)  // ⌘Space
+    #expect(KeyCapture.route(type: .flagsChanged, keyCode: 55, flags: .maskCommand) == .pass)
+}
+
+@Test func footerShowsTheLongestWordingThatFits() {
+    let widths: [CGFloat] = [190, 130, 60]
+    #expect(FooterLayout.choose(width: 320, widths: widths) == 0)
+    #expect(FooterLayout.choose(width: 182, widths: widths) == 1)
+    #expect(FooterLayout.choose(width: 194, widths: widths) == 0)
+    #expect(FooterLayout.choose(width: 68, widths: widths) == 2)
+    #expect(FooterLayout.choose(width: 40, widths: widths) == nil)  // the caller shows the shortest anyway
+    #expect(DeskText.useIt.count == 3 && DeskText.inControl.count == 3)
+    #expect(DeskText.inControl[0].contains("Esc") && DeskText.inControl[2] == "Esc")
+}
+
+@Test func aClickTakesControlEvenWhenNoHoverWasSeen() {
+    // The card appeared under a resting pointer: no hover-enter ever came. The first click still takes control.
+    var c = DeskControl(available: true)
+    #expect(c.phase == .off)
+    #expect(c.handle(.click) == .swallow && c.isControlling)
+}
+
+/// Offscreen snapshots of the desk viewer (`desk-*.png`), only with `TCU_UI_DEMO_OUT` set. Nothing is put on screen.
+@Test @MainActor func deskViewerSnapshots() {
+    guard let dir = ProcessInfo.processInfo.environment["TCU_UI_DEMO_OUT"] else { return }
+    _ = NSApplication.shared
+    TCUViewerModule.deskDemo(out: URL(fileURLWithPath: dir))
+}

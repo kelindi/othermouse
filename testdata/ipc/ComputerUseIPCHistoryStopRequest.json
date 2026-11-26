@@ -1,0 +1,9 @@
+{
+ "request": {},
+ "response": {
+  "state": "stopped",
+  "eventStreamRootPath": "/Users/me/.tcu/history",
+  "suppressedEventsPath": "/Users/me/.tcu/history/suppressed.jsonl",
+  "endedAt": 815706000
+ }
+}

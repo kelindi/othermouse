@@ -1,0 +1,46 @@
+=== step 0
+0 AXWebArea Pad, URL: example.com/page
+	1 button Item 10
+	2 button Item 11
+	3 button Item 12
+	4 button Item 13
+	5 button Item 14
+	6 button Item 15
+	7 button Item 16
+	8 button Item 17
+	9 button Item 18
+	10 button Item 19
+	11 button Item 20
+	12 button Item 21
+	13 button Item 22
+	14 button Item 23
+	15 button Item 24
+	16 button Item 25
+	17 button Item 26
+	18 button Item 27
+	19 button Item 28
+	20 button Item 29
+	21 button Item 30
+	22 button Item 31
+	23 button Item 32
+	24 button Item 33
+	25 button Item 34
+	26 button Item 35
+	27 button Item 36
+	28 button Item 37
+	29 button Item 38
+	30 button Item 39
+	31 button Item 40
+	32 button Item 41
+	33 button Item 42
+	34 button Item 43
+	35 button Item 44
+	36 button Item 45
+	37 button Item 46
+	38 button Item 47
+	39 button Item 48
+	40 button Item 49
+	41 text Padding xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+
+=== step 1
+There has been no change in the accessibility tree.

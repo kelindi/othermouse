@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDisplayName</key>
+	<string>Other Mouse</string>
+	<key>CFBundleExecutable</key>
+	<string>TCUService</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
+	<key>CFBundleIdentifier</key>
+	<string>com.othermouse.app</string>
+	<key>CFBundleName</key>
+	<string>Other Mouse</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>0.1.0</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>14.0</string>
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>Other Mouse sends messages through Messages when your agent asks it to. Your agent is told to confirm the message and its recipients with you first.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Other Mouse reads and, when you ask, edits calendar events for your agent.</string>
+	<key>NSCalendarsUsageDescription</key>
+	<string>Other Mouse reads and, when you ask, edits calendar events for your agent.</string>
+	<key>NSContactsUsageDescription</key>
+	<string>Other Mouse looks up contact names so it can show who a message comes from and who it will go to.</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>SUScheduledCheckInterval</key>
+	<integer>3600</integer>
+	<key>SUEnableAutomaticChecks</key>
+	<true/>
+	<key>SUFeedURL</key>
+	<string>https://updates.othermouse.com/v1/apps/com.othermouse.app/appcast.xml</string>
+	<key>SUPublicEDKey</key>
+	<string>/8ytAkykc6pPtvrvP6VsS+2trSgmOFCu7dwKTt4JT90=</string>
+</dict>
+</plist>

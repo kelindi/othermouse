@@ -1,0 +1,18 @@
+=== step 0
+0 AXWebArea Groups, URL: example.com/
+	1 button Wrapped once
+	2 button Wrapped thrice
+	3 container
+		4 button Two a
+		5 button Two b
+	6 container Named
+		7 button Named child
+	8 container
+		9 button In focused group
+	10 container
+		11 button Sibling pruned
+	12 content list
+		13 text Item one
+		14 text Item two
+
+The focused UI element is 8 container

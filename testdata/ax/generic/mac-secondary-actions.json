@@ -1,0 +1,95 @@
+{
+ "handReviewed": "arbitrary AX actions have no browser envelope form",
+ "steps": [
+  {
+   "full": false,
+   "root": {
+    "key": "win",
+    "role": "AXWindow",
+    "title": "Untitled",
+    "roleDescription": "standard window",
+    "actions": [
+     {
+      "name": "AXRaise",
+      "description": "Raise"
+     }
+    ],
+    "children": [
+     {
+      "key": "k240",
+      "role": "AXPopUpButton",
+      "roleDescription": "pop up button",
+      "title": "Format",
+      "value": "Plain",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       },
+       {
+        "name": "AXShowMenu",
+        "description": "Show Menu"
+       }
+      ]
+     },
+     {
+      "key": "k241",
+      "role": "AXIncrementor",
+      "roleDescription": "stepper",
+      "title": "Size",
+      "value": 12,
+      "actions": [
+       {
+        "name": "AXIncrement",
+        "description": "Increment"
+       },
+       {
+        "name": "AXDecrement",
+        "description": "Decrement"
+       }
+      ]
+     },
+     {
+      "key": "k242",
+      "role": "AXRow",
+      "roleDescription": "row",
+      "title": "Folder",
+      "isDisclosable": true,
+      "isDisclosing": false,
+      "isSelected": false,
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       },
+       {
+        "name": "AXShowMenu",
+        "description": "Show Menu"
+       }
+      ]
+     },
+     {
+      "key": "k243",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Custom",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       },
+       {
+        "name": "Name:Archive\nTarget:0x0\nSelector:(null)",
+        "description": "Archive"
+       },
+       {
+        "name": "AXCancel",
+        "description": ""
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

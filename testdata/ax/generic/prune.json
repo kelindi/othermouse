@@ -1,0 +1,114 @@
+{
+ "steps": [
+  {
+   "full": false,
+   "root": {
+    "key": "root",
+    "role": "AXWebArea",
+    "title": "Prune",
+    "url": "https://example.com/",
+    "children": [
+     {
+      "key": "k95",
+      "role": "AXButton",
+      "roleDescription": "button"
+     },
+     {
+      "key": "k96",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Kept without actions"
+     },
+     {
+      "key": "k97",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k98",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "isEnabled": false
+     },
+     {
+      "key": "k99",
+      "role": "AXImage",
+      "roleDescription": "image"
+     },
+     {
+      "key": "k100",
+      "role": "AXGroup",
+      "roleDescription": "container"
+     },
+     {
+      "key": "k101",
+      "role": "AXGroup",
+      "roleDescription": "container",
+      "title": "Named empty"
+     },
+     {
+      "key": "k102",
+      "role": "AXGroup",
+      "roleDescription": "container",
+      "identifier": "id-only"
+     },
+     {
+      "key": "k103",
+      "role": "AXGroup",
+      "roleDescription": "container",
+      "help": "help only"
+     },
+     {
+      "key": "k104",
+      "role": "AXGroup",
+      "roleDescription": "container",
+      "url": "https://a.com"
+     },
+     {
+      "key": "k107",
+      "role": "AXGroup",
+      "roleDescription": "container",
+      "children": [
+       {
+        "key": "k106",
+        "role": "AXGroup",
+        "roleDescription": "container",
+        "children": [
+         {
+          "key": "k105",
+          "role": "AXGroup",
+          "roleDescription": "container"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "key": "k108",
+      "role": "AXTextField",
+      "roleDescription": "text field",
+      "isValueSettable": true
+     },
+     {
+      "key": "k109",
+      "role": "AXStaticText",
+      "roleDescription": "text",
+      "value": ""
+     },
+     {
+      "key": "k110",
+      "role": "AXLink",
+      "roleDescription": "link",
+      "url": "https://x.com/only-url"
+     }
+    ]
+   }
+  }
+ ]
+}

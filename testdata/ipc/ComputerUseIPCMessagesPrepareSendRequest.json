@@ -1,0 +1,27 @@
+{
+ "request": {
+  "recipients": [
+   "Me Myself"
+  ],
+  "text": "Test from tcu",
+  "attachments": [
+   {
+    "filename": "note.txt"
+   }
+  ],
+  "attachmentPaths": [
+   "/tmp/tcu-fixture/note.txt"
+  ]
+ },
+ "response": {
+  "planID": "3F2504E0-4F89-11D3-9A0C-0305E82C3301",
+  "chatGUID": "iMessage;-;+15550000099",
+  "displayName": "Me Myself",
+  "text": "Test from tcu",
+  "attachments": [
+   {
+    "filename": "note.txt"
+   }
+  ]
+ }
+}

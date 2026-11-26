@@ -1,0 +1,36 @@
+{
+ "request": {
+  "id": {
+   "identifier": "EV-1",
+   "startDate": 815788800,
+   "endDate": 815792400
+  }
+ },
+ "response": {
+  "id": {
+   "identifier": "EV-1",
+   "startDate": 815788800,
+   "endDate": 815792400
+  },
+  "calendarID": "CAL-1",
+  "title": "Standup",
+  "startDate": 815788800,
+  "endDate": 815792400,
+  "isAllDay": false,
+  "location": "Room 1",
+  "attendees": [
+   {
+    "email": "alice@example.com",
+    "name": "Alice Example"
+   },
+   {
+    "email": "me@example.com",
+    "isCurrentUser": true
+   }
+  ],
+  "recurrenceRFC2445": "FREQ=WEEKLY;BYDAY=MO;COUNT=4",
+  "isCanceled": false,
+  "currentUserParticipantStatus": "accepted",
+  "isEditable": true
+ }
+}

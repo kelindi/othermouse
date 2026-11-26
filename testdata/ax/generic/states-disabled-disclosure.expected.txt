@@ -1,0 +1,11 @@
+=== step 0
+0 AXWebArea States, URL: example.com/
+	1 button (disabled) Disabled
+	2 button (expanded) Open menu, Secondary Actions: Collapse
+	3 button (collapsed) Closed menu, Secondary Actions: Expand
+	4 button (selected, disabled, expanded) All, Secondary Actions: Collapse
+	5 row (selected, collapsed) Folder, Secondary Actions: Expand
+	6 combo box (collapsed, settable) Country, Value: Canada, Secondary Actions: Expand
+	7 combo box (expanded) Open combo, Secondary Actions: Collapse
+	8 button (collapsed) Secondary Actions: Expand
+	9 text field (expanded) Description: d, Secondary Actions: Collapse

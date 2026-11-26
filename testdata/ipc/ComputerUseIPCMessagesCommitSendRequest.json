@@ -1,0 +1,25 @@
+{
+ "request": {
+  "planID": "3F2504E0-4F89-11D3-9A0C-0305E82C3301"
+ },
+ "response": {
+  "destinationKind": "existing_chat",
+  "chatGUID": "iMessage;-;+15550000099",
+  "displayName": "Me Myself",
+  "participants": [
+   {
+    "handle": "+15550000099",
+    "name": "Me Myself",
+    "service": "iMessage"
+   }
+  ],
+  "service": "iMessage",
+  "text": "Test from tcu",
+  "attachments": [
+   {
+    "filename": "note.txt"
+   }
+  ],
+  "sentAt": 815702400
+ }
+}

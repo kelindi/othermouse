@@ -1,0 +1,15 @@
+{
+ "request": {
+  "query": "Alice",
+  "limit": 5
+ },
+ "response": [
+  {
+   "name": "Alice Example",
+   "handles": [
+    "(555) 000-0001",
+    "alice@example.com"
+   ]
+  }
+ ]
+}

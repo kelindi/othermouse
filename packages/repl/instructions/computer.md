@@ -1,0 +1,1 @@
+Native apps: start with `await cua.getState()` to list apps and browsers, or with `let app = await cua.getApp("<app name or bundle id>")` when you already know the app. Then act on that handle (for example `await app.click(12)`, `await app.typeText("hello")`, `await app.pressKey("Return")`) and finish the batch with one `await app.getAXState()`.

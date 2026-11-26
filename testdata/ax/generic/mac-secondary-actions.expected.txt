@@ -1,0 +1,6 @@
+=== step 0
+0 standard window Untitled, Secondary Actions: Raise
+	1 pop up button Format, Value: Plain, Secondary Actions: Show Menu
+	2 stepper Size, Value: 12, Secondary Actions: Increment, Decrement
+	3 row (selectable, collapsed) Folder, Secondary Actions: Expand, Show Menu
+	4 button Custom, Secondary Actions: Archive, AXCancel

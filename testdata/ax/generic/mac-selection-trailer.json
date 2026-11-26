@@ -1,0 +1,71 @@
+{
+ "handReviewed": "selected text is mac-only",
+ "steps": [
+  {
+   "full": false,
+   "root": {
+    "key": "win",
+    "role": "AXWindow",
+    "title": "Notes.txt",
+    "roleDescription": "standard window",
+    "children": [
+     {
+      "key": "sa",
+      "role": "AXScrollArea",
+      "roleDescription": "scroll area",
+      "children": [
+       {
+        "key": "ta",
+        "role": "AXTextArea",
+        "roleDescription": "text entry area",
+        "value": "hello tcu world",
+        "isValueSettable": true,
+        "isFocused": true,
+        "selectedText": "tcu",
+        "actions": [
+         {
+          "name": "AXPress",
+          "description": "press"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "full": false,
+   "root": {
+    "key": "win",
+    "role": "AXWindow",
+    "title": "Notes.txt",
+    "roleDescription": "standard window",
+    "children": [
+     {
+      "key": "sa",
+      "role": "AXScrollArea",
+      "roleDescription": "scroll area",
+      "children": [
+       {
+        "key": "ta",
+        "role": "AXTextArea",
+        "roleDescription": "text entry area",
+        "value": "hello tcu world",
+        "isValueSettable": true,
+        "isFocused": true,
+        "selectedText": "",
+        "actions": [
+         {
+          "name": "AXPress",
+          "description": "press"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,30 @@
+=== step 0
+0 AXWebArea Roles, URL: example.com/
+	1 button N AXButton
+	2 checkbox N AXCheckBox
+	3 switch N AXCheckBox/AXSwitch
+	4 radio button N AXRadioButton
+	5 tab (settable) N AXRadioButton/AXTabButton
+	6 text field N AXTextField
+	7 search text field N AXTextField/AXSearchField
+	8 text entry area N AXTextArea
+	9 combo box N AXComboBox
+	10 slider N AXSlider
+	11 link N AXLink
+	12 heading N AXHeading
+	13 row N AXRow
+	14 cell
+	15 content list N AXList
+	16 container N AXGroup
+	17 text N AXStaticText
+	18 image N AXImage
+	19 table N AXTable
+	20 tab group N AXTabGroup
+	21 progress indicator N AXProgressIndicator
+	22 splitter N AXSplitter
+	23 stepper N AXIncrementor
+	24 pop up button N AXPopUpButton
+	25 toolbar N AXToolbar
+	26 outline N AXOutline
+	27 level indicator N AXLevelIndicator
+	28 scroll bar N AXScrollBar

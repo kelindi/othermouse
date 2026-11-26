@@ -1,0 +1,119 @@
+{
+ "steps": [
+  {
+   "full": false,
+   "root": {
+    "key": "root",
+    "role": "AXWebArea",
+    "title": "Links",
+    "url": "https://www.example.com/path?x=1#top",
+    "children": [
+     {
+      "key": "k18",
+      "role": "AXLink",
+      "roleDescription": "link",
+      "description": "a",
+      "url": "https://www.a.com/x",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k19",
+      "role": "AXLink",
+      "roleDescription": "link",
+      "description": "b",
+      "url": "http://b.com",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k20",
+      "role": "AXLink",
+      "roleDescription": "link",
+      "description": "c",
+      "url": "ftp://www.c.com/file",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k21",
+      "role": "AXLink",
+      "roleDescription": "link",
+      "description": "d",
+      "url": "https://wwwx.com/x?q=1#frag",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k22",
+      "role": "AXLink",
+      "roleDescription": "link",
+      "description": "e",
+      "url": "https://sub.www.e.com/",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k23",
+      "role": "AXLink",
+      "roleDescription": "link",
+      "description": "f",
+      "url": "mailto:f@example.com",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k24",
+      "role": "AXLink",
+      "roleDescription": "link",
+      "description": "g",
+      "url": "HTTPS://WWW.G.COM/X",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k25",
+      "role": "AXLink",
+      "roleDescription": "link",
+      "description": "h",
+      "url": "https://www.h.com/pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp?query=1#hash",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

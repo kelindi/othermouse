@@ -1,0 +1,155 @@
+{
+ "accessibility_source": "at_spi",
+ "app": "org.gnome.gedit",
+ "ax_tree": {
+  "children": [
+   {
+    "children": [
+     {
+      "children": [
+       {
+        "children": [
+         {
+          "id": ":1.0/org/a11y/atspi/accessible/51",
+          "name": "Save changes to document “Untitled Document 1” before closing?",
+          "role": "label",
+          "states": [
+           "enabled",
+           "multi_line",
+           "sensitive",
+           "showing",
+           "visible"
+          ]
+         },
+         {
+          "id": ":1.0/org/a11y/atspi/accessible/52",
+          "name": "If you don’t save, changes from the last 3 seconds will be permanently lost.",
+          "role": "label",
+          "states": [
+           "enabled",
+           "multi_line",
+           "sensitive",
+           "showing",
+           "visible"
+          ]
+         }
+        ],
+        "id": ":1.0/org/a11y/atspi/accessible/50",
+        "role": "filler",
+        "states": [
+         "enabled",
+         "sensitive",
+         "showing",
+         "vertical",
+         "visible"
+        ]
+       }
+      ],
+      "id": ":1.0/org/a11y/atspi/accessible/48",
+      "role": "filler",
+      "states": [
+       "enabled",
+       "horizontal",
+       "sensitive",
+       "showing",
+       "visible"
+      ]
+     },
+     {
+      "children": [
+       {
+        "children": [
+         {
+          "actions": [
+           "Click"
+          ],
+          "id": ":1.0/org/a11y/atspi/accessible/54",
+          "name": "Close without Saving",
+          "role": "button",
+          "states": [
+           "enabled",
+           "focusable",
+           "sensitive",
+           "showing",
+           "visible"
+          ]
+         },
+         {
+          "actions": [
+           "Click"
+          ],
+          "id": ":1.0/org/a11y/atspi/accessible/55",
+          "name": "Cancel",
+          "role": "button",
+          "states": [
+           "enabled",
+           "focusable",
+           "sensitive",
+           "showing",
+           "visible"
+          ]
+         },
+         {
+          "actions": [
+           "Click"
+          ],
+          "id": ":1.0/org/a11y/atspi/accessible/56",
+          "name": "Save As…",
+          "role": "button",
+          "states": [
+           "enabled",
+           "focusable",
+           "sensitive",
+           "showing",
+           "visible",
+           "is_default"
+          ]
+         }
+        ],
+        "id": ":1.0/org/a11y/atspi/accessible/53",
+        "role": "filler",
+        "states": [
+         "enabled",
+         "horizontal",
+         "sensitive",
+         "showing",
+         "visible"
+        ]
+       }
+      ],
+      "id": ":1.0/org/a11y/atspi/accessible/49",
+      "role": "filler",
+      "states": [
+       "enabled",
+       "horizontal",
+       "sensitive",
+       "showing",
+       "visible"
+      ]
+     }
+    ],
+    "id": ":1.0/org/a11y/atspi/accessible/47",
+    "role": "filler",
+    "states": [
+     "enabled",
+     "sensitive",
+     "showing",
+     "vertical",
+     "visible"
+    ]
+   }
+  ],
+  "id": ":1.0/org/a11y/atspi/accessible/46",
+  "name": "Question",
+  "role": "alert",
+  "states": [
+   "enabled",
+   "modal",
+   "sensitive",
+   "showing",
+   "visible"
+  ]
+ },
+ "title": "",
+ "window": 2098093
+}

@@ -1,0 +1,195 @@
+{
+ "steps": [
+  {
+   "full": false,
+   "root": {
+    "key": "root",
+    "role": "AXWebArea",
+    "title": "Groups",
+    "url": "https://example.com/",
+    "children": [
+     {
+      "key": "k112",
+      "role": "AXGroup",
+      "roleDescription": "container",
+      "children": [
+       {
+        "key": "k111",
+        "role": "AXButton",
+        "roleDescription": "button",
+        "title": "Wrapped once",
+        "actions": [
+         {
+          "name": "AXPress",
+          "description": "press"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "key": "k116",
+      "role": "AXGroup",
+      "roleDescription": "container",
+      "children": [
+       {
+        "key": "k115",
+        "role": "AXGroup",
+        "roleDescription": "container",
+        "children": [
+         {
+          "key": "k114",
+          "role": "AXGroup",
+          "roleDescription": "container",
+          "children": [
+           {
+            "key": "k113",
+            "role": "AXButton",
+            "roleDescription": "button",
+            "title": "Wrapped thrice",
+            "actions": [
+             {
+              "name": "AXPress",
+              "description": "press"
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "key": "k119",
+      "role": "AXGroup",
+      "roleDescription": "container",
+      "children": [
+       {
+        "key": "k117",
+        "role": "AXButton",
+        "roleDescription": "button",
+        "title": "Two a",
+        "actions": [
+         {
+          "name": "AXPress",
+          "description": "press"
+         }
+        ]
+       },
+       {
+        "key": "k118",
+        "role": "AXButton",
+        "roleDescription": "button",
+        "title": "Two b",
+        "actions": [
+         {
+          "name": "AXPress",
+          "description": "press"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "key": "k121",
+      "role": "AXGroup",
+      "roleDescription": "container",
+      "title": "Named",
+      "children": [
+       {
+        "key": "k120",
+        "role": "AXButton",
+        "roleDescription": "button",
+        "title": "Named child",
+        "actions": [
+         {
+          "name": "AXPress",
+          "description": "press"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "key": "k123",
+      "role": "AXGroup",
+      "roleDescription": "container",
+      "isFocused": true,
+      "children": [
+       {
+        "key": "k122",
+        "role": "AXButton",
+        "roleDescription": "button",
+        "title": "In focused group",
+        "actions": [
+         {
+          "name": "AXPress",
+          "description": "press"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "key": "k126",
+      "role": "AXGroup",
+      "roleDescription": "container",
+      "children": [
+       {
+        "key": "k124",
+        "role": "AXGroup",
+        "roleDescription": "container"
+       },
+       {
+        "key": "k125",
+        "role": "AXButton",
+        "roleDescription": "button",
+        "title": "Sibling pruned",
+        "actions": [
+         {
+          "name": "AXPress",
+          "description": "press"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "key": "k131",
+      "role": "AXList",
+      "roleDescription": "content list",
+      "children": [
+       {
+        "key": "k128",
+        "role": "AXGroup",
+        "roleDescription": "container",
+        "children": [
+         {
+          "key": "k127",
+          "role": "AXStaticText",
+          "roleDescription": "text",
+          "value": "Item one"
+         }
+        ]
+       },
+       {
+        "key": "k130",
+        "role": "AXGroup",
+        "roleDescription": "container",
+        "children": [
+         {
+          "key": "k129",
+          "role": "AXStaticText",
+          "roleDescription": "text",
+          "value": "Item two"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

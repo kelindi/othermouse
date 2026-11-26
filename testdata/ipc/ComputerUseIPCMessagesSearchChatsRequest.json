@@ -1,0 +1,15 @@
+{
+ "request": {
+  "query": "weekend",
+  "limit": 10
+ },
+ "response": {
+  "chats": [
+   {
+    "guid": "iMessage;+;chat100",
+    "displayName": "Weekend Plans"
+   }
+  ],
+  "hasMore": false
+ }
+}

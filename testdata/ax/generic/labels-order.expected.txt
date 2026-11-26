@@ -1,0 +1,6 @@
+=== step 0
+0 AXWebArea Labels, URL: example.com/, Help: root help, ID: rootid
+	1 text field (settable) Description: Email, URL: a.com/u, Help: Your work address, Value: a@b.c, Details: an address, Placeholder: you@example.com, ID: email
+	2 text field Titled, Help: h, Value: v, ID: tid
+	3 image Description: Logo, Help: company logo
+	4 link Description: Docs, Value: example.com/docs

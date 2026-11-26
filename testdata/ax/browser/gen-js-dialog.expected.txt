@@ -1,0 +1,8 @@
+=== step 0
+0 AXWebArea Description: Roles, URL: a.example/
+	1 container a.example says
+		2 text Delete everything?
+		3 button Cancel
+		4 button OK
+
+The focused UI element is 4 button OK

@@ -1,0 +1,11 @@
+=== step 0
+0 AXWebArea Types, URL: example.com/
+	1 text field (settable) String, Value: hello
+	2 text field (settable, integer) Integer, Value: 7
+	3 text field (settable, integer) Negative, Value: -3
+	4 text field (settable, float) Float, Value: 2.5
+	5 text field (settable, float) Tiny, Value: 1.5e-07
+	6 combo box (settable, float) Combo float, Value: 0.30000000000000004
+	7 text field Not settable, Value: 9
+	8 slider Volume, Value: 64, Details: 64 percent
+	9 checkbox Remember me, Value: 0

@@ -1,0 +1,23 @@
+{
+ "request": {
+  "app": "/System/Applications/TextEdit.app",
+  "action": {
+   "click": {
+    "at": {
+     "elementID": {
+      "_0": "12"
+     }
+    },
+    "mouseButton": 0,
+    "clickCount": 1
+   }
+  }
+ },
+ "response": {
+  "app": {
+   "pid": 4242,
+   "bundleIdentifier": "com.apple.TextEdit",
+   "appPath": "/System/Applications/TextEdit.app"
+  }
+ }
+}

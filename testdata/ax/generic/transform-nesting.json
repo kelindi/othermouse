@@ -1,0 +1,600 @@
+{
+ "steps": [
+  {
+   "full": false,
+   "root": {
+    "key": "root",
+    "role": "AXWebArea",
+    "title": "Nesting",
+    "url": "https://example.com/",
+    "children": [
+     {
+      "key": "k161",
+      "role": "AXGroup",
+      "roleDescription": "container",
+      "children": [
+       {
+        "key": "k158",
+        "role": "AXGroup",
+        "roleDescription": "container",
+        "children": [
+         {
+          "key": "k157",
+          "role": "AXStaticText",
+          "roleDescription": "text",
+          "value": "1a"
+         }
+        ]
+       },
+       {
+        "key": "k160",
+        "role": "AXGroup",
+        "roleDescription": "container",
+        "children": [
+         {
+          "key": "k159",
+          "role": "AXStaticText",
+          "roleDescription": "text",
+          "value": "1b"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "key": "k166",
+      "role": "AXGroup",
+      "roleDescription": "container",
+      "title": "P",
+      "children": [
+       {
+        "key": "k163",
+        "role": "AXGroup",
+        "roleDescription": "container",
+        "children": [
+         {
+          "key": "k162",
+          "role": "AXStaticText",
+          "roleDescription": "text",
+          "value": "2a"
+         }
+        ]
+       },
+       {
+        "key": "k165",
+        "role": "AXGroup",
+        "roleDescription": "container",
+        "children": [
+         {
+          "key": "k164",
+          "role": "AXStaticText",
+          "roleDescription": "text",
+          "value": "2b"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "key": "k171",
+      "role": "AXGroup",
+      "roleDescription": "container",
+      "children": [
+       {
+        "key": "k167",
+        "role": "AXStaticText",
+        "roleDescription": "text",
+        "value": "3a"
+       },
+       {
+        "key": "k169",
+        "role": "AXGroup",
+        "roleDescription": "container",
+        "children": [
+         {
+          "key": "k168",
+          "role": "AXStaticText",
+          "roleDescription": "text",
+          "value": "3b"
+         }
+        ]
+       },
+       {
+        "key": "k170",
+        "role": "AXStaticText",
+        "roleDescription": "text",
+        "value": "3c"
+       }
+      ]
+     },
+     {
+      "key": "k177",
+      "role": "AXGroup",
+      "roleDescription": "container",
+      "children": [
+       {
+        "key": "k174",
+        "role": "AXGroup",
+        "roleDescription": "container",
+        "children": [
+         {
+          "key": "k173",
+          "role": "AXGroup",
+          "roleDescription": "container",
+          "children": [
+           {
+            "key": "k172",
+            "role": "AXStaticText",
+            "roleDescription": "text",
+            "value": "4a"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "key": "k176",
+        "role": "AXGroup",
+        "roleDescription": "container",
+        "children": [
+         {
+          "key": "k175",
+          "role": "AXStaticText",
+          "roleDescription": "text",
+          "value": "4b"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "key": "k182",
+      "role": "AXGroup",
+      "roleDescription": "container",
+      "children": [
+       {
+        "key": "k180",
+        "role": "AXGroup",
+        "roleDescription": "container",
+        "children": [
+         {
+          "key": "k178",
+          "role": "AXStaticText",
+          "roleDescription": "text",
+          "value": "5a"
+         },
+         {
+          "key": "k179",
+          "role": "AXStaticText",
+          "roleDescription": "text",
+          "value": "5b"
+         }
+        ]
+       },
+       {
+        "key": "k181",
+        "role": "AXStaticText",
+        "roleDescription": "text",
+        "value": "5c"
+       }
+      ]
+     },
+     {
+      "key": "k187",
+      "role": "AXGroup",
+      "roleDescription": "container",
+      "children": [
+       {
+        "key": "k185",
+        "role": "AXGroup",
+        "roleDescription": "container",
+        "children": [
+         {
+          "key": "k183",
+          "role": "AXStaticText",
+          "roleDescription": "text",
+          "value": "6a"
+         },
+         {
+          "key": "k184",
+          "role": "AXButton",
+          "roleDescription": "button",
+          "title": "6btn",
+          "actions": [
+           {
+            "name": "AXPress",
+            "description": "press"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "key": "k186",
+        "role": "AXStaticText",
+        "roleDescription": "text",
+        "value": "6b"
+       }
+      ]
+     },
+     {
+      "key": "k191",
+      "role": "AXGroup",
+      "roleDescription": "container",
+      "title": "P",
+      "children": [
+       {
+        "key": "k188",
+        "role": "AXStaticText",
+        "roleDescription": "text",
+        "value": "7a"
+       },
+       {
+        "key": "k190",
+        "role": "AXGroup",
+        "roleDescription": "container",
+        "children": [
+         {
+          "key": "k189",
+          "role": "AXStaticText",
+          "roleDescription": "text",
+          "value": "7b"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "key": "k195",
+      "role": "AXGroup",
+      "roleDescription": "container",
+      "children": [
+       {
+        "key": "k194",
+        "role": "AXGroup",
+        "roleDescription": "container",
+        "children": [
+         {
+          "key": "k192",
+          "role": "AXStaticText",
+          "roleDescription": "text",
+          "value": "8a"
+         },
+         {
+          "key": "k193",
+          "role": "AXStaticText",
+          "roleDescription": "text",
+          "value": "8b"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "key": "k199",
+      "role": "AXGroup",
+      "roleDescription": "container",
+      "children": [
+       {
+        "key": "k197",
+        "role": "AXGroup",
+        "roleDescription": "container",
+        "children": [
+         {
+          "key": "k196",
+          "role": "AXStaticText",
+          "roleDescription": "text",
+          "value": "9a"
+         }
+        ]
+       },
+       {
+        "key": "k198",
+        "role": "AXButton",
+        "roleDescription": "button"
+       }
+      ]
+     },
+     {
+      "key": "k203",
+      "role": "AXGroup",
+      "roleDescription": "container",
+      "children": [
+       {
+        "key": "k201",
+        "role": "AXGroup",
+        "roleDescription": "container",
+        "children": [
+         {
+          "key": "k200",
+          "role": "AXStaticText",
+          "roleDescription": "text",
+          "value": "10a"
+         }
+        ]
+       },
+       {
+        "key": "k202",
+        "role": "AXGroup",
+        "roleDescription": "container",
+        "children": []
+       }
+      ]
+     },
+     {
+      "key": "k209",
+      "role": "AXGroup",
+      "roleDescription": "container",
+      "children": [
+       {
+        "key": "k206",
+        "role": "AXGroup",
+        "roleDescription": "container",
+        "children": [
+         {
+          "key": "k204",
+          "role": "AXButton",
+          "roleDescription": "button",
+          "title": "11a",
+          "actions": [
+           {
+            "name": "AXPress",
+            "description": "press"
+           }
+          ]
+         },
+         {
+          "key": "k205",
+          "role": "AXButton",
+          "roleDescription": "button",
+          "title": "11b",
+          "actions": [
+           {
+            "name": "AXPress",
+            "description": "press"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "key": "k208",
+        "role": "AXGroup",
+        "roleDescription": "container",
+        "children": [
+         {
+          "key": "k207",
+          "role": "AXButton",
+          "roleDescription": "button",
+          "title": "11c",
+          "actions": [
+           {
+            "name": "AXPress",
+            "description": "press"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "key": "k214",
+      "role": "AXGroup",
+      "roleDescription": "container",
+      "children": [
+       {
+        "key": "k213",
+        "role": "AXGroup",
+        "roleDescription": "container",
+        "children": [
+         {
+          "key": "k212",
+          "role": "AXGroup",
+          "roleDescription": "container",
+          "children": [
+           {
+            "key": "k210",
+            "role": "AXButton",
+            "roleDescription": "button",
+            "title": "12a",
+            "actions": [
+             {
+              "name": "AXPress",
+              "description": "press"
+             }
+            ]
+           },
+           {
+            "key": "k211",
+            "role": "AXButton",
+            "roleDescription": "button",
+            "title": "12b",
+            "actions": [
+             {
+              "name": "AXPress",
+              "description": "press"
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "key": "k219",
+      "role": "AXList",
+      "roleDescription": "content list",
+      "children": [
+       {
+        "key": "k216",
+        "role": "AXGroup",
+        "roleDescription": "container",
+        "children": [
+         {
+          "key": "k215",
+          "role": "AXStaticText",
+          "roleDescription": "text",
+          "value": "13a"
+         }
+        ]
+       },
+       {
+        "key": "k218",
+        "role": "AXGroup",
+        "roleDescription": "container",
+        "children": [
+         {
+          "key": "k217",
+          "role": "AXStaticText",
+          "roleDescription": "text",
+          "value": "13b"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "key": "k224",
+      "role": "AXHeading",
+      "roleDescription": "heading",
+      "children": [
+       {
+        "key": "k221",
+        "role": "AXGroup",
+        "roleDescription": "container",
+        "children": [
+         {
+          "key": "k220",
+          "role": "AXStaticText",
+          "roleDescription": "text",
+          "value": "14a"
+         }
+        ]
+       },
+       {
+        "key": "k223",
+        "role": "AXGroup",
+        "roleDescription": "container",
+        "children": [
+         {
+          "key": "k222",
+          "role": "AXStaticText",
+          "roleDescription": "text",
+          "value": "14b"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "key": "k226",
+      "role": "AXGroup",
+      "roleDescription": "container",
+      "children": [
+       {
+        "key": "k225",
+        "role": "AXStaticText",
+        "roleDescription": "text",
+        "value": ""
+       }
+      ]
+     },
+     {
+      "key": "k229",
+      "role": "AXGroup",
+      "roleDescription": "container",
+      "children": [
+       {
+        "key": "k227",
+        "role": "AXStaticText",
+        "roleDescription": "text",
+        "value": "15a"
+       },
+       {
+        "key": "k228",
+        "role": "AXStaticText",
+        "roleDescription": "text",
+        "value": ""
+       }
+      ]
+     },
+     {
+      "key": "k234",
+      "role": "AXGroup",
+      "roleDescription": "container",
+      "isFocused": true,
+      "children": [
+       {
+        "key": "k231",
+        "role": "AXGroup",
+        "roleDescription": "container",
+        "children": [
+         {
+          "key": "k230",
+          "role": "AXStaticText",
+          "roleDescription": "text",
+          "value": "16a"
+         }
+        ]
+       },
+       {
+        "key": "k233",
+        "role": "AXGroup",
+        "roleDescription": "container",
+        "children": [
+         {
+          "key": "k232",
+          "role": "AXStaticText",
+          "roleDescription": "text",
+          "value": "16b"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "key": "k236",
+      "role": "AXGroup",
+      "roleDescription": "container",
+      "children": [
+       {
+        "key": "k235",
+        "role": "AXButton",
+        "roleDescription": "button",
+        "title": "17",
+        "actions": [
+         {
+          "name": "AXPress",
+          "description": "press"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "key": "k237",
+      "role": "AXStaticText",
+      "roleDescription": "text",
+      "value": "18a"
+     },
+     {
+      "key": "k239",
+      "role": "AXGroup",
+      "roleDescription": "container",
+      "children": [
+       {
+        "key": "k238",
+        "role": "AXStaticText",
+        "roleDescription": "text",
+        "value": "18b"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

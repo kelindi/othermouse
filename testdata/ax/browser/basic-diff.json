@@ -1,0 +1,2172 @@
+{
+ "steps": [
+  {
+   "full": false,
+   "envelope": {
+    "capturedAt": "2026-11-08T12:00:00.000Z",
+    "tab": {
+     "id": 1,
+     "title": "Test Page",
+     "url": "https://example.com/a",
+     "active": true
+    },
+    "nodes": [
+     {
+      "parentIndex": -1,
+      "nodeID": "T:F:1",
+      "role": "RootWebArea",
+      "chromeRole": null,
+      "name": "Test Page",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {},
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 1,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 0,
+      "nodeID": "T:F:2",
+      "role": "heading",
+      "chromeRole": null,
+      "name": "Hello",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {
+       "level": {
+        "value": 1,
+        "relatedNodes": []
+       }
+      },
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 2,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 0,
+      "nodeID": "T:F:3",
+      "role": "button",
+      "chromeRole": null,
+      "name": "Submit",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {},
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 3,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 0,
+      "nodeID": "T:F:4",
+      "role": "textbox",
+      "chromeRole": null,
+      "name": "Email",
+      "nameSource": "attribute",
+      "description": null,
+      "value": "a@b.c",
+      "properties": {
+       "focused": {
+        "value": true,
+        "relatedNodes": []
+       },
+       "editable": {
+        "value": "plaintext",
+        "relatedNodes": []
+       },
+       "settable": {
+        "value": true,
+        "relatedNodes": []
+       },
+       "focusable": {
+        "value": true,
+        "relatedNodes": []
+       }
+      },
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": "email",
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": "input"
+      },
+      "backendDOMNodeID": 4,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 0,
+      "nodeID": "T:F:5",
+      "role": "link",
+      "chromeRole": null,
+      "name": "Docs",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {
+       "url": {
+        "value": "https://example.com/docs",
+        "relatedNodes": []
+       },
+       "focusable": {
+        "value": true,
+        "relatedNodes": []
+       }
+      },
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 5,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 0,
+      "nodeID": "T:F:6",
+      "role": "checkbox",
+      "chromeRole": null,
+      "name": "Agree",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {
+       "checked": {
+        "value": "false",
+        "relatedNodes": []
+       },
+       "focusable": {
+        "value": true,
+        "relatedNodes": []
+       }
+      },
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 6,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 0,
+      "nodeID": "T:F:7",
+      "role": "StaticText",
+      "chromeRole": null,
+      "name": "Some paragraph text here.",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {},
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 7,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 0,
+      "nodeID": "T:F:8",
+      "role": "combobox",
+      "chromeRole": null,
+      "name": "Country",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {
+       "expanded": {
+        "value": false,
+        "relatedNodes": []
+       },
+       "hasPopup": {
+        "value": "listbox",
+        "relatedNodes": []
+       },
+       "focusable": {
+        "value": true,
+        "relatedNodes": []
+       }
+      },
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 8,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 0,
+      "nodeID": "T:F:9",
+      "role": "button",
+      "chromeRole": null,
+      "name": "Disabled one",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {
+       "disabled": {
+        "value": true,
+        "relatedNodes": []
+       }
+      },
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 9,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 0,
+      "nodeID": "T:F:10",
+      "role": "list",
+      "chromeRole": null,
+      "name": "",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {},
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 10,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 9,
+      "nodeID": "T:F:11",
+      "role": "listitem",
+      "chromeRole": null,
+      "name": "Item 1",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {},
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 11,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 9,
+      "nodeID": "T:F:12",
+      "role": "listitem",
+      "chromeRole": null,
+      "name": "Item 2",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {},
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 12,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 0,
+      "nodeID": "T:F:13",
+      "role": "treeitem",
+      "chromeRole": null,
+      "name": "Folder",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {
+       "expanded": {
+        "value": true,
+        "relatedNodes": []
+       },
+       "selected": {
+        "value": true,
+        "relatedNodes": []
+       }
+      },
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 13,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 0,
+      "nodeID": "T:F:14",
+      "role": "radio",
+      "chromeRole": null,
+      "name": "Opt",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {
+       "checked": {
+        "value": "true",
+        "relatedNodes": []
+       }
+      },
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 14,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 0,
+      "nodeID": "T:F:15",
+      "role": "slider",
+      "chromeRole": null,
+      "name": "Vol",
+      "nameSource": "contents",
+      "description": null,
+      "value": "64",
+      "properties": {
+       "valuemin": {
+        "value": 0,
+        "relatedNodes": []
+       },
+       "valuemax": {
+        "value": 100,
+        "relatedNodes": []
+       },
+       "settable": {
+        "value": true,
+        "relatedNodes": []
+       }
+      },
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 15,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 0,
+      "nodeID": "T:F:16",
+      "role": "image",
+      "chromeRole": null,
+      "name": "Logo",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {},
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 16,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 0,
+      "nodeID": "T:F:17",
+      "role": "menuitem",
+      "chromeRole": null,
+      "name": "Open",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {},
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 17,
+      "targetID": "T"
+     }
+    ],
+    "warnings": []
+   }
+  },
+  {
+   "full": false,
+   "envelope": {
+    "capturedAt": "2026-11-08T12:00:00.000Z",
+    "tab": {
+     "id": 1,
+     "title": "Test Page",
+     "url": "https://example.com/a",
+     "active": true
+    },
+    "nodes": [
+     {
+      "parentIndex": -1,
+      "nodeID": "T:F:1",
+      "role": "RootWebArea",
+      "chromeRole": null,
+      "name": "Test Page",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {},
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 1,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 0,
+      "nodeID": "T:F:2",
+      "role": "heading",
+      "chromeRole": null,
+      "name": "Hello",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {
+       "level": {
+        "value": 1,
+        "relatedNodes": []
+       }
+      },
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 2,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 0,
+      "nodeID": "T:F:3",
+      "role": "button",
+      "chromeRole": null,
+      "name": "Sending",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {},
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 3,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 0,
+      "nodeID": "T:F:4",
+      "role": "textbox",
+      "chromeRole": null,
+      "name": "Email",
+      "nameSource": "attribute",
+      "description": null,
+      "value": "a@b.c",
+      "properties": {
+       "focused": {
+        "value": true,
+        "relatedNodes": []
+       },
+       "editable": {
+        "value": "plaintext",
+        "relatedNodes": []
+       },
+       "settable": {
+        "value": true,
+        "relatedNodes": []
+       },
+       "focusable": {
+        "value": true,
+        "relatedNodes": []
+       }
+      },
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": "email",
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": "input"
+      },
+      "backendDOMNodeID": 4,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 0,
+      "nodeID": "T:F:5",
+      "role": "link",
+      "chromeRole": null,
+      "name": "Docs",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {
+       "url": {
+        "value": "https://example.com/docs",
+        "relatedNodes": []
+       },
+       "focusable": {
+        "value": true,
+        "relatedNodes": []
+       }
+      },
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 5,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 0,
+      "nodeID": "T:F:6",
+      "role": "checkbox",
+      "chromeRole": null,
+      "name": "Agree",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {
+       "checked": {
+        "value": "false",
+        "relatedNodes": []
+       },
+       "focusable": {
+        "value": true,
+        "relatedNodes": []
+       }
+      },
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 6,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 0,
+      "nodeID": "T:F:8",
+      "role": "combobox",
+      "chromeRole": null,
+      "name": "Country",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {
+       "expanded": {
+        "value": false,
+        "relatedNodes": []
+       },
+       "hasPopup": {
+        "value": "listbox",
+        "relatedNodes": []
+       },
+       "focusable": {
+        "value": true,
+        "relatedNodes": []
+       }
+      },
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 8,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 0,
+      "nodeID": "T:F:9",
+      "role": "button",
+      "chromeRole": null,
+      "name": "Disabled one",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {
+       "disabled": {
+        "value": true,
+        "relatedNodes": []
+       }
+      },
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 9,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 0,
+      "nodeID": "T:F:10",
+      "role": "list",
+      "chromeRole": null,
+      "name": "",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {},
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 10,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 8,
+      "nodeID": "T:F:11",
+      "role": "listitem",
+      "chromeRole": null,
+      "name": "Item 1",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {},
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 11,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 8,
+      "nodeID": "T:F:12",
+      "role": "listitem",
+      "chromeRole": null,
+      "name": "Item 2",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {},
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 12,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 0,
+      "nodeID": "T:F:13",
+      "role": "treeitem",
+      "chromeRole": null,
+      "name": "Folder",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {
+       "expanded": {
+        "value": true,
+        "relatedNodes": []
+       },
+       "selected": {
+        "value": true,
+        "relatedNodes": []
+       }
+      },
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 13,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 0,
+      "nodeID": "T:F:14",
+      "role": "radio",
+      "chromeRole": null,
+      "name": "Opt",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {
+       "checked": {
+        "value": "true",
+        "relatedNodes": []
+       }
+      },
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 14,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 0,
+      "nodeID": "T:F:15",
+      "role": "slider",
+      "chromeRole": null,
+      "name": "Vol",
+      "nameSource": "contents",
+      "description": null,
+      "value": "64",
+      "properties": {
+       "valuemin": {
+        "value": 0,
+        "relatedNodes": []
+       },
+       "valuemax": {
+        "value": 100,
+        "relatedNodes": []
+       },
+       "settable": {
+        "value": true,
+        "relatedNodes": []
+       }
+      },
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 15,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 0,
+      "nodeID": "T:F:16",
+      "role": "image",
+      "chromeRole": null,
+      "name": "Logo",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {},
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 16,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 0,
+      "nodeID": "T:F:17",
+      "role": "menuitem",
+      "chromeRole": null,
+      "name": "Open",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {},
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 17,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 0,
+      "nodeID": "T:F:20",
+      "role": "button",
+      "chromeRole": null,
+      "name": "Cancel",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {},
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 20,
+      "targetID": "T"
+     }
+    ],
+    "warnings": []
+   }
+  },
+  {
+   "full": false,
+   "envelope": {
+    "capturedAt": "2026-11-08T12:00:00.000Z",
+    "tab": {
+     "id": 1,
+     "title": "Test Page",
+     "url": "https://example.com/a",
+     "active": true
+    },
+    "nodes": [
+     {
+      "parentIndex": -1,
+      "nodeID": "T:F:1",
+      "role": "RootWebArea",
+      "chromeRole": null,
+      "name": "Test Page",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {},
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 1,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 0,
+      "nodeID": "T:F:2",
+      "role": "heading",
+      "chromeRole": null,
+      "name": "Hello",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {
+       "level": {
+        "value": 1,
+        "relatedNodes": []
+       }
+      },
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 2,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 0,
+      "nodeID": "T:F:3",
+      "role": "button",
+      "chromeRole": null,
+      "name": "Sending",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {},
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 3,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 0,
+      "nodeID": "T:F:4",
+      "role": "textbox",
+      "chromeRole": null,
+      "name": "Email",
+      "nameSource": "attribute",
+      "description": null,
+      "value": "a@b.c",
+      "properties": {
+       "focused": {
+        "value": true,
+        "relatedNodes": []
+       },
+       "editable": {
+        "value": "plaintext",
+        "relatedNodes": []
+       },
+       "settable": {
+        "value": true,
+        "relatedNodes": []
+       },
+       "focusable": {
+        "value": true,
+        "relatedNodes": []
+       }
+      },
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": "email",
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": "input"
+      },
+      "backendDOMNodeID": 4,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 0,
+      "nodeID": "T:F:5",
+      "role": "link",
+      "chromeRole": null,
+      "name": "Docs",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {
+       "url": {
+        "value": "https://example.com/docs",
+        "relatedNodes": []
+       },
+       "focusable": {
+        "value": true,
+        "relatedNodes": []
+       }
+      },
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 5,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 0,
+      "nodeID": "T:F:6",
+      "role": "checkbox",
+      "chromeRole": null,
+      "name": "Agree",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {
+       "checked": {
+        "value": "false",
+        "relatedNodes": []
+       },
+       "focusable": {
+        "value": true,
+        "relatedNodes": []
+       }
+      },
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 6,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 0,
+      "nodeID": "T:F:8",
+      "role": "combobox",
+      "chromeRole": null,
+      "name": "Country",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {
+       "expanded": {
+        "value": false,
+        "relatedNodes": []
+       },
+       "hasPopup": {
+        "value": "listbox",
+        "relatedNodes": []
+       },
+       "focusable": {
+        "value": true,
+        "relatedNodes": []
+       }
+      },
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 8,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 0,
+      "nodeID": "T:F:9",
+      "role": "button",
+      "chromeRole": null,
+      "name": "Disabled one",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {
+       "disabled": {
+        "value": true,
+        "relatedNodes": []
+       }
+      },
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 9,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 0,
+      "nodeID": "T:F:10",
+      "role": "list",
+      "chromeRole": null,
+      "name": "",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {},
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 10,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 8,
+      "nodeID": "T:F:11",
+      "role": "listitem",
+      "chromeRole": null,
+      "name": "Item 1",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {},
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 11,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 8,
+      "nodeID": "T:F:12",
+      "role": "listitem",
+      "chromeRole": null,
+      "name": "Item 2",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {},
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 12,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 0,
+      "nodeID": "T:F:13",
+      "role": "treeitem",
+      "chromeRole": null,
+      "name": "Folder",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {
+       "expanded": {
+        "value": true,
+        "relatedNodes": []
+       },
+       "selected": {
+        "value": true,
+        "relatedNodes": []
+       }
+      },
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 13,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 0,
+      "nodeID": "T:F:14",
+      "role": "radio",
+      "chromeRole": null,
+      "name": "Opt",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {
+       "checked": {
+        "value": "true",
+        "relatedNodes": []
+       }
+      },
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 14,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 0,
+      "nodeID": "T:F:15",
+      "role": "slider",
+      "chromeRole": null,
+      "name": "Vol",
+      "nameSource": "contents",
+      "description": null,
+      "value": "64",
+      "properties": {
+       "valuemin": {
+        "value": 0,
+        "relatedNodes": []
+       },
+       "valuemax": {
+        "value": 100,
+        "relatedNodes": []
+       },
+       "settable": {
+        "value": true,
+        "relatedNodes": []
+       }
+      },
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 15,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 0,
+      "nodeID": "T:F:16",
+      "role": "image",
+      "chromeRole": null,
+      "name": "Logo",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {},
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 16,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 0,
+      "nodeID": "T:F:17",
+      "role": "menuitem",
+      "chromeRole": null,
+      "name": "Open",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {},
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 17,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 0,
+      "nodeID": "T:F:20",
+      "role": "button",
+      "chromeRole": null,
+      "name": "Cancel",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {},
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 20,
+      "targetID": "T"
+     }
+    ],
+    "warnings": []
+   }
+  },
+  {
+   "full": true,
+   "envelope": {
+    "capturedAt": "2026-11-08T12:00:00.000Z",
+    "tab": {
+     "id": 1,
+     "title": "Test Page",
+     "url": "https://example.com/a",
+     "active": true
+    },
+    "nodes": [
+     {
+      "parentIndex": -1,
+      "nodeID": "T:F:1",
+      "role": "RootWebArea",
+      "chromeRole": null,
+      "name": "Test Page",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {},
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 1,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 0,
+      "nodeID": "T:F:2",
+      "role": "heading",
+      "chromeRole": null,
+      "name": "Hello",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {
+       "level": {
+        "value": 1,
+        "relatedNodes": []
+       }
+      },
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 2,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 0,
+      "nodeID": "T:F:3",
+      "role": "button",
+      "chromeRole": null,
+      "name": "Sending",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {},
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 3,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 0,
+      "nodeID": "T:F:4",
+      "role": "textbox",
+      "chromeRole": null,
+      "name": "Email",
+      "nameSource": "attribute",
+      "description": null,
+      "value": "a@b.c",
+      "properties": {
+       "focused": {
+        "value": true,
+        "relatedNodes": []
+       },
+       "editable": {
+        "value": "plaintext",
+        "relatedNodes": []
+       },
+       "settable": {
+        "value": true,
+        "relatedNodes": []
+       },
+       "focusable": {
+        "value": true,
+        "relatedNodes": []
+       }
+      },
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": "email",
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": "input"
+      },
+      "backendDOMNodeID": 4,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 0,
+      "nodeID": "T:F:5",
+      "role": "link",
+      "chromeRole": null,
+      "name": "Docs",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {
+       "url": {
+        "value": "https://example.com/docs",
+        "relatedNodes": []
+       },
+       "focusable": {
+        "value": true,
+        "relatedNodes": []
+       }
+      },
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 5,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 0,
+      "nodeID": "T:F:6",
+      "role": "checkbox",
+      "chromeRole": null,
+      "name": "Agree",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {
+       "checked": {
+        "value": "false",
+        "relatedNodes": []
+       },
+       "focusable": {
+        "value": true,
+        "relatedNodes": []
+       }
+      },
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 6,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 0,
+      "nodeID": "T:F:8",
+      "role": "combobox",
+      "chromeRole": null,
+      "name": "Country",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {
+       "expanded": {
+        "value": false,
+        "relatedNodes": []
+       },
+       "hasPopup": {
+        "value": "listbox",
+        "relatedNodes": []
+       },
+       "focusable": {
+        "value": true,
+        "relatedNodes": []
+       }
+      },
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 8,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 0,
+      "nodeID": "T:F:9",
+      "role": "button",
+      "chromeRole": null,
+      "name": "Disabled one",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {
+       "disabled": {
+        "value": true,
+        "relatedNodes": []
+       }
+      },
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 9,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 0,
+      "nodeID": "T:F:10",
+      "role": "list",
+      "chromeRole": null,
+      "name": "",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {},
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 10,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 8,
+      "nodeID": "T:F:11",
+      "role": "listitem",
+      "chromeRole": null,
+      "name": "Item 1",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {},
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 11,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 8,
+      "nodeID": "T:F:12",
+      "role": "listitem",
+      "chromeRole": null,
+      "name": "Item 2",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {},
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 12,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 0,
+      "nodeID": "T:F:13",
+      "role": "treeitem",
+      "chromeRole": null,
+      "name": "Folder",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {
+       "expanded": {
+        "value": true,
+        "relatedNodes": []
+       },
+       "selected": {
+        "value": true,
+        "relatedNodes": []
+       }
+      },
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 13,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 0,
+      "nodeID": "T:F:14",
+      "role": "radio",
+      "chromeRole": null,
+      "name": "Opt",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {
+       "checked": {
+        "value": "true",
+        "relatedNodes": []
+       }
+      },
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 14,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 0,
+      "nodeID": "T:F:15",
+      "role": "slider",
+      "chromeRole": null,
+      "name": "Vol",
+      "nameSource": "contents",
+      "description": null,
+      "value": "64",
+      "properties": {
+       "valuemin": {
+        "value": 0,
+        "relatedNodes": []
+       },
+       "valuemax": {
+        "value": 100,
+        "relatedNodes": []
+       },
+       "settable": {
+        "value": true,
+        "relatedNodes": []
+       }
+      },
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 15,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 0,
+      "nodeID": "T:F:16",
+      "role": "image",
+      "chromeRole": null,
+      "name": "Logo",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {},
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 16,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 0,
+      "nodeID": "T:F:17",
+      "role": "menuitem",
+      "chromeRole": null,
+      "name": "Open",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {},
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 17,
+      "targetID": "T"
+     },
+     {
+      "parentIndex": 0,
+      "nodeID": "T:F:20",
+      "role": "button",
+      "chromeRole": null,
+      "name": "Cancel",
+      "nameSource": "contents",
+      "description": null,
+      "value": null,
+      "properties": {},
+      "dom": {
+       "bounds": [
+        0,
+        0,
+        100,
+        20
+       ],
+       "identifier": null,
+       "className": null,
+       "declaredRole": null,
+       "hasAriaDescription": null,
+       "tagName": null
+      },
+      "backendDOMNodeID": 20,
+      "targetID": "T"
+     }
+    ],
+    "warnings": []
+   }
+  }
+ ]
+}

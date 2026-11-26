@@ -1,0 +1,98 @@
+=== step 0
+0 AXWebArea Menu, URL: 127.0.0.1:8000/menu
+	1 content list
+		2 container
+			3 AXListMarker • 
+			4 link Description: One, Value: 127.0.0.1:8000/one
+		5 container
+			6 AXListMarker • 
+			7 link Description: Two, Value: example.com/two?x=1#y
+	8 menu bar
+		9 (collapsed) File, Secondary Actions: Expand
+		10 Edit
+	11 menu
+		12 Bold, Value: 1
+		13 Left, Value: 0
+	14 tab group
+		15 tab (selected, settable, boolean) Tab A, Value: 1
+		16 tab (selectable, settable, boolean) Tab B, Value: 0
+	17 text Panel A
+	18 outline
+		19 row (selectable, expanded) Root, Secondary Actions: Collapse
+			20 text • 
+			21 text Root
+			22 row (selectable) Leaf
+				23 text ◦ 
+				24 text Leaf
+	25 button (collapsed) More, Secondary Actions: Expand
+		26 text More
+	27 container
+		28 button (expanded) Open, Secondary Actions: Collapse
+			29 text Open
+		30 text Shown text
+
+=== step 1
+0 AXWebArea Menu, URL: 127.0.0.1:8000/menu
+	1 content list
+		2 container
+			3 AXListMarker • 
+			4 link Description: One, Value: 127.0.0.1:8000/one
+		5 container
+			6 AXListMarker • 
+			7 link Description: Two, Value: example.com/two?x=1#y
+	8 menu bar
+		9 (collapsed) File, Secondary Actions: Expand
+		10 Edit
+	11 menu
+		12 Bold, Value: 1
+		13 Left, Value: 0
+	14 tab group
+		15 tab (selectable, settable, boolean) Tab A, Value: 0
+		16 tab (selected, settable, boolean) Tab B, Value: 1
+	17 text Panel A
+	18 outline
+		19 row (selectable, expanded) Root, Secondary Actions: Collapse
+			20 text • 
+			21 text Root
+			22 row (selectable) Leaf
+				23 text ◦ 
+				24 text Leaf
+	25 button (collapsed) More, Secondary Actions: Expand
+		26 text More
+	27 container
+		28 button (expanded) Open, Secondary Actions: Collapse
+			29 text Open
+		30 text Shown text
+
+=== step 2
+0 AXWebArea Menu, URL: 127.0.0.1:8000/menu
+	1 content list
+		2 container
+			3 AXListMarker • 
+			4 link Description: One, Value: 127.0.0.1:8000/one
+		5 container
+			6 AXListMarker • 
+			7 link Description: Two, Value: example.com/two?x=1#y
+	8 menu bar
+		9 (collapsed) File, Secondary Actions: Expand
+		10 Edit
+	11 menu
+		12 Bold, Value: 1
+		13 Left, Value: 0
+	14 tab group
+		15 tab (selectable, settable, boolean) Tab A, Value: 0
+		16 tab (selected, settable, boolean) Tab B, Value: 1
+	17 text Panel A
+	18 outline
+		19 row (selectable, expanded) Root, Secondary Actions: Collapse
+			20 text • 
+			21 text Root
+			22 row (selectable) Leaf
+				23 text ◦ 
+				24 text Leaf
+	25 button (collapsed) More, Secondary Actions: Expand
+		26 text More
+	27 container
+		28 button (expanded) Open, Secondary Actions: Collapse
+			29 text Open
+		30 text Shown text

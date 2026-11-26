@@ -1,0 +1,14 @@
+=== step 0
+0 standard window Notes.txt
+	1 scroll area
+		2 text entry area (settable) hello tcu world
+
+The focused UI element is 2 text entry area (settable) hello tcu world
+Selected text: ```tcu```
+Note: Pay special attention to the content selected by the user.
+=== step 1
+0 standard window Notes.txt
+	1 scroll area
+		2 text entry area (settable) hello tcu world
+
+The focused UI element is 2 text entry area (settable) hello tcu world

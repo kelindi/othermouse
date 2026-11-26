@@ -1,0 +1,49 @@
+{
+ "request": {
+  "chatGUID": "iMessage;-;+15550000001",
+  "unreadOnly": false,
+  "limit": 2,
+  "cursor": "815702400000000000:42"
+ },
+ "response": {
+  "chats": [
+   {
+    "localRef": "c1",
+    "guid": "iMessage;-;+15550000001",
+    "displayName": "Alice Example"
+   }
+  ],
+  "senders": [
+   {
+    "localRef": "p1",
+    "handle": "+15550000001",
+    "name": "Alice Example",
+    "service": "iMessage"
+   }
+  ],
+  "messages": [
+   {
+    "chat": "c1",
+    "sender": "p1",
+    "body": "See you at 6?",
+    "date": 815702280,
+    "attachments": [
+     {
+      "id": "att-1",
+      "filename": "map.png",
+      "mimeType": "image/png",
+      "sizeBytes": 20480
+     }
+    ],
+    "isUnread": true
+   },
+   {
+    "chat": "c1",
+    "sender": "me",
+    "body": "Yes",
+    "date": 815702340
+   }
+  ],
+  "nextCursor": "815702280000000000:40"
+ }
+}

@@ -1,0 +1,59 @@
+=== step 0
+0 AXWebArea Text, URL: 127.0.0.1:8000/text
+	1 container
+		2 heading Story, Value: 2
+			3 text Story
+		4 text Some  bold  and 
+		5 link Description: a link, Value: 127.0.0.1:8000/l
+		6 text  inline. Then more text. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Quote x = 1
+		7 content list
+			8 container
+				9 AXListMarker 1. 
+				10 text First
+			11 container
+				12 AXListMarker 2. 
+				13 text Second  em
+		14 container Labelled div
+			15 text content
+		16 text hover
+		17 text described
+
+=== step 1
+0 AXWebArea Text, URL: 127.0.0.1:8000/text
+	1 container
+		2 heading Story, Value: 2
+			3 text Story
+		4 text Some  bold  and 
+		5 link Description: a link, Value: 127.0.0.1:8000/l
+		6 text  inline. Then more text.  Appended. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Quote x = 1
+		7 content list
+			8 container
+				9 AXListMarker 1. 
+				10 text First
+			11 container
+				12 AXListMarker 2. 
+				13 text Second  em
+		14 container Labelled div
+			15 text content
+		16 text hover
+		17 text described
+
+=== step 2
+0 AXWebArea Text, URL: 127.0.0.1:8000/text
+	1 container
+		2 heading Story, Value: 2
+			3 text Story
+		4 text Some  bold  and 
+		5 link Description: a link, Value: 127.0.0.1:8000/l
+		6 text  inline. Then more text.  Appended. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Long paragraph. Quote x = 1
+		7 content list
+			8 container
+				9 AXListMarker 1. 
+				10 text First
+			11 container
+				12 AXListMarker 2. 
+				13 text Second  em
+		14 container Labelled div
+			15 text content
+		16 text hover
+		17 text described

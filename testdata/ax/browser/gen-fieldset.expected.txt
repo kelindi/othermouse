@@ -1,0 +1,12 @@
+=== step 0
+0 AXWebArea Shipping, URL: example.com/page
+	1 container Address
+		2 text Address
+		3 text Street
+		4 text field (settable) Street
+		5 text City
+		6 text field (settable) City, Value: Lyon
+	7 container Delivery
+		8 text Delivery
+		9 radio button Standard, Value: 1
+		10 radio button Express, Value: 0

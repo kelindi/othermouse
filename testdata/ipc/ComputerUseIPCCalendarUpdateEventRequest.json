@@ -1,0 +1,29 @@
+{
+ "request": {
+  "id": {
+   "identifier": "EV-1",
+   "startDate": 816393600,
+   "endDate": 816397200
+  },
+  "title": "Standup (moved)",
+  "span": "future_events"
+ },
+ "response": {
+  "id": {
+   "identifier": "EV-1",
+   "startDate": 816393600,
+   "endDate": 816397200
+  },
+  "calendarID": "CAL-1",
+  "title": "Standup (moved)",
+  "startDate": 816393600,
+  "endDate": 816397200,
+  "isAllDay": false,
+  "location": "Room 1",
+  "attendees": [],
+  "recurrenceRFC2445": "FREQ=WEEKLY;BYDAY=MO;COUNT=4",
+  "isCanceled": false,
+  "currentUserParticipantStatus": "in_process",
+  "isEditable": true
+ }
+}

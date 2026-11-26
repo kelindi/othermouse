@@ -1,0 +1,12 @@
+=== step 0
+0 AXWebArea Bare, URL: example.com/
+	1 text field only value
+	2 text field only placeholder
+	3 text field only description
+	4 text field only help
+	5 text field only-id
+	6 text field only details
+	7 text field only.url/x
+	8 text field Value: v, Placeholder: p
+	9 text field Help: h, Value: v
+	10 heading 2

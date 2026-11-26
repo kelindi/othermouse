@@ -1,0 +1,43 @@
+{
+ "steps": [
+  {
+   "full": false,
+   "root": {
+    "key": "root",
+    "role": "AXWebArea",
+    "title": "Focus",
+    "url": "https://example.com/",
+    "children": [
+     {
+      "key": "k155",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Not focused",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k156",
+      "role": "AXTextField",
+      "roleDescription": "text field",
+      "description": "Email",
+      "value": "a@b.c",
+      "identifier": "email",
+      "isFocused": true,
+      "isValueSettable": true,
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

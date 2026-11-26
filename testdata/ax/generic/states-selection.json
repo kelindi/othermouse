@@ -1,0 +1,101 @@
+{
+ "steps": [
+  {
+   "full": false,
+   "root": {
+    "key": "root",
+    "role": "AXWebArea",
+    "title": "Selection",
+    "url": "https://example.com/",
+    "children": [
+     {
+      "key": "k29",
+      "role": "AXOutline",
+      "roleDescription": "outline",
+      "title": "Tree",
+      "children": [
+       {
+        "key": "k26",
+        "role": "AXRow",
+        "roleDescription": "row",
+        "title": "Selected",
+        "isSelected": true,
+        "actions": [
+         {
+          "name": "AXPress",
+          "description": "press"
+         }
+        ]
+       },
+       {
+        "key": "k27",
+        "role": "AXRow",
+        "roleDescription": "row",
+        "title": "Selectable",
+        "isSelected": false,
+        "actions": [
+         {
+          "name": "AXPress",
+          "description": "press"
+         }
+        ]
+       },
+       {
+        "key": "k28",
+        "role": "AXRow",
+        "roleDescription": "row",
+        "title": "Plain",
+        "actions": [
+         {
+          "name": "AXPress",
+          "description": "press"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "key": "k32",
+      "role": "AXTabGroup",
+      "roleDescription": "tab group",
+      "title": "Tabs",
+      "children": [
+       {
+        "key": "k30",
+        "role": "AXRadioButton",
+        "subrole": "AXTabButton",
+        "roleDescription": "tab",
+        "title": "First",
+        "isSelected": true,
+        "isValueSettable": true,
+        "value": true,
+        "actions": [
+         {
+          "name": "AXPress",
+          "description": "press"
+         }
+        ]
+       },
+       {
+        "key": "k31",
+        "role": "AXRadioButton",
+        "subrole": "AXTabButton",
+        "roleDescription": "tab",
+        "title": "Second",
+        "isSelected": false,
+        "isValueSettable": true,
+        "value": false,
+        "actions": [
+         {
+          "name": "AXPress",
+          "description": "press"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

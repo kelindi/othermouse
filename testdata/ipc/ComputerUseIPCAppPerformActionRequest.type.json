@@ -1,0 +1,17 @@
+{
+ "request": {
+  "app": "/System/Applications/TextEdit.app",
+  "action": {
+   "type": {
+    "_0": "hello tcu"
+   }
+  }
+ },
+ "response": {
+  "app": {
+   "pid": 4242,
+   "bundleIdentifier": "com.apple.TextEdit",
+   "appPath": "/System/Applications/TextEdit.app"
+  }
+ }
+}

@@ -1,0 +1,131 @@
+{
+ "steps": [
+  {
+   "full": false,
+   "root": {
+    "key": "root",
+    "role": "AXWebArea",
+    "title": "Bare",
+    "url": "https://example.com/",
+    "children": [
+     {
+      "key": "k4",
+      "role": "AXTextField",
+      "roleDescription": "text field",
+      "value": "only value",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k5",
+      "role": "AXTextField",
+      "roleDescription": "text field",
+      "placeholderValue": "only placeholder",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k6",
+      "role": "AXTextField",
+      "roleDescription": "text field",
+      "description": "only description",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k7",
+      "role": "AXTextField",
+      "roleDescription": "text field",
+      "help": "only help",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k8",
+      "role": "AXTextField",
+      "roleDescription": "text field",
+      "identifier": "only-id",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k9",
+      "role": "AXTextField",
+      "roleDescription": "text field",
+      "valueDescription": "only details",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k10",
+      "role": "AXTextField",
+      "roleDescription": "text field",
+      "url": "https://www.only.url/x",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k11",
+      "role": "AXTextField",
+      "roleDescription": "text field",
+      "value": "v",
+      "placeholderValue": "p",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k12",
+      "role": "AXTextField",
+      "roleDescription": "text field",
+      "help": "h",
+      "value": "v",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k13",
+      "role": "AXHeading",
+      "roleDescription": "heading",
+      "value": 2
+     }
+    ]
+   }
+  }
+ ]
+}

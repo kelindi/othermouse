@@ -1,0 +1,117 @@
+import AppKit
+import TCUActions
+import TCUExtras
+import TCUIPC
+import TCUOverlay
+import TCUPerception
+import TCUPolicy
+import TCUProtocol
+import TCUDesk
+import TCUViewer
+
+// LSUIElement daemon. Composition only; logic lives in the libraries.
+if CommandLine.arguments.contains("--version") {
+    print(TCUAPI.version)
+    exit(0)
+}
+
+let router = RequestRouter()
+TCUPolicyModule.register(into: router)
+TCUPerceptionModule.register(into: router)
+TCUActionsModule.register(into: router)
+TCUOverlayModule.register(into: router)
+TCUViewerModule.register(into: router)
+TCUExtrasModule.register(into: router)
+TCUDeskModule.register(into: router)
+router.gate = TCUPolicyModule.gate()
+// Drawing-only demo of overlay + viewer; never starts the IPC server (Tests/TCUOverlayTests/LIVE.md).
+if CommandLine.arguments.contains("--overlay-demo") { MainActor.assumeIsolated { TCUViewerModule.runOverlayDemo() } }
+// Live desk check from a terminal with Accessibility: `TCUService --desk-demo [/System/Applications/Calculator.app]`.
+if let i = CommandLine.arguments.firstIndex(of: "--desk-demo") {
+    let path = CommandLine.arguments.indices.contains(i + 1) ? CommandLine.arguments[i + 1] : "/System/Applications/Calculator.app"
+    MainActor.assumeIsolated {
+        TCUPolicyModule.runDeskDemo(appPath: path, setFront: TCUActionsModule.setFront,
+                                    viewerCheck: { await TCUViewerModule.liveDeskCheck(pid: $0, agent: $1) })
+    }
+}
+if let i = CommandLine.arguments.firstIndex(of: "--ui-demo") {
+    let kind = CommandLine.arguments.indices.contains(i + 1) ? CommandLine.arguments[i + 1] : "all"
+    MainActor.assumeIsolated {
+        TCUPolicyModule.runUIDemo(kind, extra: [
+            "recording": { out in if let out { RecordingControls.demoSnapshot(to: out) } },
+            "glance": { TCUViewerModule.glanceDemo(out: $0) },
+            "desk": { TCUViewerModule.deskDemo(out: $0) },
+        ])
+    }
+}
+
+// Idle exit: only when an agent launched us (`--owner-pid`); a user launch (Finder, login item, reopen)
+// stays running. 10 minutes with no clients, no session, no live owner, no recording (history / R&R), no window and
+// no desk (its apps' windows would have nowhere to go).
+final class IdleClock: @unchecked Sendable {
+    private let lock = NSLock()
+    private var last = Date()
+    func touch() { lock.withLock { last = Date() } }
+    var idleFor: TimeInterval { lock.withLock { Date().timeIntervalSince(last) } }
+}
+let idle = IdleClock()
+let ownerPID: Int32? = CommandLine.arguments.firstIndex(of: "--owner-pid")
+    .flatMap { CommandLine.arguments.indices.contains($0 + 1) ? Int32(CommandLine.arguments[$0 + 1]) : nil }
+MainActor.assumeIsolated { AppLaunch.byAgent = ownerPID != nil }
+
+let server = IPCServer(router: router)
+server.onActivity = { _ in idle.touch() }
+do {
+    if try server.start() == .alreadyRunning {
+        // `TCUService --settings`, or the user opening another copy, while one instance serves: show its window.
+        if CommandLine.arguments.contains("--settings") || ownerPID == nil {
+            _ = try? IPCClient.connect(launch: false).request(TCUShowSettingsRequest(), timeout: 5)
+        }
+        exit(0)
+    }
+} catch {
+    FileHandle.standardError.write(Data("TCUService: \(error)\n".utf8))
+    exit(1)
+}
+
+if let ownerPID {
+    Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { _ in
+        let (windowOpen, desks) = MainActor.assumeIsolated { (TCUPolicyModule.windowOpen, !DeskManager.shared.isEmpty) }
+        if server.clientCount > 0 || !PolicyEngine.shared.activeSessions.isEmpty || kill(ownerPID, 0) == 0
+            || ExtrasKeepAlive.isRecording || windowOpen || desks { idle.touch() }
+        if idle.idleFor >= 600 {
+            MainActor.assumeIsolated { DeskManager.shared.releaseAll() }
+            server.stop()
+            exit(0)
+        }
+    }
+}
+
+// Let us set the cursor shape for background windows (overlay). Optional SPI, ignored if missing.
+do {
+    typealias MainConnection = @convention(c) () -> Int32
+    typealias SetProperty = @convention(c) (Int32, Int32, CFString, CFTypeRef) -> Int32
+    let desktop = dlopen("/System/Library/PrivateFrameworks/SkyLight.framework/SkyLight", RTLD_LAZY)
+    let cg = dlopen("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics", RTLD_LAZY)
+    func symbol(_ sls: String, _ cgs: String) -> UnsafeMutableRawPointer? { dlsym(desktop, sls) ?? dlsym(cg, cgs) }
+    if let mainConnection = symbol("SLSMainConnectionID", "CGSMainConnectionID"),
+       let setProperty = symbol("SLSSetConnectionProperty", "CGSSetConnectionProperty") {
+        let cid = unsafeBitCast(mainConnection, to: MainConnection.self)()
+        _ = unsafeBitCast(setProperty, to: SetProperty.self)(cid, cid, "SetsCursorInBackground" as CFString, kCFBooleanTrue)
+    }
+}
+
+let app = NSApplication.shared
+app.setActivationPolicy(.accessory)
+MainActor.assumeIsolated {
+    app.delegate = AppDelegate.shared  // reopen shows Settings
+    if ownerPID == nil { AppLocation.offerMove { server.stop() } }  // exits after a move
+}
+TCUPolicyModule.start(setFront: TCUActionsModule.setFront)
+MainActor.assumeIsolated {
+    StatusItemController.shared.extraItems = { HistoryStatusMenu.items() }
+    if CommandLine.arguments.contains("--settings") {
+        DispatchQueue.main.async { SettingsWindowController.shared.show() }
+    }
+}
+app.run()

@@ -1,0 +1,25 @@
+=== step 0
+0 AXWebArea Report, URL: example.com/page
+	1 table Quarterly sales
+		2 text Quarterly sales
+		3 row
+			4 cell
+				5 text Region
+			6 cell
+				7 text Q1
+			8 cell
+				9 text Q2
+		10 row
+			11 cell
+				12 text North
+			13 cell
+				14 text 10
+			15 cell
+				16 text 12
+		17 row
+			18 cell
+				19 text South
+			20 cell
+				21 text 7
+			22 cell
+				23 link Description: details, Value: example.com/south

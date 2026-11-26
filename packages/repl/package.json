@@ -1,0 +1,27 @@
+{
+  "name": "@tcu/repl",
+  "version": "0.0.0",
+  "private": true,
+  "description": "tcu CLI: the js REPL MCP server (host + untrusted kernel), turn-ended, install, service launcher",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "instructions"
+  ],
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@tcu/browser": "workspace:*",
+    "@tcu/cua": "workspace:*",
+    "acorn": "^8.19.0",
+    "zod": "^4.6.7"
+  },
+  "bin": {
+    "tcu": "./dist/cli.js"
+  }
+}

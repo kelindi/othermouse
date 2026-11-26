@@ -1,0 +1,13 @@
+=== step 0
+0 AXWebArea Shadow, URL: 127.0.0.1:8000/shadow
+	1 container h
+		2 button Shadow button
+		3 text field (settable) Description: Shadow input, Value: v
+	4 button
+
+=== step 1
+0 AXWebArea Shadow, URL: 127.0.0.1:8000/shadow
+	1 container h
+		2 button Shadow button
+		3 text field (settable) Description: Shadow input, Value: v
+	4 button

@@ -1,0 +1,27 @@
+=== step 0
+0 AXWebArea Editor, URL: example.com/page
+	1 menu bar
+		2 (collapsed) File, Secondary Actions: Expand
+		3 (collapsed) Edit, Secondary Actions: Expand
+	4 text entry area (settable) Description: Document, Value: Hello
+
+=== step 1
+0 AXWebArea Editor, URL: example.com/page
+	1 menu bar
+		2 (expanded) File, Secondary Actions: Collapse
+		3 (collapsed) Edit, Secondary Actions: Expand
+	4 menu File
+		5 New
+		6 Open…
+		7 Autosave, Value: 1
+		8 Light, Value: 0
+		9 (disabled) Exit
+	10 text entry area (settable) Description: Document, Value: Hello
+
+The focused UI element is 2 (expanded) File, Secondary Actions: Collapse
+=== step 2
+0 AXWebArea Editor, URL: example.com/page
+	1 menu bar
+		2 (collapsed) File, Secondary Actions: Expand
+		3 (collapsed) Edit, Secondary Actions: Expand
+	4 text entry area (settable) Description: Document, Value: Hello

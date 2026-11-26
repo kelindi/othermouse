@@ -1,0 +1,8 @@
+Accessibility source: at_spi
+0 alert Question
+	1 container
+		4 text Save changes to document “Untitled Document 1” before closing? If you don’t save, changes from the last 3 seconds will be permanently lost.
+		7 container
+			8 button Close without Saving
+			9 button Cancel
+			10 button Save As…

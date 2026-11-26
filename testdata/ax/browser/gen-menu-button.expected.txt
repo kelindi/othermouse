@@ -1,0 +1,9 @@
+=== step 0
+0 AXWebArea Toolbar, URL: example.com/page
+	1 toolbar Formatting
+		2 button Bold
+		3 button Italic
+		4 pop up button (expanded) More, Secondary Actions: Collapse
+		5 menu
+			6 Strike
+			7 Code

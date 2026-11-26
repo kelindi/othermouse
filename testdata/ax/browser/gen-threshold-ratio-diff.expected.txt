@@ -1,0 +1,99 @@
+=== step 0
+0 AXWebArea Ratio, URL: example.com/page
+	1 button Item number 10 with a longer label
+	2 button Item number 11 with a longer label
+	3 button Item number 12 with a longer label
+	4 button Item number 13 with a longer label
+	5 button Item number 14 with a longer label
+	6 button Item number 15 with a longer label
+	7 button Item number 16 with a longer label
+	8 button Item number 17 with a longer label
+	9 button Item number 18 with a longer label
+	10 button Item number 19 with a longer label
+	11 button Item number 20 with a longer label
+	12 button Item number 21 with a longer label
+	13 button Item number 22 with a longer label
+	14 button Item number 23 with a longer label
+	15 button Item number 24 with a longer label
+	16 button Item number 25 with a longer label
+	17 button Item number 26 with a longer label
+	18 button Item number 27 with a longer label
+	19 button Item number 28 with a longer label
+	20 button Item number 29 with a longer label
+	21 button Item number 30 with a longer label
+	22 button Item number 31 with a longer label
+	23 button Item number 32 with a longer label
+	24 button Item number 33 with a longer label
+	25 button Item number 34 with a longer label
+	26 button Item number 35 with a longer label
+	27 button Item number 36 with a longer label
+	28 button Item number 37 with a longer label
+	29 button Item number 38 with a longer label
+	30 button Item number 39 with a longer label
+	31 button Item number 40 with a longer label
+	32 button Item number 41 with a longer label
+	33 button Item number 42 with a longer label
+	34 button Item number 43 with a longer label
+	35 button Item number 44 with a longer label
+	36 button Item number 45 with a longer label
+	37 button Item number 46 with a longer label
+	38 button Item number 47 with a longer label
+	39 button Item number 48 with a longer label
+	40 button Item number 49 with a longer label
+	41 button Item number 50 with a longer label
+	42 button Item number 51 with a longer label
+	43 button Item number 52 with a longer label
+	44 button Item number 53 with a longer label
+	45 button Item number 54 with a longer label
+	46 button Item number 55 with a longer label
+	47 button Item number 56 with a longer label
+	48 button Item number 57 with a longer label
+	49 button Item number 58 with a longer label
+	50 button Item number 59 with a longer label
+	51 button Item number 60 with a longer label
+	52 button Item number 61 with a longer label
+	53 button Item number 62 with a longer label
+	54 button Item number 63 with a longer label
+	55 button Item number 64 with a longer label
+	56 button Item number 65 with a longer label
+	57 button Item number 66 with a longer label
+	58 button Item number 67 with a longer label
+	59 button Item number 68 with a longer label
+	60 button Item number 69 with a longer label
+
+=== step 1
+The following is a diff from the previous accessibility tree with ~ and + representing changed and added elements, respectively. Removed elements are summarized by ID range.
+~	1 button Changed item number 10 with a longer label
+~	2 button Changed item number 11 with a longer label
+~	3 button Changed item number 12 with a longer label
+~	4 button Changed item number 13 with a longer label
+~	5 button Changed item number 14 with a longer label
+~	6 button Changed item number 15 with a longer label
+~	7 button Changed item number 16 with a longer label
+~	8 button Changed item number 17 with a longer label
+~	9 button Changed item number 18 with a longer label
+~	10 button Changed item number 19 with a longer label
+~	11 button Changed item number 20 with a longer label
+~	12 button Changed item number 21 with a longer label
+~	13 button Changed item number 22 with a longer label
+~	14 button Changed item number 23 with a longer label
+~	15 button Changed item number 24 with a longer label
+~	16 button Changed item number 25 with a longer label
+~	17 button Changed item number 26 with a longer label
+~	18 button Changed item number 27 with a longer label
+~	19 button Changed item number 28 with a longer label
+~	20 button Changed item number 29 with a longer label
+~	21 button Changed item number 30 with a longer label
+~	22 button Changed item number 31 with a longer label
+~	23 button Changed item number 32 with a longer label
+~	24 button Changed item number 33 with a longer label
+~	25 button Changed item number 34 with a longer label
+~	26 button Changed item number 35 with a longer label
+~	27 button Changed item number 36 with a longer label
+~	28 button Changed item number 37 with a longer label
+~	29 button Changed item number 38 with a longer label
+~	30 button Changed item number 39 with a longer label
+~	31 button Changed item number 40 with a longer label
+~	32 button Changed item number 41 with a longer label
+~	33 button Changed item number 42 with a longer label
+~	34 button Changed item number 43 with a longer label

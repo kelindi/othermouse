@@ -1,0 +1,10 @@
+=== step 0
+0 AXWebArea Names, URL: example.com/page
+	1 text field (settable) Label for
+	2 text field Type here
+	3 text field (settable) Title attr
+	4 button Description: Icon, Help: Opens settings
+	5 container Labelled dialog
+		6 button OK
+	7 image Logo
+	8 image

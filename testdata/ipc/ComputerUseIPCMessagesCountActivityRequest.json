@@ -1,0 +1,76 @@
+{
+ "request": {
+  "fromDate": 814492800,
+  "toDate": 815702400,
+  "interval": "week",
+  "chatType": "direct",
+  "chatGUIDs": [],
+  "breakdown": "chat",
+  "rankBy": "total",
+  "chatLimit": 1
+ },
+ "response": {
+  "breakdown": "chat",
+  "range": {
+   "from": 814492800,
+   "to": 815702400
+  },
+  "interval": "week",
+  "timeZoneIdentifier": "UTC",
+  "buckets": [
+   {
+    "from": 814492800,
+    "to": 814665600
+   },
+   {
+    "from": 814665600,
+    "to": 815270400
+   },
+   {
+    "from": 815270400,
+    "to": 815702400
+   }
+  ],
+  "matchingChatCount": 3,
+  "chats": [
+   {
+    "guid": "iMessage;-;+15550000001",
+    "displayName": "Alice Example",
+    "service": "iMessage",
+    "type": "direct",
+    "participants": [
+     "p1"
+    ],
+    "total": 12,
+    "sent": 5,
+    "received": 7,
+    "countsByBucket": [
+     {
+      "total": 2,
+      "sent": 1,
+      "received": 1
+     },
+     {
+      "total": 6,
+      "sent": 2,
+      "received": 4
+     },
+     {
+      "total": 4,
+      "sent": 2,
+      "received": 2
+     }
+    ]
+   }
+  ],
+  "participants": [
+   {
+    "localRef": "p1",
+    "handle": "+15550000001",
+    "name": "Alice Example",
+    "service": "iMessage"
+   }
+  ],
+  "nextCursor": "1"
+ }
+}

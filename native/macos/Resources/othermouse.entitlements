@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- V8 JIT under the hardened runtime (Contents/MacOS/othermouse is Node). Nothing else: no DYLD variables,
+	     no library-validation exemption, no get-task-allow. -->
+	<key>com.apple.security.cs.allow-jit</key><true/>
+</dict>
+</plist>

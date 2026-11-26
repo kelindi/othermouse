@@ -1,0 +1,17 @@
+=== step 0
+0 AXWebArea Text, URL: example.com/
+	1 container
+		2 text Alpha Beta
+	3 container
+		4 text Trailing   leading
+	5 container
+		6 text t1
+		7 button between
+		8 text t2 t3 t4
+	9 container
+		10 text nested a nested b
+	11 container
+		12 text interactive x
+		13 text interactive y
+	14 container
+		15 text with empty

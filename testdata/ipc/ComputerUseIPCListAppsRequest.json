@@ -1,0 +1,20 @@
+{
+ "request": {},
+ "response": [
+  {
+   "displayName": "TextEdit",
+   "bundleIdentifier": "com.apple.TextEdit",
+   "appPath": "/System/Applications/TextEdit.app",
+   "lastUsedDate": 815702400,
+   "useCount": 2,
+   "isRunning": true,
+   "isFrontmost": false
+  },
+  {
+   "displayName": "Notes",
+   "bundleIdentifier": "com.apple.Notes",
+   "isRunning": false,
+   "isFrontmost": false
+  }
+ ]
+}

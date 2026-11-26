@@ -1,0 +1,17 @@
+=== step 0
+0 AXWebArea Shop, URL: shop.example/
+	1 container shop.example says
+		2 text Leave this page?
+		3 button Cancel
+		4 button OK
+
+The focused UI element is 4 button OK
+=== step 1
+0 AXWebArea Shop, URL: shop.example/
+	1 container shop.example says
+		2 text Leave this page?
+		3 text field (settable) Description: Prompt, Value: default
+		4 button Cancel
+		5 button OK
+
+The focused UI element is 3 text field (settable) Description: Prompt, Value: default

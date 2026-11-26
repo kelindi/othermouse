@@ -1,0 +1,28 @@
+{
+ "request": {
+  "app": "/System/Applications/TextEdit.app",
+  "action": {
+   "click": {
+    "at": {
+     "coordinate": {
+      "_0": [
+       640,
+       480
+      ]
+     }
+    },
+    "mouseButton": 1,
+    "clickCount": 2,
+    "duration": 0.5,
+    "key": "shift"
+   }
+  }
+ },
+ "response": {
+  "app": {
+   "pid": 4242,
+   "bundleIdentifier": "com.apple.TextEdit",
+   "appPath": "/System/Applications/TextEdit.app"
+  }
+ }
+}

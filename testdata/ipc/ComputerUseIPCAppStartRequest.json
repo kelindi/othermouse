@@ -1,0 +1,15 @@
+{
+ "request": {
+  "app": "TextEdit"
+ },
+ "response": {
+  "app": {
+   "pid": 4242,
+   "bundleIdentifier": "com.apple.TextEdit",
+   "appPath": "/System/Applications/TextEdit.app"
+  },
+  "snapshot": {
+   "text": "Computer Use state (CUA App Version: 0.1.0)\n"
+  }
+ }
+}

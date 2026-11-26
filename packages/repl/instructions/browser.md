@@ -1,0 +1,1 @@
+Browsers: start with `await cua.getState()` to see browsers and tabs, or open a page with `let tab = await cua.createBrowserTab("iab", "<url>")`. Work through the tab handle (`await tab.click(4)`, `await tab.typeText(4, "query")`) and close the batch with `await tab.getAXState()`.

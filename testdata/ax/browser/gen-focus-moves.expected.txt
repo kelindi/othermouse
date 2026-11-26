@@ -1,0 +1,55 @@
+=== step 0
+0 AXWebArea Login, URL: example.com/page
+	1 text field Description: Field 10, Value: v10
+	2 text field Description: Field 11, Value: v11
+	3 text field Description: Field 12, Value: v12
+	4 text field Description: Field 13, Value: v13
+	5 text field Description: Field 14, Value: v14
+	6 text field Description: Field 15, Value: v15
+	7 text field Description: Field 16, Value: v16
+	8 text field Description: Field 17, Value: v17
+	9 text field Description: Field 18, Value: v18
+	10 text field Description: Field 19, Value: v19
+	11 text field Description: Field 20, Value: v20
+	12 text field Description: Field 21, Value: v21
+	13 text field Description: Field 22, Value: v22
+	14 text field Description: Field 23, Value: v23
+	15 text field Description: Field 24, Value: v24
+	16 text field Description: Field 25, Value: v25
+	17 text field Description: Field 26, Value: v26
+	18 text field Description: Field 27, Value: v27
+	19 text field Description: Field 28, Value: v28
+	20 text field Description: Field 29, Value: v29
+	21 text field Description: Field 30, Value: v30
+	22 text field Description: Field 31, Value: v31
+	23 text field Description: Field 32, Value: v32
+	24 text field Description: Field 33, Value: v33
+	25 text field Description: Field 34, Value: v34
+	26 text field Description: Field 35, Value: v35
+	27 text field Description: Field 36, Value: v36
+	28 text field Description: Field 37, Value: v37
+	29 text field Description: Field 38, Value: v38
+	30 text field Description: Field 39, Value: v39
+	31 text field Description: Field 40, Value: v40
+	32 text field Description: Field 41, Value: v41
+	33 text field Description: Field 42, Value: v42
+	34 text field Description: Field 43, Value: v43
+	35 text field Description: Field 44, Value: v44
+	36 text field Description: Field 45, Value: v45
+	37 text field Description: Field 46, Value: v46
+	38 text field Description: Field 47, Value: v47
+	39 text field Description: Field 48, Value: v48
+	40 text field Description: Field 49, Value: v49
+
+The focused UI element is 1 text field Description: Field 10, Value: v10
+=== step 1
+There has been no change in the accessibility tree.
+The focused UI element is 2 text field Description: Field 11, Value: v11
+=== step 2
+There has been no change in the accessibility tree.
+The focused UI element is 2 text field Description: Field 11, Value: v11
+=== step 3
+There has been no change in the accessibility tree.
+=== step 4
+There has been no change in the accessibility tree.
+The focused UI element is 3 text field Description: Field 12, Value: v12

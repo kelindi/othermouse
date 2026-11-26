@@ -1,0 +1,128 @@
+{
+ "handReviewed": "AXTitle and AXDescription together; mac roles",
+ "steps": [
+  {
+   "full": false,
+   "root": {
+    "key": "win",
+    "role": "AXWindow",
+    "title": "Document",
+    "roleDescription": "standard window",
+    "children": [
+     {
+      "key": "k246",
+      "role": "AXToolbar",
+      "roleDescription": "toolbar",
+      "children": [
+       {
+        "key": "k244",
+        "role": "AXButton",
+        "roleDescription": "button",
+        "title": "Save",
+        "actions": [
+         {
+          "name": "AXPress",
+          "description": "press"
+         }
+        ],
+        "description": "Save the document",
+        "help": "Saves to disk"
+       },
+       {
+        "key": "k245",
+        "role": "AXButton",
+        "roleDescription": "button",
+        "description": "Back",
+        "actions": [
+         {
+          "name": "AXPress",
+          "description": "press"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "key": "k247",
+      "role": "AXTextArea",
+      "roleDescription": "text entry area",
+      "value": "[truncated to visible range] tail of a long document",
+      "isValueSettable": true,
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k253",
+      "role": "AXMenuBar",
+      "roleDescription": "menu bar",
+      "children": [
+       {
+        "key": "k248",
+        "role": "AXMenuBarItem",
+        "title": "Apple",
+        "roleDescription": "menu bar item",
+        "actions": [
+         {
+          "name": "AXPress",
+          "description": "press"
+         }
+        ]
+       },
+       {
+        "key": "k252",
+        "role": "AXMenuBarItem",
+        "title": "File",
+        "roleDescription": "menu bar item",
+        "isSelected": true,
+        "actions": [
+         {
+          "name": "AXPress",
+          "description": "press"
+         }
+        ],
+        "children": [
+         {
+          "key": "k251",
+          "role": "AXMenu",
+          "roleDescription": "menu",
+          "children": [
+           {
+            "key": "k249",
+            "role": "AXMenuItem",
+            "roleDescription": "",
+            "title": "New",
+            "actions": [
+             {
+              "name": "AXPress",
+              "description": "press"
+             }
+            ]
+           },
+           {
+            "key": "k250",
+            "role": "AXMenuItem",
+            "roleDescription": "",
+            "title": "Save…",
+            "actions": [
+             {
+              "name": "AXPress",
+              "description": "press"
+             }
+            ],
+            "isEnabled": false
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

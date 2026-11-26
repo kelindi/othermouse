@@ -1,0 +1,8 @@
+{
+ "request": {"requestID": "appshot-completed"},
+ "response": {
+  "type": "completed",
+  "app": {"pid": 4242, "bundleIdentifier": "com.apple.TextEdit", "appPath": "/System/Applications/TextEdit.app"},
+  "transitionSnapshotURL": "file:///Users/me/.tcu/appshots/appshot-completed/screenshot.png"
+ }
+}

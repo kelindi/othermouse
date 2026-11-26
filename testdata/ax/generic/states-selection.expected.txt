@@ -1,0 +1,9 @@
+=== step 0
+0 AXWebArea Selection, URL: example.com/
+	1 outline Tree
+		2 row (selected) Selected
+		3 row (selectable) Selectable
+		4 row Plain
+	5 tab group Tabs
+		6 tab (selected, settable, boolean) First, Value: 1
+		7 tab (selectable, settable, boolean) Second, Value: 0

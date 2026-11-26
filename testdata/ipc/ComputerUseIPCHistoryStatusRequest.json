@@ -1,0 +1,11 @@
+{
+ "request": {},
+ "response": {
+  "state": "running",
+  "eventStreamRootPath": "/Users/me/.tcu/history",
+  "currentSegmentEventsPath": "/Users/me/.tcu/history/segments/2026-11-09/2026-11-09T10-00-00-a1b2/events.jsonl",
+  "currentSegmentMetadataPath": "/Users/me/.tcu/history/segments/2026-11-09/2026-11-09T10-00-00-a1b2/metadata.json",
+  "suppressedEventsPath": "/Users/me/.tcu/history/suppressed.jsonl",
+  "startedAt": 815702400
+ }
+}

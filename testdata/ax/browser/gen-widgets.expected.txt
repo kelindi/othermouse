@@ -1,0 +1,15 @@
+=== step 0
+0 AXWebArea Widgets, URL: example.com/page
+	1 progress indicator Description: Upload, Value: 40, Details: 40%
+	2 level indicator Description: Disk, Value: 0.7
+	3 slider (settable, float) Description: Zoom, Value: 1.5
+	4 button (collapsed) More info, Secondary Actions: Expand
+		5 text More info
+	6 combo box (expanded, settable) City, Value: Pa, Secondary Actions: Collapse
+	7 list Suggestions
+		8 (selected) Paris
+		9 Panama
+	10 scroll bar 3
+	11 text 3 results
+
+The focused UI element is 6 combo box (expanded, settable) City, Value: Pa, Secondary Actions: Collapse

@@ -1,0 +1,1756 @@
+{
+ "thresholds": {
+  "bytes": 0,
+  "ratio": 0
+ },
+ "steps": [
+  {
+   "full": false,
+   "root": {
+    "key": "root",
+    "role": "AXWebArea",
+    "title": "Tree",
+    "url": "https://example.com/",
+    "children": [
+     {
+      "key": "g1",
+      "role": "AXGroup",
+      "roleDescription": "container",
+      "title": "G1",
+      "children": [
+       {
+        "key": "a",
+        "role": "AXButton",
+        "roleDescription": "button",
+        "title": "A",
+        "actions": [
+         {
+          "name": "AXPress",
+          "description": "press"
+         }
+        ]
+       },
+       {
+        "key": "b",
+        "role": "AXButton",
+        "roleDescription": "button",
+        "title": "B",
+        "actions": [
+         {
+          "name": "AXPress",
+          "description": "press"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "key": "g2",
+      "role": "AXGroup",
+      "roleDescription": "container",
+      "title": "G2",
+      "children": [
+       {
+        "key": "c",
+        "role": "AXButton",
+        "roleDescription": "button",
+        "title": "C",
+        "actions": [
+         {
+          "name": "AXPress",
+          "description": "press"
+         }
+        ]
+       },
+       {
+        "key": "d",
+        "role": "AXButton",
+        "roleDescription": "button",
+        "title": "D",
+        "actions": [
+         {
+          "name": "AXPress",
+          "description": "press"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "key": "b0",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 0",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b1",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 1",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b2",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 2",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b3",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 3",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b4",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 4",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b5",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 5",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b6",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 6",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b7",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 7",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b8",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 8",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b9",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 9",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b10",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 10",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b11",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 11",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b12",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 12",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b13",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 13",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b14",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 14",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b15",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 15",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b16",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 16",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b17",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 17",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b18",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 18",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b19",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 19",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b20",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 20",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b21",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 21",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b22",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 22",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b23",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 23",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b24",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 24",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b25",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 25",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b26",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 26",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b27",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 27",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b28",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 28",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b29",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 29",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "full": false,
+   "root": {
+    "key": "root",
+    "role": "AXWebArea",
+    "title": "Tree",
+    "url": "https://example.com/",
+    "children": [
+     {
+      "key": "g2",
+      "role": "AXGroup",
+      "roleDescription": "container",
+      "title": "G2",
+      "children": [
+       {
+        "key": "c",
+        "role": "AXButton",
+        "roleDescription": "button",
+        "title": "C",
+        "actions": [
+         {
+          "name": "AXPress",
+          "description": "press"
+         }
+        ]
+       },
+       {
+        "key": "d",
+        "role": "AXButton",
+        "roleDescription": "button",
+        "title": "D",
+        "actions": [
+         {
+          "name": "AXPress",
+          "description": "press"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "key": "g1",
+      "role": "AXGroup",
+      "roleDescription": "container",
+      "title": "G1",
+      "children": [
+       {
+        "key": "a",
+        "role": "AXButton",
+        "roleDescription": "button",
+        "title": "A",
+        "actions": [
+         {
+          "name": "AXPress",
+          "description": "press"
+         }
+        ]
+       },
+       {
+        "key": "b",
+        "role": "AXButton",
+        "roleDescription": "button",
+        "title": "B",
+        "actions": [
+         {
+          "name": "AXPress",
+          "description": "press"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "key": "b0",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 0",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b1",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 1",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b2",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 2",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b3",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 3",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b4",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 4",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b5",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 5",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b6",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 6",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b7",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 7",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b8",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 8",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b9",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 9",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b10",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 10",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b11",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 11",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b12",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 12",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b13",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 13",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b14",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 14",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b15",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 15",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b16",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 16",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b17",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 17",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b18",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 18",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b19",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 19",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b20",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 20",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b21",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 21",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b22",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 22",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b23",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 23",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b24",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 24",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b25",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 25",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b26",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 26",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b27",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 27",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b28",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 28",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b29",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 29",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "full": false,
+   "root": {
+    "key": "root",
+    "role": "AXWebArea",
+    "title": "Tree",
+    "url": "https://example.com/",
+    "children": [
+     {
+      "key": "g2",
+      "role": "AXGroup",
+      "roleDescription": "container",
+      "title": "G2 renamed",
+      "children": [
+       {
+        "key": "c",
+        "role": "AXButton",
+        "roleDescription": "button",
+        "title": "C",
+        "actions": [
+         {
+          "name": "AXPress",
+          "description": "press"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "key": "g1",
+      "role": "AXGroup",
+      "roleDescription": "container",
+      "title": "G1",
+      "children": [
+       {
+        "key": "a",
+        "role": "AXButton",
+        "roleDescription": "button",
+        "title": "A",
+        "actions": [
+         {
+          "name": "AXPress",
+          "description": "press"
+         }
+        ]
+       },
+       {
+        "key": "b",
+        "role": "AXButton",
+        "roleDescription": "button",
+        "title": "B",
+        "actions": [
+         {
+          "name": "AXPress",
+          "description": "press"
+         }
+        ]
+       },
+       {
+        "key": "d",
+        "role": "AXButton",
+        "roleDescription": "button",
+        "title": "D",
+        "actions": [
+         {
+          "name": "AXPress",
+          "description": "press"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "key": "b0",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 0",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b1",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 1",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b2",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 2",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b3",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 3",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b4",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 4",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b5",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 5",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b6",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 6",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b7",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 7",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b8",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 8",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b9",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 9",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b10",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 10",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b11",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 11",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b12",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 12",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b13",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 13",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b14",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 14",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b15",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 15",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b16",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 16",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b17",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 17",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b18",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 18",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b19",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 19",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b20",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 20",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b21",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 21",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b22",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 22",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b23",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 23",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b24",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 24",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b25",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 25",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b26",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 26",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b27",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 27",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b28",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 28",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b29",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 29",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "full": false,
+   "root": {
+    "key": "root",
+    "role": "AXWebArea",
+    "title": "Tree",
+    "url": "https://example.com/",
+    "children": [
+     {
+      "key": "g2",
+      "role": "AXGroup",
+      "roleDescription": "container",
+      "title": "G2 renamed",
+      "children": [
+       {
+        "key": "c",
+        "role": "AXButton",
+        "roleDescription": "button",
+        "title": "C",
+        "actions": [
+         {
+          "name": "AXPress",
+          "description": "press"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "key": "g1",
+      "role": "AXGroup",
+      "roleDescription": "container",
+      "title": "G1",
+      "children": [
+       {
+        "key": "a",
+        "role": "AXButton",
+        "roleDescription": "button",
+        "title": "A",
+        "actions": [
+         {
+          "name": "AXPress",
+          "description": "press"
+         }
+        ]
+       },
+       {
+        "key": "b",
+        "role": "AXButton",
+        "roleDescription": "button",
+        "title": "B",
+        "actions": [
+         {
+          "name": "AXPress",
+          "description": "press"
+         }
+        ]
+       },
+       {
+        "key": "d",
+        "role": "AXButton",
+        "roleDescription": "button",
+        "title": "D",
+        "actions": [
+         {
+          "name": "AXPress",
+          "description": "press"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "key": "wrap",
+      "role": "AXGroup",
+      "roleDescription": "container",
+      "title": "Wrap",
+      "children": [
+       {
+        "key": "b0",
+        "role": "AXButton",
+        "roleDescription": "button",
+        "title": "Button 0",
+        "actions": [
+         {
+          "name": "AXPress",
+          "description": "press"
+         }
+        ]
+       },
+       {
+        "key": "b1",
+        "role": "AXButton",
+        "roleDescription": "button",
+        "title": "Button 1",
+        "actions": [
+         {
+          "name": "AXPress",
+          "description": "press"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "key": "b2",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 2",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b3",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 3",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b4",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 4",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b5",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 5",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b6",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 6",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b7",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 7",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b8",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 8",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b9",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 9",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b10",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 10",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b11",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 11",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b12",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 12",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b13",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 13",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b14",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 14",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b15",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 15",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b16",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 16",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b17",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 17",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b18",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 18",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b19",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 19",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b20",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 20",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b21",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 21",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b22",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 22",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b23",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 23",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b24",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 24",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b25",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 25",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b26",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 26",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b27",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 27",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b28",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 28",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "b29",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "Button 29",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

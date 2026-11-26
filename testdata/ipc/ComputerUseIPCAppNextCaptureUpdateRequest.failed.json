@@ -1,0 +1,8 @@
+{
+ "request": {"requestID": "appshot-blocked"},
+ "response": {
+  "type": "failed",
+  "app": {"pid": 501, "bundleIdentifier": "com.apple.Terminal", "appPath": "/System/Applications/Utilities/Terminal.app"},
+  "failureReason": "blocked_by_policy"
+ }
+}

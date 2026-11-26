@@ -1,0 +1,28 @@
+{
+ "request": {
+  "app": "com.apple.TextEdit",
+  "requestID": "6F1C2A1E-0B7D-4C55-9E54-1A3F0C9B2D11",
+  "permissionRequestID": "perm-1",
+  "animationTarget": {
+   "destinationFrame": {"x": 900, "y": 620, "width": 220, "height": 140},
+   "destinationCornerRadius": 12,
+   "destinationBackgroundColor": {"red": 255, "green": 255, "blue": 255},
+   "destinationPrimaryTextColor": {"red": 20, "green": 20, "blue": 20},
+   "presentationStyle": "quick_chat",
+   "display": {
+    "id": 1,
+    "bounds": {"x": 0, "y": 0, "width": 1512, "height": 982},
+    "workArea": {"x": 0, "y": 33, "width": 1512, "height": 949},
+    "scaleFactor": 2
+   }
+  },
+  "version": 2
+ },
+ "response": {
+  "result": "started",
+  "animationDuration": 0.45,
+  "transitionSpringResponse": 0.45,
+  "transitionSpringDampingFraction": 0.85,
+  "permissionGrantState": "both_granted"
+ }
+}

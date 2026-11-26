@@ -1,0 +1,75 @@
+=== step 0
+0 AXWebArea Root, URL: example.com/
+	1 button B0
+	2 button B1
+	3 button B2
+	4 button B3
+	5 button B4
+	6 button B5
+	7 button B6
+	8 button B7
+	9 button B8
+	10 button B9
+	11 button B10
+	12 button B11
+	13 button B12
+	14 button B13
+	15 button B14
+	16 button B15
+	17 button B16
+	18 button B17
+	19 button B18
+	20 button B19
+	21 button B20
+	22 button B21
+	23 button B22
+	24 button B23
+	25 button B24
+	26 button B25
+	27 button B26
+	28 button B27
+	29 button B28
+	30 button B29
+	31 button B30
+	32 button B31
+	33 button B32
+	34 button B33
+	35 button B34
+	36 button B35
+	37 button B36
+	38 button B37
+	39 button B38
+	40 button B39
+	41 button B40
+	42 button B41
+	43 button B42
+	44 button B43
+	45 button B44
+	46 button B45
+	47 button B46
+	48 button B47
+	49 button B48
+	50 button B49
+	51 button B50
+	52 button B51
+	53 button B52
+	54 button B53
+	55 button B54
+	56 button B55
+	57 button B56
+	58 button B57
+	59 button B58
+	60 button B59
+	61 button B60
+	62 button B61
+	63 button B62
+	64 button B63
+	65 button B64
+	66 button B65
+	67 button B66
+	68 button Xyyyyyyyyyyyyyyyy
+
+The focused UI element is 1 button B0
+=== step 1
+There has been no change in the accessibility tree.
+The focused UI element is 1 button B0

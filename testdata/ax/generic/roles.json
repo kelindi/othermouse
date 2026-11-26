@@ -1,0 +1,354 @@
+{
+ "steps": [
+  {
+   "full": false,
+   "root": {
+    "key": "root",
+    "role": "AXWebArea",
+    "title": "Roles",
+    "url": "https://example.com/",
+    "children": [
+     {
+      "key": "k59",
+      "role": "AXButton",
+      "roleDescription": "button",
+      "title": "N AXButton",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k60",
+      "role": "AXCheckBox",
+      "roleDescription": "checkbox",
+      "title": "N AXCheckBox",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k61",
+      "role": "AXCheckBox",
+      "subrole": "AXSwitch",
+      "roleDescription": "switch",
+      "title": "N AXCheckBox/AXSwitch",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k62",
+      "role": "AXRadioButton",
+      "roleDescription": "radio button",
+      "title": "N AXRadioButton",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k63",
+      "role": "AXRadioButton",
+      "subrole": "AXTabButton",
+      "roleDescription": "tab",
+      "title": "N AXRadioButton/AXTabButton",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ],
+      "isValueSettable": true
+     },
+     {
+      "key": "k64",
+      "role": "AXTextField",
+      "roleDescription": "text field",
+      "title": "N AXTextField",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k65",
+      "role": "AXTextField",
+      "subrole": "AXSearchField",
+      "roleDescription": "search text field",
+      "title": "N AXTextField/AXSearchField",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k66",
+      "role": "AXTextArea",
+      "roleDescription": "text entry area",
+      "title": "N AXTextArea",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k67",
+      "role": "AXComboBox",
+      "roleDescription": "combo box",
+      "title": "N AXComboBox",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k68",
+      "role": "AXSlider",
+      "roleDescription": "slider",
+      "title": "N AXSlider",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k69",
+      "role": "AXLink",
+      "roleDescription": "link",
+      "title": "N AXLink",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k70",
+      "role": "AXHeading",
+      "roleDescription": "heading",
+      "title": "N AXHeading",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k71",
+      "role": "AXRow",
+      "roleDescription": "row",
+      "title": "N AXRow",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k72",
+      "role": "AXCell",
+      "roleDescription": "cell",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k73",
+      "role": "AXList",
+      "roleDescription": "content list",
+      "title": "N AXList",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k74",
+      "role": "AXGroup",
+      "roleDescription": "container",
+      "title": "N AXGroup",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k75",
+      "role": "AXStaticText",
+      "roleDescription": "text",
+      "title": "N AXStaticText",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k76",
+      "role": "AXImage",
+      "roleDescription": "image",
+      "title": "N AXImage",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k77",
+      "role": "AXTable",
+      "roleDescription": "table",
+      "title": "N AXTable",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k78",
+      "role": "AXTabGroup",
+      "roleDescription": "tab group",
+      "title": "N AXTabGroup",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k79",
+      "role": "AXProgressIndicator",
+      "roleDescription": "progress indicator",
+      "title": "N AXProgressIndicator",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k80",
+      "role": "AXSplitter",
+      "roleDescription": "splitter",
+      "title": "N AXSplitter",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k81",
+      "role": "AXIncrementor",
+      "roleDescription": "stepper",
+      "title": "N AXIncrementor",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k82",
+      "role": "AXPopUpButton",
+      "roleDescription": "pop up button",
+      "title": "N AXPopUpButton",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k83",
+      "role": "AXToolbar",
+      "roleDescription": "toolbar",
+      "title": "N AXToolbar",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k84",
+      "role": "AXOutline",
+      "roleDescription": "outline",
+      "title": "N AXOutline",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k85",
+      "role": "AXLevelIndicator",
+      "roleDescription": "level indicator",
+      "title": "N AXLevelIndicator",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     },
+     {
+      "key": "k86",
+      "role": "AXScrollBar",
+      "roleDescription": "scroll bar",
+      "title": "N AXScrollBar",
+      "actions": [
+       {
+        "name": "AXPress",
+        "description": "press"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

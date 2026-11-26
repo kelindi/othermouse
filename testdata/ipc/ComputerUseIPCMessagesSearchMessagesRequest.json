@@ -1,0 +1,37 @@
+{
+ "request": {
+  "text": "lunch",
+  "chatGUIDs": [],
+  "participants": [
+   "Bob"
+  ],
+  "exactParticipants": false,
+  "fromDate": 815097600,
+  "toDate": 815702400,
+  "limit": 10
+ },
+ "response": {
+  "chats": [
+   {
+    "localRef": "c1",
+    "guid": "iMessage;+;chat100",
+    "displayName": "Weekend Plans"
+   }
+  ],
+  "senders": [
+   {
+    "localRef": "p1",
+    "handle": "bob@example.com",
+    "service": "iMessage"
+   }
+  ],
+  "messages": [
+   {
+    "chat": "c1",
+    "sender": "p1",
+    "body": "Lunch tomorrow?",
+    "date": 815695200
+   }
+  ]
+ }
+}

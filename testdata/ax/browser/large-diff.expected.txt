@@ -1,0 +1,91 @@
+=== step 0
+0 AXWebArea Buttons, URL: example.com/b
+	1 button Button 0
+	2 button Button 1
+	3 button Button 2
+	4 button Button 3
+	5 button Button 4
+	6 button Button 5
+	7 button Button 6
+	8 button Button 7
+	9 button Button 8
+	10 button Button 9
+	11 button Button 10
+	12 button Button 11
+	13 button Button 12
+	14 button Button 13
+	15 button Button 14
+	16 button Button 15
+	17 button Button 16
+	18 button Button 17
+	19 button Button 18
+	20 button Button 19
+	21 button Button 20
+	22 button Button 21
+	23 button Button 22
+	24 button Button 23
+	25 button Button 24
+	26 button Button 25
+	27 button Button 26
+	28 button Button 27
+	29 button Button 28
+	30 button Button 29
+	31 button Button 30
+	32 button Button 31
+	33 button Button 32
+	34 button Button 33
+	35 button Button 34
+	36 button Button 35
+	37 button Button 36
+	38 button Button 37
+	39 button Button 38
+	40 button Button 39
+	41 button Button 40
+	42 button Button 41
+	43 button Button 42
+	44 button Button 43
+	45 button Button 44
+	46 button Button 45
+	47 button Button 46
+	48 button Button 47
+	49 button Button 48
+	50 button Button 49
+	51 button Button 50
+	52 button Button 51
+	53 button Button 52
+	54 button Button 53
+	55 button Button 54
+	56 button Button 55
+	57 button Button 56
+	58 button Button 57
+	59 button Button 58
+	60 button Button 59
+	61 button Button 60
+	62 button Button 61
+	63 button Button 62
+	64 button Button 63
+	65 button Button 64
+	66 button Button 65
+	67 button Button 66
+	68 button Button 67
+	69 button Button 68
+	70 button Button 69
+	71 button Button 70
+	72 button Button 71
+	73 button Button 72
+	74 button Button 73
+	75 button Button 74
+	76 button Button 75
+	77 button Button 76
+	78 button Button 77
+	79 button Button 78
+	80 button Button 79
+
+=== step 1
+The following is a diff from the previous accessibility tree with ~ and + representing changed and added elements, respectively. Removed elements are summarized by ID range.
+Removed element IDs: 11-13, 41
+~	4 button Button 3 (busy)
+~	5 button Button 4 (busy)
++	81 button Added
+=== step 2
+There has been no change in the accessibility tree.

@@ -1,0 +1,11 @@
+{
+ "request": {
+  "id": "att-1"
+ },
+ "response": {
+  "data": "iVBORw0KGgo=",
+  "mimeType": "image/png",
+  "chatGUID": "iMessage;-;+15550000001",
+  "chatDisplayName": "Alice Example"
+ }
+}
