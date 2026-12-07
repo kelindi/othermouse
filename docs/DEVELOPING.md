@@ -39,7 +39,7 @@ tcu service ensure                    # macOS: starts the driver, trusts this no
 | anything else | run `tcu mcp` over stdio | turns end after 60 s idle (`TCU_TURN_IDLE_MS`) |
 
 Browsers: `tcu install chromium` (managed Chrome for Testing) or `tcu install chrome` (extension + native host).
-Extras (macOS): `tcu extras messages|calendar|history|record` are separate MCP servers. `tcu settings` opens the
+Extras (macOS): `tcu extras messages|calendar|record` are separate MCP servers. `tcu settings` opens the
 Settings window. `tcu --help` lists everything.
 
 Everything Settings doesn't show (cursor size, state colors, motion, banner text, viewer size and corner, large title
@@ -73,7 +73,7 @@ the same from a terminal. `TCU_DESK_TRACE=1` logs what the desk manager does.
   model when to ask. Websites, downloads, uploads and audio recording are the same: no prompt (a site can be blocked
   with `origins.denied` in `~/.tcu/browser/config.json`), and so are the extras (Messages, Calendar, Record & Replay):
   their tool descriptions tell the model when to check with the user. The driver's card is only used for the two
-  consents the app itself owns (the Computer History summarizer, the forbidden-target override).
+  consents the app itself owns (the forbidden-target override).
 - Esc aborts what is running and tells the agent once; it does not keep anything off. There is no back-off when the
   user works in the same app, and two agents may use one app.
 - Model code runs in a separate kernel process that cannot reach the driver (a Seatbelt profile on macOS, a private

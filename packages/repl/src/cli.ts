@@ -10,7 +10,7 @@ const delegated: Record<string, [pkg: string, fn: string, help: string]> = {
   tools: ["@tcu/cua", "runTools", "plain 10-tool computer-use MCP server (stdio), no REPL"],
   service: ["@tcu/cua", "runService", "ensure | status | permissions: start the native driver / show its state"],
   settings: ["@tcu/cua", "runSettings", "open the Settings window: cursor look, motion, banner, live viewer (macOS)"],
-  extras: ["@tcu/cua", "runExtras", "messages | calendar | history | record: extra MCP servers (macOS)"],
+  extras: ["@tcu/cua", "runExtras", "messages | calendar | record: extra MCP servers (macOS)"],
   appshot: ["@tcu/cua", "runAppshot", "[app]: save the app's state + screenshot to ~/.tcu/appshots (macOS)"],
   lockscreen: ["@tcu/cua", "runLockscreen", "install | uninstall | status: opt-in auto-unlock plugin (macOS, admin)"],
   "native-host": ["@tcu/browser", "runNativeHost", "Chrome native messaging host (started by Chrome)"],

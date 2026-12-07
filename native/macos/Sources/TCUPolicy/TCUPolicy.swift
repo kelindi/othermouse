@@ -43,10 +43,6 @@ public enum TCUPolicyModule {
             return ComputerUseIPCEmptyResponse()
         }
 
-        router.register(TCUHistorySummarizerRequest.self) { req, ctx in
-            TCUHistorySummarizerStatus(enabled: await Consent.summarizer(enable: req.enable, pid: ctx.senderPID, deadline: ctx.deadline))
-        }
-
         router.register(TCUShowSettingsRequest.self) { _, _ in
             await SettingsWindowController.shared.show()
             return ComputerUseIPCEmptyResponse()
@@ -171,11 +167,12 @@ extension TCUPolicyModule {
 
         if want("banner"), let out { DemoSheets.banner(out) }
         if want("dragcard"), let out { DragToSettings.demo(out) }
-        if kind == "chromesetup" {  // live only: TCU_CHROME_BUNDLE_ID=<a test Chromium> TCU_EXTENSION_DIR=<dir>
+        if kind == "chromesetup" {  // live only: TCU_CHROME_BUNDLE_ID=<a test Chromium> TCU_EXTENSION_DIR=<dir> [TCU_CHROME_PROFILE=<folder>]
             AgentActivityHub.shared.add(AgentOverlay.shared)
             Task { @MainActor in
                 let dir = URL(fileURLWithPath: ProcessInfo.processInfo.environment["TCU_EXTENSION_DIR"] ?? "")
-                do { try await ChromeSetup.run(extensionDir: dir); print("chrome setup: done") } catch { print("chrome setup: \(error.localizedDescription)") }
+                let profile = ProcessInfo.processInfo.environment["TCU_CHROME_PROFILE"]
+                do { try await ChromeSetup.run(extensionDir: dir, profile: profile); print("chrome setup: done") } catch { print("chrome setup: \(error.localizedDescription)") }
                 exit(0)
             }
             exitAfter = 60
@@ -254,7 +251,7 @@ extension TCUPolicyModule {
             shots.append { out.map { PolicyStyle.snapshot(sheet, to: $0.appendingPathComponent("status-\(name).png")) } }
             }
             let menu = NSMenu()
-            StatusItemController.populate(menu, target: nil, extra: [])
+            StatusItemController.populate(menu, target: nil)
             print(menu.items.map { $0.isSeparatorItem ? "---" : ($0.view != nil ? "[feature row]" : $0.title) }.joined(separator: "\n"))
         }
         if want("cursor") {
@@ -291,12 +288,13 @@ enum DemoSheets {
         ScreenGeometry(frame: CGRect(x: 0, y: 0, width: width, height: height), menuBarBottom: height - 24)
     }
 
-    /// The Computer History summarizer consent, as the demo card.
+    /// The forbidden-target override consent, as the demo card.
     static func consent(surfaces: Surfaces = OverlayConfig.current().surfaces) -> ConsentPanel {
-        ConsentPanel(title: "Computer History",
-                     question: "Send your recorded activity to an agent CLI to write memories?",
-                     detail: "Every few minutes Other Mouse would pass what it recorded to claude, codex or opencode on this Mac.",
-                     requester: "An agent in Ghostty", allow: "Turn on", surfaces: surfaces)
+        ConsentPanel(title: "Terminals and agent apps",
+                     question: "Let agents use terminals, code editors and agent apps?",
+                     detail: "From a terminal or an agent app, an agent can run any command on this Mac. The app hosting the asking "
+                        + "agent stays off-limits.",
+                     allow: "Allow", surfaces: surfaces)
     }
 
     /// A view as an image: layer-hosting views via their layer tree, others via `cacheDisplay`.
@@ -416,8 +414,8 @@ enum DemoSheets {
     }
 
     /// A fake home: Claude Code has Other Mouse, Codex and opencode are installed without it, Cursor is not;
-    /// Windsurf and Gemini CLI are detected (prompt), Zed already has it; Chrome has a profile; cli.json (dev form) is
-    /// there. Logos still come from this Mac.
+    /// Windsurf and Gemini CLI are detected (prompt), Zed already has it; Chrome has two profiles (Personal, Work)
+    /// without the extension; cli.json (dev form) is there. Logos still come from this Mac.
     static func fakeHome(_ name: String = "agents") -> URL {
         let home = FileManager.default.temporaryDirectory.appendingPathComponent("tcu-\(name)-demo-\(getpid())")
         for dir in [".codex", ".config/opencode", ".tcu", ".codeium/windsurf", ".gemini", ".config/zed", BrowserBridge.chromeDir] {
@@ -426,6 +424,8 @@ enum DemoSheets {
         try? Data(#"{"mcpServers":{"othermouse":{"command":"node"}}}"#.utf8).write(to: home.appendingPathComponent(".claude.json"))
         try? Data(#"{"context_servers":{"othermouse":{}}}"#.utf8).write(to: home.appendingPathComponent(".config/zed/settings.json"))
         try? Data(#"{"node":"/bin/sh","cli":"/bin/sh"}"#.utf8).write(to: home.appendingPathComponent(".tcu/cli.json"))
+        try? Data(#"{"profile":{"last_used":"Default","info_cache":{"Default":{"name":"Personal"},"Profile 1":{"name":"Work"}}}}"#.utf8)
+            .write(to: home.appendingPathComponent("\(BrowserBridge.chromeDir)/Local State"))
         return home
     }
 
@@ -436,6 +436,18 @@ enum DemoSheets {
         let o = OnboardingWindowController.shared, m = o.model
         let home = fakeHome("onboarding")
         let host = home.appendingPathComponent("\(BrowserBridge.chromeDir)/NativeMessagingHosts/com.othermouse.browser.json")
+        let personal = home.appendingPathComponent("\(BrowserBridge.chromeDir)/Default")
+        let installHost = {
+            try? FileManager.default.createDirectory(at: host.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try? Data("{}".utf8).write(to: host)
+        }
+        let connectPersonal = {
+            installHost()
+            let id = ChromeProfiles.extensionID(extensionDir: BrowserBridge.extensionDir(home: home)) ?? ""
+            try? FileManager.default.createDirectory(at: personal, withIntermediateDirectories: true)
+            try? Data(#"{"extensions":{"settings":{"\#(id)":{"path":"/x","disable_reasons":[]}}}}"#.utf8)
+                .write(to: personal.appendingPathComponent("Secure Preferences"))
+        }
         o.configURL = home.appendingPathComponent(".tcu/config.json")  // never the user's
         m.perms.home = home
         m.perms.systemDirs = []
@@ -455,9 +467,13 @@ enum DemoSheets {
             ("2-permissions-on", .permissions, on, {}),
             ("3-agents", .agents, on, {}),
             ("4-browser", .browser, on, {}),
-            ("4-browser-installed", .browser, on, {
-                try? FileManager.default.createDirectory(at: host.deletingLastPathComponent(), withIntermediateDirectories: true)
-                try? Data("{}".utf8).write(to: host)
+            ("4-browser-installed", .browser, on, { installHost(); m.showManualChrome = true }),
+            ("4-browser-connected", .browser, on, connectPersonal),
+            ("4-browser-running", .browser, on, { connectPersonal(); m.chromeSettingUp = "Profile 1" }),
+            ("4-browser-failed", .browser, on, {
+                connectPersonal()
+                m.chromeFailure = "Couldn't find the Developer mode switch in Chrome."
+                m.showManualChrome = true
             }),
             ("4a-desks", .desks, on, { m.desks = true }),
             ("4a-desks-off", .desks, on, { m.desks = false }),
@@ -472,6 +488,10 @@ enum DemoSheets {
                 DispatchQueue.main.asyncAfter(deadline: .now() + t) {
                     w.appearance = NSAppearance(named: name)
                     try? FileManager.default.removeItem(at: host)
+                    try? FileManager.default.removeItem(at: personal)
+                    m.chromeSettingUp = nil
+                    m.chromeFailure = nil
+                    m.showManualChrome = false
                     m.returnedAt = [:]
                     m.drive = .idle
                     m.step = step

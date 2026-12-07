@@ -225,15 +225,3 @@ public struct TCUShowSettingsRequest: TCURequest {
     public init() {}
 }
 
-/// Computer History summarizer consent. `enable: true` asks the user on a native card when consent is
-/// not on yet, `false` turns it off (no card), missing only reads it.
-public struct TCUHistorySummarizerRequest: TCURequest {
-    public typealias Response = TCUHistorySummarizerStatus
-    public var enable: Bool?
-    public init(enable: Bool? = nil) { self.enable = enable }
-}
-
-public struct TCUHistorySummarizerStatus: Codable, Sendable, Equatable {
-    public var enabled: Bool
-    public init(enabled: Bool) { self.enabled = enabled }
-}

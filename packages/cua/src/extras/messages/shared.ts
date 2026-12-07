@@ -1,4 +1,4 @@
-// Helpers shared by the `tcu extras messages` and `tcu extras calendar` MCP servers.
+// Helpers shared by the `tcu extras messages`, `calendar` and `record` MCP servers.
 import { readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -7,7 +7,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 export const SWIFT_EPOCH_OFFSET = 978_307_200; // seconds from 1970 to 2001
 const DATE_KEYS = new Set(["date", "lastMessageDate", "sentAt", "from", "to", "startDate", "endDate"]);
 
-export const tcuHome = () => process.env.TCU_HOME ?? path.join(os.homedir(), ".tcu");
+export const tcuHome = () => process.env.TCU_HOME || path.join(os.homedir(), ".tcu"); // empty = unset, as in the service
 
 export function readJson<T>(file: string, fallback: T): T {
   try {

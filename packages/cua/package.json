@@ -16,8 +16,7 @@
   },
   "files": [
     "dist",
-    "docs",
-    "src/extras/history/summarizer.md"
+    "docs"
   ],
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",

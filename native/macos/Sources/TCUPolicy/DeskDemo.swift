@@ -266,7 +266,7 @@ extension TCUPolicyModule {
     mutating func checkMenu(session: Bool) {
         func titles() -> [(String, Int, Bool)] {
             let menu = NSMenu()
-            StatusItemController.populate(menu, target: nil, extra: [])
+            StatusItemController.populate(menu, target: nil)
             return menu.items.map { ($0.title, $0.indentationLevel, $0.isEnabled) }
         }
         let items = titles()

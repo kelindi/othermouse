@@ -2,8 +2,8 @@ import Foundation
 import TCUProtocol
 
 // Record & Replay: a recording of up to 30 minutes (the user stops or discards it from floating controls), written to
-// `~/.tcu/recordings/<sessionID>/{events.jsonl,metadata.json,suppressed.jsonl}` with the same recorder core
-// and exclusions as Computer History.
+// `~/.tcu/recordings/<sessionID>/{events.jsonl,metadata.json,suppressed.jsonl}` by the recorder core in
+// EventStream/ and its built-in exclusions.
 
 public enum EventStreamEndReason: String, Codable, Sendable {
     case toolStopped = "tool_stopped", debugUIStopped = "debug_ui_stopped"
@@ -64,8 +64,6 @@ public final class RecordReplayService {
     let root: URL
     let source: LiveEventSource?
     let controls: RecordingControls?
-    /// Exclusion settings (Computer History's, so one blocklist covers both).
-    var settings: () -> ObservationSettings = { HistoryService.shared.settings.observation }
     private var session: Session?
     private var last = ComputerUseIPCEventStreamSessionStatus(isRecording: false, maxDurationSeconds: RecordReplayService.maxDurationSeconds)
     var maxDuration = TimeInterval(RecordReplayService.maxDurationSeconds)
@@ -86,7 +84,7 @@ public final class RecordReplayService {
         EventStreamFiles.makeDirectory(dir)
         let s = Session(directory: dir, metadata: Metadata(sessionID: id, startedAt: EventStreamTime.string(now), eventCount: 0,
                                                             maxDurationSeconds: Self.maxDurationSeconds))
-        s.pipeline = EventStreamPipeline(settings: settings(), emit: { [unowned s] r in
+        s.pipeline = EventStreamPipeline(emit: { [unowned s] r in
             s.events.append(r); s.metadata.eventCount += 1
         }, suppress: { [unowned s] in s.suppressed.append($0) })
         EventStreamFiles.writeJSON(s.metadata, to: dir.appendingPathComponent("metadata.json"))
@@ -99,7 +97,6 @@ public final class RecordReplayService {
         }
         session = s
         controls?.show(startedAt: now)
-        ExtrasKeepAlive.update()
         return status()
     }
 
@@ -116,7 +113,6 @@ public final class RecordReplayService {
         s.metadata.endedAt = EventStreamTime.string(now)
         s.metadata.endReason = reason
         controls?.hide()
-        ExtrasKeepAlive.update()
         if reason == .recordingControlsCancelled {
             try? FileManager.default.removeItem(at: s.directory)
             last = ComputerUseIPCEventStreamSessionStatus(isRecording: false, sessionID: s.metadata.sessionID,

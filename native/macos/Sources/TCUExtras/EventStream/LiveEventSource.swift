@@ -2,7 +2,7 @@ import AppKit
 import ApplicationServices
 import Carbon
 
-/// The real-desktop event source for Computer History and Record & Replay. Runs only while someone is
+/// The real-desktop event source for Record & Replay. Runs only while someone is
 /// subscribed. Sources: app activation (NSWorkspace), a 1 s poll of the frontmost window's title and URL
 /// (AX), a listen-only session event tap (clicks and keys, our own synthetic events skipped), the selected
 /// text after a mouse-up or shortcut, and a bounded text snapshot of the focused window (`ax`).
@@ -38,10 +38,6 @@ public final class LiveEventSource {
     public func unsubscribe(_ id: UUID) {
         subscribers[id] = nil
         if subscribers.isEmpty { stop() }
-    }
-
-    func bundleURL(_ bundleID: String) -> String? {
-        NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID)?.path
     }
 
     private func start() {

@@ -1,5 +1,5 @@
 // `tcu extras <name>` dispatcher. Each feature lives in ./<name>/server.ts and exports `run(args): Promise<void>` (args = argv after the name).
-export const EXTRAS = ["messages", "calendar", "history", "record"] as const;
+export const EXTRAS = ["messages", "calendar", "record"] as const;
 
 /** `tcu extras <name> …`: runs until the MCP client disconnects. */
 export async function runExtras([name, ...rest]: string[] = []): Promise<void> {

@@ -1,7 +1,7 @@
 import Foundation
 import TCUPolicy
 
-// The recorder core shared by Computer History and Record & Replay. It is pure: live
+// The recorder core behind Record & Replay. It is pure: live
 // sources (LiveEventSource.swift) and tests feed it `Observation`s with their own timestamps.
 
 /// One line of `events.jsonl`. Exactly one payload field matches `kind`; `app`/`window` give the context.
@@ -31,7 +31,7 @@ public struct EventRecord: Codable, Sendable, Equatable {
 /// One line of `suppressed.jsonl`: that something was dropped and why, never what.
 public struct SuppressedRecord: Codable, Sendable, Equatable {
     public enum Reason: String, Codable, Sendable {
-        case applicationExcluded, privateBrowsingExcluded, urlExcluded, secureInput
+        case applicationExcluded, privateBrowsingExcluded, secureInput
     }
     public var timestamp: String
     public var kind: EventRecord.Kind
@@ -79,7 +79,7 @@ public enum EventStreamTime {
     static let iso = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
     public static func string(_ date: Date) -> String { date.formatted(iso) }
     public static func date(_ string: String) -> Date? { try? Date(string, strategy: iso) }
-    /// Local `yyyy-MM-dd'T'HH-mm-ss`, the prefix of segment, session and memory names.
+    /// Local `yyyy-MM-dd'T'HH-mm-ss`, the prefix of session names.
     public static func stamp(_ date: Date) -> String {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
@@ -89,45 +89,18 @@ public enum EventStreamTime {
     static func hex4() -> String { String(format: "%04x", UInt16.random(in: .min ... .max)) }
 }
 
-/// Exclusion rules: built-in never-record apps, user settings, private windows, secure input.
-public struct ObservationFilter: Sendable {
-    public var settings: ObservationSettings
+/// Exclusion rules: built-in never-record apps, private windows, secure input.
+enum ObservationFilter {
     /// Title fragments that mark private-browsing windows. English fragments only; add localized
     /// ones (Safari "Privat", "Privé"…) when someone needs them.
-    public static let privateFragments = ["Private", "Incognito", "InPrivate"]
-    /// Password managers, system auth UI and tcu itself are never recorded, whatever the settings say.
-    public static let alwaysExcluded: Set<String> = AppPolicy.neverRecorded.union(AppPolicy.systemSecurity).union(["com.othermouse.app"])
+    static let privateFragments = ["Private", "Incognito", "InPrivate"]
+    /// Password managers, system auth UI and tcu itself are never recorded.
+    static let alwaysExcluded: Set<String> = AppPolicy.neverRecorded.union(AppPolicy.systemSecurity).union(["com.othermouse.app"])
 
-    public init(settings: ObservationSettings) { self.settings = settings }
-
-    public func isAppExcluded(_ bundleID: String?) -> Bool {
-        guard let bundleID else { return false }
-        if Self.alwaysExcluded.contains(bundleID) { return true }
-        if settings.blocklist.contains(where: { $0.scope == .app && $0.bundleID == bundleID }) { return true }
-        if settings.allowlist.contains(where: { $0.scope == .app && $0.bundleID == bundleID }) { return false }
-        return settings.defaultApplicationBehavior == .doNotObserve
-    }
-
-    public func isDomainExcluded(_ host: String) -> Bool {
-        func matches(_ rule: ObservationRule) -> Bool {
-            guard rule.scope == .url, let domain = rule.urlDomain?.lowercased(), !domain.isEmpty else { return false }
-            return host == domain || host.hasSuffix("." + domain)
-        }
-        if settings.blocklist.contains(where: matches) { return true }
-        if settings.allowlist.contains(where: matches) { return false }
-        return settings.defaultURLBehavior == .doNotObserve
-    }
-
-    public static func host(of url: String?) -> String? {
-        guard let url, let host = URL(string: url)?.host?.lowercased() else { return nil }
-        return host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
-    }
-
-    public func suppression(for o: Observation) -> SuppressedRecord.Reason? {
+    static func suppression(for o: Observation) -> SuppressedRecord.Reason? {
         if case .diagnostic = o.payload { return nil }
-        if isAppExcluded(o.app?.bundleID) { return .applicationExcluded }
-        if let title = o.window?.title, Self.privateFragments.contains(where: title.contains) { return .privateBrowsingExcluded }
-        if let host = Self.host(of: o.window?.url), isDomainExcluded(host) { return .urlExcluded }
+        if let id = o.app?.bundleID, alwaysExcluded.contains(id) { return .applicationExcluded }
+        if let title = o.window?.title, privateFragments.contains(where: title.contains) { return .privateBrowsingExcluded }
         if o.secureInput {
             switch o.payload {
             case .text, .backspace, .shortcut, .selection, .axSnapshot: return .secureInput
@@ -141,7 +114,6 @@ public struct ObservationFilter: Sendable {
 /// Observations → records. Typed characters are collected into one `keyboard.text` record per burst, flushed
 /// after `typingIdle` seconds, on any other event (suppressed ones included), or on an app/window change.
 public final class EventStreamPipeline {
-    public var filter: ObservationFilter
     public static let typingIdle: TimeInterval = 2
     public static let suppressedLogInterval: TimeInterval = 10
     static let maxText = 4000
@@ -152,15 +124,13 @@ public final class EventStreamPipeline {
     private var lastSuppressed: [SuppressedRecord.Reason: Date] = [:]
     private var lastSelection: String?
 
-    public init(settings: ObservationSettings, emit: @escaping (EventRecord) -> Void,
-                suppress: @escaping (SuppressedRecord) -> Void) {
-        filter = ObservationFilter(settings: settings)
+    public init(emit: @escaping (EventRecord) -> Void, suppress: @escaping (SuppressedRecord) -> Void) {
         self.emit = emit
         self.suppress = suppress
     }
 
     public func ingest(_ o: Observation) {
-        if let reason = filter.suppression(for: o) {
+        if let reason = ObservationFilter.suppression(for: o) {
             flush()
             if lastSuppressed[reason].map({ o.time.timeIntervalSince($0) >= Self.suppressedLogInterval }) ?? true {
                 lastSuppressed[reason] = o.time
@@ -259,10 +229,5 @@ enum EventStreamFiles {
         guard let data = try? e.encode(value) else { return }
         try? data.write(to: url, options: .atomic)
         try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
-    }
-
-    static func readJSON<T: Decodable>(_ type: T.Type, from url: URL) -> T? {
-        guard let data = try? Data(contentsOf: url) else { return nil }
-        return try? JSONDecoder().decode(type, from: data)
     }
 }

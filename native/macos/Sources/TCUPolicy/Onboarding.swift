@@ -128,6 +128,26 @@ enum BrowserBridge {
         }
     }
 
+    /// The profiles of the Chrome that setup drives, with the extension's state in each (empty before Chrome first ran).
+    @MainActor
+    static func chromeProfiles(home: URL) -> [ChromeProfiles.Profile] {
+        guard let id = ChromeProfiles.extensionID(extensionDir: extensionDir(home: home)) else { return [] }
+        return ChromeProfiles.scan(userData: home.appendingPathComponent(ChromeProfiles.userDataDir(bundleID: ChromeSetup.bundleID)),
+                                   extensionID: id)
+    }
+
+    /// The Settings row: whether Chrome is ready for agents, and a few words on where.
+    static func chromeSummary(bridge: Bool, profiles: [ChromeProfiles.Profile]) -> (connected: Bool, text: String) {
+        let on = profiles.filter { $0.state == .on }.map(\.name)
+        guard let first = on.first else {
+            return (false, profiles.contains { $0.state == .off } ? "Turned off in Chrome" : "Use your signed-in Chrome")
+        }
+        guard bridge else { return (false, "Connector missing") }
+        let more = on.count == 2 ? " and \(on[1])" : on.count > 2 ? " and \(on.count - 1) more" : ""
+        let of = on.count < profiles.count ? " · \(on.count) of \(profiles.count) profiles" : ""  // a change in any profile shows
+        return (true, "Connected in \(first)\(more)\(of)")
+    }
+
     static func chromeInstalled(home: URL, apps: Harness.AppLookup) -> Bool {
         apps("com.google.Chrome") != nil || FileManager.default.fileExists(atPath: home.appendingPathComponent(chromeDir).path)
     }
@@ -158,8 +178,17 @@ final class OnboardingModel: ObservableObject {
     @Published var chrome = false
     @Published var bridgeBusy = false
     @Published var bridgeError: String?
-    /// "Set Up for Me": Other Mouse installs the connector and loads the extension itself (ChromeSetup).
-    @Published var chromeSetup = TestDriveState.idle
+    /// Chrome's profiles and the extension in each, from Chrome's own files.
+    @Published var chromeProfiles: [ChromeProfiles.Profile] = []
+    /// "Set Up": the profile Other Mouse is setting up right now ("" when Chrome has no profiles yet), which installs
+    /// the connector and loads the extension itself (ChromeSetup).
+    @Published var chromeSettingUp: String?
+    /// The last setup's failure.
+    @Published var chromeFailure: String?
+    /// Profiles just set up that Chrome's files don't show yet (Chrome saves them a few seconds late): shown as
+    /// connected until Chrome next saves that profile's Secure Preferences, whatever it saves (a quick removal included), or
+    /// for 15 s at most. Keyed by profile folder: when, and the preferences' modification date at that moment.
+    var chromeJustConnected: [String: (at: Date, saved: Date?)] = [:]
     @Published var showManualChrome = false
     @Published var drive = TestDriveState.idle
     /// The last step's "Open at login" checkbox, applied when onboarding completes.
@@ -200,6 +229,15 @@ final class OnboardingModel: ObservableObject {
         let b = BrowserBridge.installed(home: perms.home), c = BrowserBridge.chromeInstalled(home: perms.home, apps: perms.apps)
         if bridge != b { bridge = b }
         if chrome != c { chrome = c }
+        var profiles = BrowserBridge.chromeProfiles(home: perms.home)
+        chromeJustConnected = chromeJustConnected.filter { dir, mark in
+            Date().timeIntervalSince(mark.at) < 15 && chromePrefsSaved(dir) == mark.saved
+        }
+        for i in profiles.indices where chromeJustConnected[profiles[i].directory] != nil { profiles[i].state = .on }
+        if chromeProfiles != profiles {
+            chromeLog.info("Chrome page: \(profiles.map { "\($0.name)=\($0.state)" }.joined(separator: " "), privacy: .public)")
+            chromeProfiles = profiles
+        }
         let st = Set(Permission.allCases.filter { Onboarding.stale(granted: $0.granted(s), returnedAt: returnedAt[$0]) })
         if stale != st { stale = st }
     }
@@ -272,27 +310,44 @@ final class OnboardingModel: ObservableObject {
         Task { _ = try? await ChromeSetup.openExtensionsPage() }
     }
 
-    func setUpChrome() {
-        guard chromeSetup != .running, let cli = perms.cli, perms.blocked == nil else { return }
-        chromeSetup = .running
+    /// Sets up `profile` (a profile folder; nil: the one Chrome opens, when it has no profiles yet).
+    func setUpChrome(_ profile: String?) {
+        guard chromeSettingUp == nil, let cli = perms.cli, perms.blocked == nil else { return }
+        chromeSettingUp = profile ?? ""
+        chromeFailure = nil
         bridgeError = nil
         let home = perms.home
         Task {
+            defer {
+                chromeSettingUp = nil
+                NSApp.activate()  // back to this window
+            }
             if !bridge, let error = await cli.run(["install", "chrome", "--write", home.path]) {
-                chromeSetup = .failed(error)
-                showManualChrome = true
+                chromeFailure = error
+                withAnimation(motion) { showManualChrome = true }
                 return
             }
             refresh()
             do {
-                try await ChromeSetup.run(extensionDir: BrowserBridge.extensionDir(home: home))
-                withAnimation(motion) { chromeSetup = .done }
+                try await ChromeSetup.run(extensionDir: BrowserBridge.extensionDir(home: home), profile: profile)
+                refresh()
+                if let profile, chromeProfiles.first(where: { $0.directory == profile })?.state != .on {
+                    chromeJustConnected[profile] = (Date(), chromePrefsSaved(profile))
+                    refresh()
+                }
             } catch {
-                chromeSetup = .failed(error.localizedDescription)
+                chromeFailure = error.localizedDescription
                 withAnimation(motion) { showManualChrome = true }
             }
-            NSApp.activate()  // back to this window
         }
+    }
+
+    /// When Chrome last saved `profile`'s Secure Preferences, where it records an unpacked extension (plain Preferences
+    /// changes all the time for unrelated reasons).
+    private func chromePrefsSaved(_ profile: String) -> Date? {
+        let file = perms.home.appendingPathComponent(ChromeProfiles.userDataDir(bundleID: ChromeSetup.bundleID))
+            .appendingPathComponent("\(profile)/Secure Preferences")
+        return try? file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
     }
 
     func revealExtension() {
@@ -728,7 +783,7 @@ private struct BrowserPage: View {
         VStack(spacing: 0) {
             Heading(title: "Chrome", line: "Optional. Agents can then use the Chrome you're signed in to.")
             auto
-                .padding(.top, model.showManualChrome ? 14 : 34)
+                .padding(.top, model.showManualChrome ? 14 : 30)
             if model.showManualChrome {
                 manual.padding(.top, 14).transition(.opacity)
             } else {
@@ -741,32 +796,33 @@ private struct BrowserPage: View {
         }
     }
 
-    /// Other Mouse does it: the main path.
-    @ViewBuilder private var auto: some View {
-        let ready = model.chrome && model.perms.cli != nil && model.perms.blocked == nil
-        VStack(alignment: .leading, spacing: 8) {
-            switch model.chromeSetup {
-            case .running:
-                ProgressView().controlSize(.small).frame(height: 28)
-                Text("Setting up Chrome…").foregroundStyle(P.ink)
-                Text("Hands off the keyboard for a few seconds.").foregroundStyle(P.soft)
-            case .done:
-                Image(systemName: "checkmark").font(.system(size: 15, weight: .semibold)).foregroundStyle(P.granted).frame(height: 28)
-                Text("Chrome is connected.").foregroundStyle(P.ink)
-                Button("Set Up Another Profile", action: model.setUpChrome).buttonStyle(.link).foregroundStyle(P.soft)
-            case .idle, .failed:
-                Button("Set Up for Me", action: model.setUpChrome)
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.large)
-                    .disabled(!ready)
-                if case .failed(let message) = model.chromeSetup {
-                    Text(message).foregroundStyle(P.red).lineLimit(2).multilineTextAlignment(.leading)
+    /// Other Mouse does it, one profile at a time: the main path.
+    private var auto: some View {
+        let rows = model.chromeProfiles.isEmpty
+            ? [ChromeProfiles.Profile(directory: "", name: "Chrome", state: .missing)] : model.chromeProfiles
+        let visible = CGFloat(min(rows.count, model.showManualChrome ? 2 : 5))
+        return VStack(alignment: .leading, spacing: 0) {
+            ScrollView {
+                VStack(spacing: 0) { ForEach(rows) { ProfileRow(model: model, profile: $0) } }
+            }
+            .scrollDisabled(rows.count <= Int(visible))
+            .frame(height: visible * ProfileRow.height)
+            .overlay(alignment: .bottom) { Hairline() }
+            Group {
+                if let failure = model.chromeFailure {
+                    Text(failure).foregroundStyle(P.red)
+                } else if model.chromeSettingUp != nil {
+                    Text("Hands off the keyboard for a few seconds. Esc stops it.").foregroundStyle(P.soft)
+                } else if !model.chrome {
+                    Text("Chrome isn't installed.").foregroundStyle(P.soft)
                 } else {
-                    Text("\(P.productName) opens Chrome and clicks through it for you.").foregroundStyle(P.soft)
+                    Text("Set Up opens a window in that profile and clicks through Chrome for you.").foregroundStyle(P.soft)
                 }
             }
+            .font(P.text(11.5))
+            .lineLimit(2).multilineTextAlignment(.leading)
+            .padding(.top, 10)
         }
-        .font(P.text(12.5))
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
@@ -815,6 +871,47 @@ private struct BrowserPage: View {
             .font(P.text(11.5)).foregroundStyle(P.muted)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.top, 10)
+        }
+    }
+}
+
+/// One Chrome profile: its name, then Connected, a spinner while it is being set up, or Set Up.
+private struct ProfileRow: View {
+    static let height: CGFloat = 44
+    @ObservedObject var model: OnboardingModel
+    let profile: ChromeProfiles.Profile
+
+    var body: some View {
+        HStack(spacing: 11) {
+            Text(profile.name).font(P.text(13)).lineLimit(1).truncationMode(.tail)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            trailing.font(P.text(12)).controlSize(.small).fixedSize()
+        }
+        .frame(height: Self.height)
+        .overlay(alignment: .top) { Hairline() }
+    }
+
+    @ViewBuilder private var trailing: some View {
+        let ready = model.chrome && model.perms.cli != nil && model.perms.blocked == nil && model.chromeSettingUp == nil
+        if model.chromeSettingUp == profile.directory {
+            HStack(spacing: 6) {
+                ProgressView().controlSize(.small)
+                Text("Setting up…").foregroundStyle(P.soft)
+            }
+        } else if profile.state == .on {
+            HStack(spacing: 5) {
+                Image(systemName: "checkmark").font(.system(size: 11, weight: .semibold))
+                Text("Connected")
+            }
+            .foregroundStyle(P.granted)
+        } else {
+            HStack(spacing: 10) {
+                if profile.state == .off { Text("Turned off in Chrome").foregroundStyle(P.soft) }
+                Button("Set Up") { model.setUpChrome(profile.directory.isEmpty ? nil : profile.directory) }
+                    .buttonStyle(.bordered)
+                    .disabled(!ready)
+                    .accessibilityLabel("Set up \(profile.name)")
+            }
         }
     }
 }

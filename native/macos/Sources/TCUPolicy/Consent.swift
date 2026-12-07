@@ -5,34 +5,6 @@ import TCUProtocol
 /// The service's own yes/no confirmations. Each is a native card the user must click;
 /// Esc, the request deadline or closing it mean no.
 public enum Consent {
-    /// Who is asking, from the sender's process tree ("An agent in Ghostty").
-    public static func requester(pid: Int32) -> String {
-        AgentHosts.label(agent: nil, host: AgentHosts.apps(of: pid).first)
-    }
-
-    /// Computer History is about to start recording because a client asked over IPC.
-    public static func recording(_ feature: String, detail: String, pid: Int32, deadline: Date?) async -> Bool {
-        let who = requester(pid: pid)
-        return await ConsentPanel.confirm(title: feature,
-                                          question: "Let \(who.prefix(1).lowercased() + who.dropFirst()) start \(feature)?",
-                                          detail: detail, requester: nil, allow: "Start", deadline: deadline)
-    }
-
-    /// The History summarizer pipes recorded activity to an agent CLI (`claude -p`, `codex exec`, …): off until the
-    /// user turns it on here. Stored in the service-owned store.
-    public static func summarizer(enable: Bool?, pid: Int32, store: ApprovalStore = .shared, deadline: Date?) async -> Bool {
-        if enable == false { try? store.update { $0.summarizer = false } }
-        if store.state.summarizer || enable != true { return store.state.summarizer }
-        let ok = await ConsentPanel.confirm(
-            title: "Computer History",
-            question: "Send your recorded activity to an agent CLI to write memories?",
-            detail: "Every few minutes Other Mouse would pass what it recorded (apps, windows, typed and on-screen text) "
-                + "to claude, codex or opencode on this Mac, which may send it to its model provider.",
-            requester: requester(pid: pid), allow: "Turn on", deadline: deadline)
-        if ok { try? store.update { $0.summarizer = true } }
-        return ok
-    }
-
     /// `defaults write com.othermouse.app AllowForbiddenTargets -bool YES|NO` asks; the store decides. YES needs the user's
     /// click on a card; NO applies at once. The defaults key is removed either way, so it cannot linger as a lever.
     public static func forbiddenOverrideIfRequested(store: ApprovalStore = .shared, deadline: Date?) async {

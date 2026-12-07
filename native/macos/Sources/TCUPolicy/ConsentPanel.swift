@@ -2,10 +2,10 @@ import AppKit
 import TCUOverlay
 import TCUProtocol
 
-/// The native card for the service's own yes/no confirmations (`Consent`: starting Computer History, the History
-/// summarizer, the forbidden-target override). A compact paper card with a red hairline: a title in the display serif,
-/// who is asking, the question, a line of detail, then the allow button and `Don't allow` (Esc). Deny by default: there
-/// is no Return key, so it needs a click; Esc or the deadline mean no. Where it appears follows `overlay.presence`.
+/// The native card for the service's own yes/no confirmations (`Consent`: the forbidden-target override). A compact
+/// paper card with a red hairline: a title in the display serif, the question, a line of detail, then the allow button
+/// and `Don't allow` (Esc). Deny by default: there is no Return key, so it needs a click; Esc or the deadline mean no.
+/// Where it appears follows `overlay.presence`.
 ///
 /// It never takes key focus from the user's app by itself: it is non-activating and becomes key only when clicked, so
 /// typing that was meant for another app cannot answer it. Keys and clicks in its first 600 ms are ignored.
@@ -21,9 +21,8 @@ final class ConsentPanel: NSObject {
     private var continuation: CheckedContinuation<Bool, Never>?
 
     /// Shows the card and waits for a click; `deadline` (the request deadline) resolves to no.
-    static func confirm(title: String, question: String, detail: String?, requester: String? = nil,
-                        allow: String = "Allow", deadline: Date?) async -> Bool {
-        let prompt = ConsentPanel(title: title, question: question, detail: detail, requester: requester, allow: allow)
+    static func confirm(title: String, question: String, detail: String?, allow: String = "Allow", deadline: Date?) async -> Bool {
+        let prompt = ConsentPanel(title: title, question: question, detail: detail, allow: allow)
         if let deadline {
             Task { @MainActor in
                 try? await Task.sleep(for: .seconds(max(0, deadline.timeIntervalSinceNow)))
@@ -39,8 +38,8 @@ final class ConsentPanel: NSObject {
     /// Esc stopped the agents: every open card answers `Don't allow`.
     static func denyAll() { for p in open { p.finish(false) } }
 
-    init(title: String, question: String, detail: String?, requester: String? = nil,
-         allow: String = "Allow", surfaces: Surfaces = OverlayConfig.current().surfaces) {
+    init(title: String, question: String, detail: String?, allow: String = "Allow",
+         surfaces: Surfaces = OverlayConfig.current().surfaces) {
         self.surfaces = surfaces
         let ink = surfaces.consentInk
         let card = CardPanel(contentRect: NSRect(x: 0, y: 0, width: 400, height: 140),
@@ -83,13 +82,6 @@ final class ConsentPanel: NSObject {
         let width = max(baseWidth, footerWidth + 2 * pad + 12)
 
         var text: [NSView] = [head]
-        if let requester {
-            let who = NSTextField(wrappingLabelWithString: requester)
-            who.font = Brand.text(ink ? 13 : 12, .medium)
-            who.textColor = ink ? Brand.lightFG.nsColor : Brand.inkColor
-            who.preferredMaxLayoutWidth = width - 2 * pad
-            text.append(who)
-        }
         let ask = NSTextField(wrappingLabelWithString: question)
         ask.font = Brand.text(ink ? 14 : 12.5)
         ask.textColor = ink ? Brand.lightFG.nsColor.withAlphaComponent(0.9) : Brand.inkColor
