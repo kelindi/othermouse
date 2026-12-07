@@ -5,15 +5,13 @@ import TCUDesk
 
 /// Menu-bar item: the two-pointer mark, colored by the agent's state while a
 /// session is live (`AgentStateFeed`); menu = "Computer Use" feature row (icon, active-app icon stack), Stop Using
-/// <App> per app (with Bring <App> Here / Send <App> to Its Desk under it for a desk app), history items, Settings… (⌘,), Add to Agents… (Settings' Agents page), Connect Chrome…, Set up… (onboarding), Pause / Resume, Open at Login, Check for Updates…,
+/// <App> per app (with Bring <App> Here / Send <App> to Its Desk under it for a desk app), Settings… (⌘,), Add to Agents… (Settings' Agents page), Connect Chrome…, Set up… (onboarding), Pause / Resume, Open at Login, Check for Updates…,
 /// Copy Diagnostics, Quit.
 @MainActor
 public final class StatusItemController: NSObject, NSMenuDelegate {
     public static let shared = StatusItemController()
     private var item: NSStatusItem?
     private var active = false
-    /// Extra items (e.g. Computer History, TCUExtras) rendered before "Settings…"; called each time the menu opens.
-    public var extraItems: (@MainActor () -> [NSMenuItem])?
 
     public func install() {
         guard item == nil else { return }
@@ -50,11 +48,11 @@ public final class StatusItemController: NSObject, NSMenuDelegate {
 
     public func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
-        Self.populate(menu, target: self, extra: extraItems?() ?? [])
+        Self.populate(menu, target: self)
     }
 
     /// Builds the menu; static so the UI demo can render it without a status item.
-    static func populate(_ menu: NSMenu, target: StatusItemController?, extra: [NSMenuItem]) {
+    static func populate(_ menu: NSMenu, target: StatusItemController?) {
         var seen = Set<String>()
         let apps = PolicyEngine.shared.activeSessions.sorted { $0.startedAt < $1.startedAt }
             .map(\.app).filter { seen.insert($0.bundleIdentifier).inserted }
@@ -99,10 +97,6 @@ public final class StatusItemController: NSObject, NSMenuDelegate {
             menu.addItem(resume)
         }
         menu.addItem(.separator())
-        if !extra.isEmpty {
-            extra.forEach(menu.addItem)
-            if extra.last?.isSeparatorItem == false { menu.addItem(.separator()) }
-        }
         let settings = NSMenuItem(title: "Settings…", action: #selector(showSettings), keyEquivalent: ",")
         settings.target = target
         menu.addItem(settings)

@@ -281,13 +281,13 @@ private func code(_ body: () async throws -> Any) async -> ServerErrorCode? {
 // MARK: Settings window storage
 
 @Test func approvalStoreReadsAStoreWrittenByAnOlderBuild() throws {
-    // Older builds also kept always-allowed apps and sites; those keys are ignored, the consents survive.
+    // Older builds also kept always-allowed apps and sites and a summarizer consent; those keys are ignored, the consents survive.
     let old = Data(#"{"version":1,"apps":["com.apple.Notes"],"origins":["https://a.test"],"browserNeverAsk":true,"allowForbiddenTargets":true,"summarizer":false}"#.utf8)
     let store = ApprovalStore(backend: .memory(old))
-    #expect(store.state.allowForbiddenTargets && !store.state.summarizer)
-    try store.update { $0.summarizer = true }
-    #expect(ApprovalStore(backend: .memory(old)).state.summarizer == false)
-    #expect(store.state.summarizer)
+    #expect(store.state.allowForbiddenTargets)
+    try store.update { $0.allowForbiddenTargets = false }
+    #expect(ApprovalStore(backend: .memory(old)).state.allowForbiddenTargets)
+    #expect(!store.state.allowForbiddenTargets)
 }
 
 /// A real login-keychain item (created and deleted here) with an ACL that trusts only this test process.
@@ -297,10 +297,9 @@ func approvalStoreKeychainRoundTrip() throws {
     defer { security(["delete-generic-password", "-s", service, "-a", "approvals"]) }
     let backend = ApprovalStore.Backend.keychain(service: service)
     #expect(backend.load() == nil)
-    try ApprovalStore(backend: backend).update { $0.summarizer = true }
     try ApprovalStore(backend: backend).update { $0.allowForbiddenTargets = true }
     let fresh = ApprovalStore(backend: backend)
-    #expect(fresh.state.summarizer && fresh.state.allowForbiddenTargets)
+    #expect(fresh.state.allowForbiddenTargets)
 }
 
 /// An item another process made (here one any app may read) reads as empty, without a Keychain prompt.
@@ -545,7 +544,7 @@ private final class Recorder: AgentActivityObserver, @unchecked Sendable {
     let shown = Date()
     #expect(!CardPanel.acceptsInput(shownAt: shown, now: shown.addingTimeInterval(0.3)))
     #expect(CardPanel.acceptsInput(shownAt: shown, now: shown.addingTimeInterval(0.61)))
-    let card = ConsentPanel(title: "X", question: "?", detail: nil, requester: "An agent in Ghostty", allow: "Turn on")
+    let card = ConsentPanel(title: "X", question: "?", detail: nil, allow: "Turn on")
     func buttons(_ v: NSView) -> [NSButton] { (v as? NSButton).map { [$0] } ?? v.subviews.flatMap(buttons) }
     #expect(!card.panel.canBecomeKey)  // non-activating until the user clicks it
     let all = buttons(card.panel.contentView!)
@@ -665,6 +664,62 @@ private final class Recorder: AgentActivityObserver, @unchecked Sendable {
     try fm.createDirectory(at: copied, withIntermediateDirectories: true)
     try Data("{}".utf8).write(to: copied.appendingPathComponent("manifest.json"))
     #expect(BrowserBridge.extensionDir(home: home, resources: home).path == copied.path)
+}
+
+@Test func chromeProfilesReadTheExtensionFromChromesOwnFiles() throws {
+    let fm = FileManager.default
+    let data = fm.temporaryDirectory.appendingPathComponent("tcu-chrome-\(UUID())")
+    defer { try? fm.removeItem(at: data) }
+    // The id comes from the manifest's key, as in install.ts (the same id the connector allows).
+    let id = try #require(ChromeProfiles.extensionID(extensionDir: BrowserBridge.extensionDir(resources: nil)))
+    #expect(id == "ebamfbbpkbgbapogbmokhkfbhmlembke")
+    #expect(ChromeProfiles.scan(userData: data, extensionID: id).isEmpty)  // Chrome never ran
+
+    func write(_ path: String, _ json: String) throws {
+        let url = data.appendingPathComponent(path)
+        try fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(json.utf8).write(to: url)
+    }
+    try write("Local State", #"{"profile":{"last_used":"Profile 2","info_cache":{"Profile 10":{"name":"Ten"},"Profile 2":{"name":"Work"},"Default":{"name":""},"Profile 3":{"name":"Old"},"Profile 4":{"name":"Plain"}}}}"#)
+    try write("Profile 2/Secure Preferences", #"{"extensions":{"settings":{"\#(id)":{"path":"/x","location":4,"disable_reasons":[]}}}}"#)
+    try write("Profile 10/Secure Preferences", #"{"extensions":{"settings":{"\#(id)":{"path":"/x","disable_reasons":[1]}}}}"#)
+    try write("Profile 3/Secure Preferences", #"{"extensions":{"settings":{"\#(id)":{}}}}"#)  // left after a removal
+    try write("Profile 4/Preferences", #"{"extensions":{"settings":{"\#(id)":{"path":"/x","state":0}}}}"#)  // older Chrome
+    let profiles = ChromeProfiles.scan(userData: data, extensionID: id)
+    #expect(profiles.map(\.directory) == ["Default", "Profile 2", "Profile 3", "Profile 4", "Profile 10"])
+    #expect(profiles.map(\.name) == ["Default", "Work", "Old", "Plain", "Ten"])
+    #expect(profiles.map(\.state) == [.missing, .on, .missing, .off, .off])
+    #expect(ChromeProfiles.lastUsed(userData: data) == "Profile 2")
+
+    // The Settings row.
+    #expect(BrowserBridge.chromeSummary(bridge: true, profiles: profiles) == (true, "Connected in Work · 1 of 5 profiles"))
+    #expect(BrowserBridge.chromeSummary(bridge: false, profiles: profiles) == (false, "Connector missing"))
+    let p = { (n: String, s: ChromeProfiles.State) in ChromeProfiles.Profile(directory: n, name: n, state: s) }
+    #expect(BrowserBridge.chromeSummary(bridge: true, profiles: [p("A", .on), p("B", .on)]).text == "Connected in A and B")
+    #expect(BrowserBridge.chromeSummary(bridge: true, profiles: [p("A", .on), p("B", .on), p("C", .on)]).text == "Connected in A and 2 more")
+    #expect(BrowserBridge.chromeSummary(bridge: true, profiles: [p("A", .on), p("B", .missing)]).text == "Connected in A · 1 of 2 profiles")
+    #expect(BrowserBridge.chromeSummary(bridge: true, profiles: [p("A", .off)]) == (false, "Turned off in Chrome"))
+    #expect(BrowserBridge.chromeSummary(bridge: true, profiles: []) == (false, "Use your signed-in Chrome"))
+}
+
+@Test func liveHostSocketsSkipFilesNoOneListensOn() throws {
+    let dir = URL(fileURLWithPath: "/tmp/tcu-sock-\(getpid())")
+    try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: dir) }
+    func listen(_ name: String) -> Int32 {
+        let fd = socket(AF_UNIX, SOCK_STREAM, 0)
+        var addr = sockaddr_un()
+        addr.sun_family = sa_family_t(AF_UNIX)
+        withUnsafeMutableBytes(of: &addr.sun_path) { $0.copyBytes(from: Array(dir.appendingPathComponent(name).path.utf8) + [0]) }
+        addr.sun_len = UInt8(MemoryLayout<sockaddr_un>.size)
+        _ = withUnsafePointer(to: &addr) { $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { bind(fd, $0, socklen_t(MemoryLayout<sockaddr_un>.size)) } }
+        Darwin.listen(fd, 1)
+        return fd
+    }
+    let live = listen("live.sock")
+    defer { close(live) }
+    close(listen("stale.sock"))  // bound, then nobody listens: what a killed host leaves
+    #expect(ChromeProfiles.liveHostSockets(dir: dir.path) == ["live.sock"])
 }
 
 @Test func appLocationAndVersion() {
@@ -869,4 +924,20 @@ private func alive(_ pid: Int32) -> Bool { true }
     #expect(TCUConfig.load(from: url).desksEnabled)
     try Data(#"{"\#(DeskText.configKey)":{}}"#.utf8).write(to: url)
     #expect(!TCUConfig.load(from: url).desksEnabled)
+}
+
+@MainActor @Test func chromeFilesWatcherSeesChromesAtomicWrites() async throws {
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent("tcu-chrome-watch-\(UUID())").resolvingSymlinksInPath()
+    try FileManager.default.createDirectory(at: dir.appendingPathComponent("Profile 1"), withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: dir) }
+    var changes = 0
+    let watcher = ChromeFilesWatcher(userData: dir) { changes += 1 }
+    try await Task.sleep(for: .milliseconds(300))
+    try Data("x".utf8).write(to: dir.appendingPathComponent("Profile 1/Cache.bin"))  // not a preferences file
+    try await Task.sleep(for: .seconds(1))
+    #expect(changes == 0)
+    try Data("{}".utf8).write(to: dir.appendingPathComponent("Profile 1/Secure Preferences"), options: .atomic)  // temp + rename
+    for _ in 0..<30 where changes == 0 { try await Task.sleep(for: .milliseconds(100)) }
+    #expect(changes > 0)
+    _ = watcher
 }

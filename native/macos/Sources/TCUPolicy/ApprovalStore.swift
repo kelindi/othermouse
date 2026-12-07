@@ -2,8 +2,7 @@ import Foundation
 import Security
 import TCUProtocol
 
-/// Service-owned consents: the forbidden-target override and the Computer History summarizer consent, kept where
-/// other processes cannot edit them.
+/// Service-owned consents (the forbidden-target override), kept where other processes cannot edit them.
 ///
 /// Release (Developer ID) builds keep it in one Keychain generic-password item whose ACL trusts only this service's
 /// code signature, so another process reading or rewriting it gets a Keychain prompt. Dev builds (ad-hoc, Apple
@@ -12,7 +11,6 @@ public final class ApprovalStore: @unchecked Sendable {
     public struct State: Codable, Equatable, Sendable {
         public var version = 1
         public var allowForbiddenTargets = false
-        public var summarizer = false
         public init() {}
     }
 

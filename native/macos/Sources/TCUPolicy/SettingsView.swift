@@ -555,10 +555,11 @@ struct SettingsAgentsPage: View {
                 .padding(.top, S.sectionGap - 4)
             HStack(spacing: 10) {
                 Text("Chrome")
-                Text(model.chromeConnected ? "Connected" : "Use your signed-in Chrome")
+                Text(model.chrome.text)
                     .font(P.text(12)).foregroundStyle(P.soft)
+                    .lineLimit(1).truncationMode(.tail)
                 Spacer()
-                Button(model.chromeConnected ? "Set Up Again…" : "Connect…") {
+                Button(model.chrome.connected ? "Profiles…" : "Connect…") {
                     OnboardingWindowController.shared.show(step: .browser)
                 }
                 .controlSize(.small)

@@ -33,7 +33,7 @@ NODE_DIR      := build/node-$(NODE_VERSION)-darwin-$(NODE_ARCH)
 NODE          := $(NODE_DIR)/bin/node
 CLI_TREE      := build/cli
 
-.PHONY: all build app plugin cli test install dmg release clean
+.PHONY: all build app plugin cli test install dmg release check-build-number clean
 
 all: app plugin
 
@@ -124,5 +124,14 @@ clean:
 # Uploads the DMG (Amore takes it as built: already signed, notarized and stapled), signs it for Sparkle and adds it
 # to the feed as a draft. Bump ../../VERSION (the build number must go up), then: make release NOTES="What changed."
 # Publish after testing the draft: amore releases list -b com.othermouse.app; amore releases update <id> -b com.othermouse.app --published true
-release: dmg
+release: check-build-number
+	$(MAKE) dmg
 	amore release "$(DMG)" --draft --release-notes "$(or $(NOTES),Other Mouse $(VERSION))"
+
+# Stops a release whose build number isn't above every build already on Amore (drafts included): Sparkle only offers
+# an update with a higher CFBundleVersion.
+check-build-number:
+	@last=$$(amore releases list -b com.othermouse.app | awk 'NR>1 && $$3 ~ /^[0-9]+$$/ { if ($$3 > m) m = $$3 } END { print m+0 }'); \
+	if [ "$(BUILD_NUMBER)" -le "$$last" ]; then \
+	  echo "Build $(BUILD_NUMBER) isn't above build $$last on Amore. Bump line 2 of VERSION."; exit 1; \
+	fi; echo "Build $(BUILD_NUMBER) (last on Amore: $$last)"

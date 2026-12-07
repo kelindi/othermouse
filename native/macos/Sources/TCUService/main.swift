@@ -46,7 +46,7 @@ if let i = CommandLine.arguments.firstIndex(of: "--ui-demo") {
 }
 
 // Idle exit: only when an agent launched us (`--owner-pid`); a user launch (Finder, login item, reopen)
-// stays running. 10 minutes with no clients, no session, no live owner, no recording (history / R&R), no window and
+// stays running. 10 minutes with no clients, no session, no live owner, no Record & Replay recording, no window and
 // no desk (its apps' windows would have nowhere to go).
 final class IdleClock: @unchecked Sendable {
     private let lock = NSLock()
@@ -76,9 +76,11 @@ do {
 
 if let ownerPID {
     Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { _ in
-        let (windowOpen, desks) = MainActor.assumeIsolated { (TCUPolicyModule.windowOpen, !DeskManager.shared.isEmpty) }
+        let (windowOpen, desks, recording) = MainActor.assumeIsolated {
+            (TCUPolicyModule.windowOpen, !DeskManager.shared.isEmpty, RecordReplayService.shared.status().isRecording)
+        }
         if server.clientCount > 0 || !PolicyEngine.shared.activeSessions.isEmpty || kill(ownerPID, 0) == 0
-            || ExtrasKeepAlive.isRecording || windowOpen || desks { idle.touch() }
+            || recording || windowOpen || desks { idle.touch() }
         if idle.idleFor >= 600 {
             MainActor.assumeIsolated { DeskManager.shared.releaseAll() }
             server.stop()
@@ -109,7 +111,6 @@ MainActor.assumeIsolated {
 }
 TCUPolicyModule.start(setFront: TCUActionsModule.setFront)
 MainActor.assumeIsolated {
-    StatusItemController.shared.extraItems = { HistoryStatusMenu.items() }
     if CommandLine.arguments.contains("--settings") {
         DispatchQueue.main.async { SettingsWindowController.shared.show() }
     }

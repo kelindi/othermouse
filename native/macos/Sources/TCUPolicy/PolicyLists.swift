@@ -20,7 +20,7 @@ public enum AppPolicy {
         "com.microsoft.VSCode", "com.microsoft.VSCodeInsiders", "dev.zed.Zed", "dev.zed.Zed-Preview",
         "ai.opencode.desktop", "com.block.goose",
     ]
-    /// Password managers and screen mirroring: Computer History never records them. Agents may use them.
+    /// Password managers and screen mirroring: Record & Replay never records them. Agents may use them.
     public static let neverRecorded: Set<String> = [
         "com.apple.ScreenContinuity", "com.apple.keychainaccess", "com.apple.Passwords", "com.1password.1password",
         "com.1password.safari", "com.bitwarden.desktop", "com.dashlane.dashlanephonefinal", "com.lastpass.LastPass",

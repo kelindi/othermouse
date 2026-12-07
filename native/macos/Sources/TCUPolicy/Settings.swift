@@ -15,6 +15,8 @@ public final class SettingsWindowController: NSObject, NSWindowDelegate {
 
     let model = SettingsModel()
     private var window: NSWindow?
+    /// While the window is open: the Chrome row follows Chrome's files as Chrome writes them.
+    private var chromeWatcher: ChromeFilesWatcher?
 
     public var isOpen: Bool { window?.isVisible == true }
 
@@ -27,6 +29,12 @@ public final class SettingsWindowController: NSObject, NSWindowDelegate {
         let first = window == nil
         if first { build() }
         model.reload()
+        if chromeWatcher == nil {
+            let model = model
+            chromeWatcher = ChromeFilesWatcher(userData: model.perms.home.appendingPathComponent(ChromeProfiles.userDataDir(bundleID: ChromeSetup.bundleID))) {
+                MainActor.assumeIsolated { model.reloadChrome() }
+            }
+        }
         installMainMenu()
         guard let window else { return }
         if first, !window.setFrameUsingName("TCUSettings") { window.center() }
@@ -86,6 +94,7 @@ public final class SettingsWindowController: NSObject, NSWindowDelegate {
     public func windowDidBecomeKey(_ notification: Notification) { model.reload() }
 
     public func windowWillClose(_ notification: Notification) {
+        chromeWatcher = nil
         if !OnboardingWindowController.shared.isOpen { NSApp.setActivationPolicy(.accessory) }
     }
 
@@ -232,7 +241,8 @@ final class SettingsModel: ObservableObject {
     var switchingPage: Bool { Date().timeIntervalSince(pageSwitchedAt) < 0.25 }
     /// The Agents page: the same agent rows (and one-click Add) as onboarding.
     let perms = PermissionsModel()
-    @Published private(set) var chromeConnected = false
+    /// Chrome is ready for agents (the connector, and the extension on in a profile), and the row's words for it.
+    @Published private(set) var chrome = (connected: false, text: "")
     @Published var topic = Topic.presence
     @Published var pinned: AgentState?
     /// UI demo: no stage animations (an occluded offscreen window never runs them).
@@ -262,8 +272,16 @@ final class SettingsModel: ObservableObject {
         let p = permissionsOverride ?? PermissionsWindowController.status()
         if p != permissions { permissions = p }
         perms.refreshAgents()
-        let c = BrowserBridge.installed(home: perms.home)
-        if c != chromeConnected { chromeConnected = c }
+        reloadChrome()
+    }
+
+    func reloadChrome() {
+        let c = BrowserBridge.chromeSummary(bridge: BrowserBridge.installed(home: perms.home),
+                                            profiles: BrowserBridge.chromeProfiles(home: perms.home))
+        if c != chrome {
+            chromeLog.info("Settings row: \(c.text, privacy: .public)")
+            chrome = c
+        }
     }
 
     private func save() {

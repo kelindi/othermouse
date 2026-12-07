@@ -30,7 +30,7 @@ let package = Package(
         .target(name: "TCUOverlay", dependencies: ["TCUProtocol"]),
         // Floating PiP viewer of the controlled window; for a desk app, its desk (bring here / send back, click to control).
         .target(name: "TCUViewer", dependencies: ["TCUProtocol", "TCUOverlay", "TCUActions", "TCUDesk"]),
-        // Messages, Calendar, Contacts, Computer History, Record & Replay, Appshot, lock-screen broker.
+        // Messages, Calendar, Contacts, Record & Replay, Appshot, lock-screen broker.
         .target(name: "TCUExtras", dependencies: ["TCUProtocol", "TCUPerception", "TCUPolicy"]),
 
         .executableTarget(
