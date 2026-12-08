@@ -41,8 +41,9 @@ brought to the front.
 - **No approval prompts.** Agents can use your apps and websites without asking Other Mouse first; your agent asks you before it
   does something sensitive (sending, buying, deleting, changing security settings). Terminals, agent apps and system
   security prompts are never available to agents.
-- **Esc stops the agent.** Press Esc at any time: whatever the agent was doing is cut off and it is told to stop and
-  check with you. Nothing stays switched off afterwards.
+- **⇧⌘Esc pauses Other Mouse.** Press it anywhere (or choose **Pause Other Mouse** in the menu): whatever the agent was
+  doing is cut off and it is told to stop and check with you. Agents stay off until you resume: ⇧⌘Esc again, **Resume**
+  in the menu or the Settings window, or opening the app.
 - **Menu bar.** The icon shows what the agent is doing (Acting, Reading, Error). The
   menu lists the apps in use, with **Stop Using …** for each, plus **Pause Other Mouse**, **Settings…**, **Add to Agents…**, **Connect Chrome…** and **Set up…**.
 

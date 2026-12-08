@@ -21,7 +21,7 @@ export interface ExecContext {
 }
 
 /** Model-visible, same words as the driver's `-10012`. */
-export const USER_STOPPED = "The user pressed Esc to stop what you were doing. Stop, and ask the user how they want to continue.";
+export const USER_STOPPED = "The user stopped what you were doing. Stop, and ask the user how they want to continue.";
 export interface HostService {
   handleRpc(request: unknown, ctx: ExecContext): Promise<unknown>;
   afterExec?(ctx: ExecContext): Promise<void> | void;
@@ -63,7 +63,7 @@ export function driverSocketPath(): string {
 
 /**
  * Host turn end: tell the driver, but only if it is already running (never launch). `idle`: the host's
- * idle fallback ended it, which the driver must not take as a reason to lift an Esc stop.
+ * idle fallback ended it, which the driver must not take as a reason to lift a stop.
  */
 export async function notifyDriverTurnEnded(turn: Turn, opts: { idle?: boolean } = {}): Promise<void> {
   const sock = driverSocketPath();
@@ -156,11 +156,11 @@ export class Host {
   /** A harness hook (or the turn_ended tool) ended a turn at least once: the idle fallback is off from then on. */
   private hookSeen = false;
   /**
-   * Esc in the driver (`userStopped` on the control socket) while no cell was running: the next app or browser command of
+   * A stop in the driver (`userStopped` on the control socket) while no cell was running: the next app or browser command of
    * a turn in progress is refused once, so the agent hears about it. Nothing stays blocked after that.
    */
   stopped = false;
-  /** This host already told the agent about the last Esc, so the driver's own one-time refusal is retried, not shown. */
+  /** This host already told the agent about the last stop, so the driver's own one-time refusal is retried, not shown. */
   private told = false;
   private lastTurn: Turn | null = null;
   /** Conversations this host has served: its own id and any the harness sent in turn metadata. */
@@ -201,7 +201,7 @@ export class Host {
   /**
    * Explicit ids (turn_ended tool, Codex notify) end exactly that turn; a bare hook (Claude Code, Cursor,
    * opencode, idle) ends the turn that saw js activity, if any. Repeats are ignored. Returns the ended turn.
-   * Any end other than `idle` is a real one: it turns the idle fallback off for good and lifts an Esc stop.
+   * Any end other than `idle` is a real one: it turns the idle fallback off for good and lifts a stop.
    */
   async turnEnded(event: { hook_event_name?: string; session_id?: string; turn_id?: string }): Promise<Turn | null> {
     const idle = event.hook_event_name === "idle";
@@ -234,7 +234,7 @@ export class Host {
   }
 
   /**
-   * The user pressed Esc (the driver's `userStopped`): abort the running cell, which tells the agent. With no cell
+   * The user stopped the agents (the driver's `userStopped`, from Pause): abort the running cell, which tells the agent. With no cell
    * running, the next app or browser command carries the message instead (once).
    */
   userStopped(): void {

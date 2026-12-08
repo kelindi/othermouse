@@ -9,24 +9,24 @@ import TCUProtocol
     #expect(OverlayConfig.parse(Data("not json".utf8)) == OverlayConfig())
     #expect(OverlayConfig.load(from: URL(fileURLWithPath: "/nonexistent/tcu.json")) == OverlayConfig())
     let c = OverlayConfig()
-    #expect(c.usingComputer == "Your agent is using your Mac" && c.escToCancel == "esc to stop")
+    #expect(c.usingComputer == "Your agent is using your Mac")
     #expect(c.accentColor == RGBA(hex: "#5b2dd6"))
 }
 
 @Test func configParsesOverlayKey() {
     let json = #"""
     {"viewer":"off","overlay":{"accentColor":"#ff8800","direction":"rtl","locale":"fr",
-     "strings":{"usingComputer":"Votre agent utilise votre ordinateur","escToCancel":"Échap pour annuler"}}}
+     "strings":{"usingComputer":"Votre agent utilise votre ordinateur"}}}
     """#
     let c = OverlayConfig.parse(Data(json.utf8))
     #expect(c.accentColor == RGBA(r: 1, g: 0x88 / 255.0, b: 0))
     #expect(c.rightToLeft)
     #expect(c.locale == "fr")
-    #expect(c.usingComputer == "Votre agent utilise votre ordinateur" && c.escToCancel == "Échap pour annuler")
+    #expect(c.usingComputer == "Votre agent utilise votre ordinateur")
     // Partial strings and a bad color keep the defaults.
-    let p = OverlayConfig.parse(Data(#"{"overlay":{"accentColor":"blue","strings":{"escToCancel":"Esc stops"}}}"#.utf8))
+    let p = OverlayConfig.parse(Data(#"{"overlay":{"accentColor":"blue","strings":{}}}"#.utf8))
     #expect(p.accentColor == OverlayConfig().accentColor)
-    #expect(p.usingComputer == OverlayConfig().usingComputer && p.escToCancel == "Esc stops")
+    #expect(p.usingComputer == OverlayConfig().usingComputer)
 }
 
 @Test func hexColors() {

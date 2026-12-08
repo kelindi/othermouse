@@ -404,8 +404,7 @@ final class VideoInputView: NSView {
 
 /// While the user controls a desk app: a session event tap (on its own thread, ahead of every app) takes the user's
 /// keys and posts them to the app instead, so nothing reaches the user's front app. Esc is the exception: swallowed,
-/// it releases control (`onEscape`) and goes nowhere else, so it neither reaches the app nor stops agents (InputMonitor
-/// never sees it). ⌘Tab, ⌘Space and ⌘` still switch: they pass through and release control. Modifier changes reach
+/// it releases control (`onEscape`) and goes nowhere else. ⌘Tab, ⌘Space and ⌘` still switch: they pass through and release control. Modifier changes reach
 /// both, so nothing is left held down anywhere.
 final class KeyCapture: @unchecked Sendable {
     private let lock = NSLock()

@@ -2,7 +2,7 @@ import AppKit
 import TCUOverlay
 import TCUProtocol
 
-/// Listen-only session event tap for Esc and app-switching keys (FocusGuard). Enabled only while a
+/// Listen-only session event tap for app-switching keys (FocusGuard). Enabled only while a
 /// session exists. Needs Accessibility (not Input Monitoring) because it is listen-only.
 public enum InputMonitor {
     nonisolated(unsafe) private static var tap: CFMachPort?
@@ -39,7 +39,6 @@ public enum InputMonitor {
         }
         // Physical iff not sourced by our own process (HID events carry 0, ours carry getpid()).
         guard event.getIntegerValueField(.eventSourceUnixProcessID) != Int64(getpid()) else { return pass }
-        let modifiers: CGEventFlags = [.maskCommand, .maskControl, .maskAlternate, .maskShift]
         if type == .flagsChanged {
             let down = event.flags.contains(.maskCommand)
             if commandDown && !down { lastSwitchKey = ProcessInfo.processInfo.systemUptime }
@@ -50,35 +49,12 @@ public enum InputMonitor {
         if type == .keyDown, !event.flags.intersection([.maskCommand, .maskControl, .maskAlternate]).isEmpty || code == 36 || code == 76 {
             lastSwitchKey = ProcessInfo.processInfo.systemUptime
         }
-        if type == .keyDown && event.getIntegerValueField(.keyboardEventKeycode) == 53
-            && event.flags.intersection(modifiers).isEmpty {
-            if ConsentPanel.isPresenting { return pass }  // that Esc answers "Don't allow" on the card
-            if UserControl.shared.isControlling { return pass }  // that Esc releases the desk viewer (it swallows it)
-            Task { await PolicyEngine.shared.userPressedEscape() }
-            return pass
-        }
         return pass
     }
 }
 
-/// Esc feedback: the "Stopped" pill (there is no chat of our own to report the stop in).
-/// `ui.stopToast: false` turns it off.
-@MainActor
-final class StopToast: AgentActivityObserver {
-    static let shared = StopToast()
-
-    nonisolated func handle(_ event: AgentActivityEvent) async {
-        guard case .stoppedByUser = event, PolicyUIConfig.load().stopToast else { return }
-        await show()
-    }
-
-    func show(hold: TimeInterval = 0.8) {
-        TitleCard.shared.show("Stopped", hold: hold)
-    }
-}
-
 /// Tier 3 of the presence ladder: a small ink pill with one short line, for rare moments the user caused
-/// ("Stopped", "Take 03 saved"). It appears at once (Esc is a key press: no entrance), holds ~0.8 s, then fades out
+/// ("Paused", "Take 03 saved"). It appears at once (no entrance), holds ~0.8 s, then fades out
 /// in 0.16 s; no focus. Small, just under the menu bar at the status item (menubar), 12 pt under the menu bar top-center
 /// (banner); `ui.titleCards: "large"` shows a large card in the middle of the screen.
 @MainActor

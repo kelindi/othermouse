@@ -111,6 +111,6 @@ await tab.getAXState();
 ## Finishing
 
 - If the UI doesn't react as expected, read it again before trying something else; the user may have acted too.
-- If a call fails because the user pressed Esc, stop and ask them how they want to continue. Esc stops you once; nothing stays blocked afterwards.
+- If a call fails because the user stopped you, stop and ask them how they want to continue.
 - Prefer a result already on screen over opening wider views ("Show all", "See more"). Once the answer is visible, stop exploring.
 - An action is not a result. Check the returned state for the outcome the user asked for; if nothing changed or you only reached an intermediate step, try another way. Reply once the result is visible or you hit a blocker you can name.

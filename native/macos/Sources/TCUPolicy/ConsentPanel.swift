@@ -12,8 +12,6 @@ import TCUProtocol
 @MainActor
 final class ConsentPanel: NSObject {
     private static var open: Set<ConsentPanel> = []
-    /// True while a card is key: the Esc tap then leaves that Esc to the card ("Don't allow") instead of stopping.
-    nonisolated(unsafe) static var isPresenting = false
     static let inputDelay: TimeInterval = 0.6
 
     let panel: NSPanel
@@ -35,7 +33,7 @@ final class ConsentPanel: NSObject {
         }
     }
 
-    /// Esc stopped the agents: every open card answers `Don't allow`.
+    /// The user stopped the agents: every open card answers `Don't allow`.
     static func denyAll() { for p in open { p.finish(false) } }
 
     init(title: String, question: String, detail: String?, allow: String = "Allow",
@@ -151,8 +149,6 @@ final class ConsentPanel: NSObject {
         guard Self.open.contains(self) else { return }
         panel.close()
         Self.open.remove(self)
-        // Clear on the next turn of the run loop so the Esc keyDown that closed us is still swallowed.
-        DispatchQueue.main.async { Self.isPresenting = Self.open.contains { $0.panel.isKeyWindow } }
         continuation?.resume(returning: allowed)
         continuation = nil
     }
@@ -181,16 +177,6 @@ final class CardPanel: NSPanel {
         default: break
         }
         super.sendEvent(event)
-    }
-
-    override func becomeKey() {
-        super.becomeKey()
-        ConsentPanel.isPresenting = true
-    }
-
-    override func resignKey() {
-        super.resignKey()
-        ConsentPanel.isPresenting = false
     }
 }
 

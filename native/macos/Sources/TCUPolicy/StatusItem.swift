@@ -5,7 +5,7 @@ import TCUDesk
 
 /// Menu-bar item: the two-pointer mark, colored by the agent's state while a
 /// session is live (`AgentStateFeed`); menu = "Computer Use" feature row (icon, active-app icon stack), Stop Using
-/// <App> per app (with Bring <App> Here / Send <App> to Its Desk under it for a desk app), Settings… (⌘,), Add to Agents… (Settings' Agents page), Connect Chrome…, Set up… (onboarding), Pause / Resume, Open at Login, Check for Updates…,
+/// <App> per app (with Bring <App> Here / Send <App> to Its Desk under it for a desk app), Settings… (⌘,), Add to Agents… (Settings' Agents page), Connect Chrome…, Set up… (onboarding), Pause / Resume (also ⇧⌘Esc), Open at Login, Check for Updates…,
 /// Copy Diagnostics, Quit.
 @MainActor
 public final class StatusItemController: NSObject, NSMenuDelegate {
@@ -34,7 +34,7 @@ public final class StatusItemController: NSObject, NSMenuDelegate {
         refresh()
     }
 
-    private func refresh() {
+    func refresh() {
         let state = active ? AgentStateFeed.shared.state : nil
         item?.button?.image = PolicyStyle.statusImage(state)
         item?.button?.toolTip = PolicyStyle.productName + (PauseState.isPaused ? " · Paused" : state.map { " · \($0.title)" } ?? "")
@@ -137,7 +137,7 @@ public final class StatusItemController: NSObject, NSMenuDelegate {
 
     @objc private func stop(_ sender: NSMenuItem) {
         let bundleID = sender.representedObject as? String
-        Task { await PolicyEngine.shared.userPressedEscape(bundleID: bundleID) }
+        Task { await PolicyEngine.shared.stopAgents(bundleID: bundleID) }
     }
     @objc private func resume() { PolicyEngine.shared.resume() }
     @objc private func moveDeskApp(_ sender: NSMenuItem) {
@@ -151,13 +151,7 @@ public final class StatusItemController: NSObject, NSMenuDelegate {
     @objc private func toggleLogin() { LoginItem.set(!LoginItem.isEnabled) }
     @objc private func checkForUpdates() { Support.checkForUpdates() }
     @objc private func copyDiagnostics() { Support.copyDiagnostics() }
-    /// Pausing also stops whatever an agent is doing now; the gate refuses the rest until Resume.
-    @objc private func togglePause() {
-        let paused = !PauseState.isPaused
-        PauseState.set(paused)
-        if paused { Task { await PolicyEngine.shared.userPressedEscape() } }
-        refresh()
-    }
+    @objc private func togglePause() { Pause.toggle() }
     @objc private func showSettings() { SettingsWindowController.shared.show() }
 }
 

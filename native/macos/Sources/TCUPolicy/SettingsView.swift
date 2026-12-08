@@ -12,6 +12,7 @@ private typealias P = PolicyStyle
 struct SettingsView: View {
     @ObservedObject var model: SettingsModel
     @State private var previewState = AgentState.acting
+    @State private var paused = PauseState.isPaused
     @FocusState private var focus: Topic?
 
     var body: some View {
@@ -23,6 +24,7 @@ struct SettingsView: View {
             if let error = model.error {
                 Text(error).font(P.text(11)).foregroundStyle(P.red).padding(.top, 4)
             }
+            if paused { PausedBanner().padding(.bottom, 14) }
             Picker("Page", selection: $model.page) {
                 ForEach(SettingsPage.allCases, id: \.self) { Text($0.rawValue).tag($0) }
             }
@@ -56,6 +58,8 @@ struct SettingsView: View {
         .font(P.text(13))
         .foregroundStyle(P.ink)
         .onChange(of: focus) { if let focus { model.topic = focus } }
+        .onReceive(NotificationCenter.default.publisher(for: Pause.didChange)) { _ in paused = PauseState.isPaused }
+        .onAppear { paused = PauseState.isPaused }
         .onChange(of: model.page) { if model.page == .agents { model.reload() } }
     }
 
@@ -568,6 +572,30 @@ struct SettingsAgentsPage: View {
             .overlay(alignment: .top) { Hairline() }
             .overlay(alignment: .bottom) { Hairline() }
         }
+    }
+}
+
+// MARK: - Paused
+
+/// Only while paused, above the pages: the stopped mark, what it means, and Resume.
+struct PausedBanner: View {
+    var body: some View {
+        HStack(spacing: 10) {
+            P.mark(.paused, side: 16)
+            VStack(alignment: .leading, spacing: 1) {
+                Text("\(P.productName) is paused").font(P.text(13, .medium))
+                Text("Agents can't use your Mac. \(Pause.hotKeyLabel) resumes it too.")
+                    .font(P.text(11.5)).foregroundStyle(P.soft)
+            }
+            Spacer()
+            Button("Resume") { Pause.set(false) }
+                .controlSize(.small)
+                .keyboardShortcut(.defaultAction)
+        }
+        .padding(.horizontal, 12)
+        .frame(height: 48)
+        .background(P.well, in: RoundedRectangle(cornerRadius: 8))
+        .accessibilityElement(children: .contain)
     }
 }
 

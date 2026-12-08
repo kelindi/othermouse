@@ -12,13 +12,34 @@ import TCUProtocol
     public static var byAgent = false
 }
 
-/// "Pause Other Mouse" in the status menu: while set, the policy gate refuses every agent action (PolicyEngine.gate).
-/// Kept in the app's defaults (`com.othermouse.app`), so it survives a relaunch.
+/// Paused: the policy gate refuses every agent action (PolicyEngine.gate). Kept in the app's defaults
+/// (`com.othermouse.app`), so it survives a relaunch. Change it through `Pause`, not here.
 public enum PauseState {
     static let key = "paused"
-    public static let message = "Other Mouse is paused by the user. Ask them to choose Resume in the Other Mouse menu."
+    public static let message = "Other Mouse is paused by the user. Ask them to resume it: \(Pause.hotKeyLabel) "
+        + "or Resume in the Other Mouse menu."
     public static var isPaused: Bool { UserDefaults.standard.bool(forKey: key) }
     static func set(_ paused: Bool) { UserDefaults.standard.set(paused, forKey: key) }
+}
+
+/// Pause and resume, from every place that can: the global hotkey (PauseHotKey), the status menu, the Settings
+/// window and opening the app (AppDelegate). Pausing stops whatever an agent is doing now and the gate refuses the
+/// rest; resuming lifts every stop, so an agent mid-turn carries on without a stale refusal.
+@MainActor public enum Pause {
+    nonisolated public static let hotKeyLabel = "⇧⌘Esc"
+    /// Posted on the main thread after every change (status menu, Settings window).
+    static let didChange = Notification.Name("com.othermouse.pauseDidChange")
+
+    static func toggle() { set(!PauseState.isPaused) }
+
+    static func set(_ paused: Bool, engine: PolicyEngine = .shared) {
+        guard paused != PauseState.isPaused else { return }
+        PauseState.set(paused)
+        if paused { Task { await engine.stopAgents() } } else { engine.resume() }
+        if PolicyUIConfig.load().stopToast { TitleCard.shared.show(paused ? "Paused" : "Resumed") }
+        StatusItemController.shared.refresh()
+        NotificationCenter.default.post(name: didChange, object: nil)
+    }
 }
 
 /// "Open at Login" (SMAppService.mainApp). Turned on when onboarding completes unless its checkbox is cleared.
@@ -130,11 +151,20 @@ public enum AppLocation {
     }
 }
 
-/// Reopen (double-clicking the running app, or `open` on it): Settings, or onboarding while it is up.
+/// Reopen (double-clicking the running app, or `open` on it): resumes if paused, then Settings, or onboarding while
+/// it is up. A launch by the user (not an agent, not the login item) resumes too.
 @MainActor public final class AppDelegate: NSObject, NSApplicationDelegate {
     public static let shared = AppDelegate()
 
+    public func applicationWillFinishLaunching(_ notification: Notification) {
+        let event = NSAppleEventManager.shared().currentAppleEvent
+        let loginItem = event?.eventID == kAEOpenApplication
+            && event?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
+        if !AppLaunch.byAgent && !loginItem { Pause.set(false) }
+    }
+
     public func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        Pause.set(false)
         let onboarding = OnboardingWindowController.shared
         if onboarding.isOpen { onboarding.show(step: onboarding.model.step) } else { SettingsWindowController.shared.show() }
         return false

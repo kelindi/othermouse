@@ -33,5 +33,5 @@ The result carries the full manual and the current UI state. Read it, then act o
 - Do not drive the Mac with AppleScript, `osascript`, System Events or synthetic events unless the user asks for that.
 - Never bring an app to the front yourself.
 - Other Mouse does not ask the user for approval. You do: check with them before sending sensitive data, paying, deleting for good, or changing security settings, as the manual in the first result spells out.
-- If a call fails because the user pressed Esc, stop and ask how they want to continue.
+- If a call fails because the user stopped you, stop and ask how they want to continue.
 - Terminals, agent apps and system authentication dialogs are off limits; use the shell for those.

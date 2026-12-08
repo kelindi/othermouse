@@ -7,7 +7,7 @@ public enum AgentState: String, Sendable, CaseIterable {
     case observing   // reading state / screenshots, idle in a session
     case waiting     // Other Mouse needs something from the user (the permissions window)
     case error       // an action was refused or failed; shown `errorHold` s, then back
-    case paused      // the user pressed Esc
+    case paused      // the user stopped the agents (Pause)
 
     /// Short user-facing name (status item tooltip, Settings legend and preview).
     public var title: String {

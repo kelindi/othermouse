@@ -9,7 +9,6 @@ public struct OverlayConfig: Equatable, Sendable {
     public var rightToLeft = false
     public var locale = "en"
     public var usingComputer = "Your agent is using your Mac"
-    public var escToCancel = "esc to stop"
     /// How the overlay says an agent is working: `menubar` (only the cursor and the state-colored
     /// menu-bar item; cards drop from the status item) or `banner` (the slim pill + corner viewer). Old values map:
     /// notch / ambient → menubar, balanced / loud → banner.
@@ -155,7 +154,6 @@ public struct OverlayConfig: Equatable, Sendable {
         }
         if let strings = o["strings"] as? [String: Any] {
             if let s = strings["usingComputer"] as? String, !s.isEmpty { c.usingComputer = s }
-            if let s = strings["escToCancel"] as? String, !s.isEmpty { c.escToCancel = s }
         }
         let cur = o["cursor"] as? [String: Any] ?? [:]
         set(&c.cursor.enabled, cur["enabled"])
