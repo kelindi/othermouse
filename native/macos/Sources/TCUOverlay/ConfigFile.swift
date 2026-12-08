@@ -52,7 +52,7 @@ extension OverlayConfig {
         return [
             (["accentColor"], accentColor.hex), (["direction"], rightToLeft ? "rtl" : "ltr"), (["locale"], locale),
             (["presence"], presence.rawValue),
-            (["strings", "usingComputer"], usingComputer), (["strings", "escToCancel"], escToCancel),
+            (["strings", "usingComputer"], usingComputer),
             (["cursor", "enabled"], cursor.enabled), (["cursor", "color"], cursor.color?.hex ?? NSNull()),
             (["cursor", "style"], cursor.style.rawValue),
             (["cursor", "scale"], n(cursor.scale)), (["cursor", "fill"], cursor.fill.json),

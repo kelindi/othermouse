@@ -52,8 +52,7 @@ public enum DeskText {
 }
 
 /// The user stepping in: a desk app the user is driving through the viewer (TCUViewer). While it is set, agents'
-/// actions on that app wait in the gate (TCUPolicy) and Esc releases the viewer instead of stopping agents
-/// (InputMonitor). Process-local, any thread.
+/// actions on that app wait in the gate (TCUPolicy) and Esc releases the viewer. Process-local, any thread.
 public final class UserControl: @unchecked Sendable {
     public static let shared = UserControl()
     private let lock = NSLock()

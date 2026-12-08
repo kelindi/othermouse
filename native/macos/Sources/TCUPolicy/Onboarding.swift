@@ -365,7 +365,9 @@ final class OnboardingModel: ObservableObject {
                 withAnimation(motion) { drive = .done }
             } catch {
                 let e = error as? ServiceError
-                drive = .failed(e?.code == .userStoppedSession ? "Stopped with Esc." : e?.message ?? error.localizedDescription)
+                drive = .failed(e?.code == .userStoppedSession
+                    ? (PauseState.isPaused ? "Paused. \(Pause.hotKeyLabel) again resumes it." : "Stopped.")
+                    : e?.message ?? error.localizedDescription)
             }
         }
     }
@@ -510,7 +512,7 @@ struct OnboardingView: View {
         .font(P.text(13))
         .foregroundStyle(P.ink)
         .background {
-            Button("Close") { if model.drive != .running { model.close() } }  // Esc (not mid-drive: Esc stops it)
+            Button("Close") { if model.drive != .running { model.close() } }  // Esc (not mid-drive)
                 .keyboardShortcut(.cancelAction)
                 .opacity(0)
                 .accessibilityHidden(true)
@@ -751,7 +753,7 @@ private struct TryPage: View {
                         } else if !ready {
                             Text("Allow both permissions first.")
                         } else if model.drive == .running {
-                            Text("Press Esc to stop it.")
+                            Text("Press \(Pause.hotKeyLabel) to pause it.")
                         } else {
                             Text(" ")
                         }

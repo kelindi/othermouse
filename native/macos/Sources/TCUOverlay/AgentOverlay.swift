@@ -52,7 +52,7 @@ public final class AgentOverlay: AgentActivityObserver, @unchecked Sendable {
             await cursor.move(to: point, target: target, pid: app.pid, config: config, ours: windowNumbers)
             if config.click.ripple { lens.play(at: point, target: target, config: config, ours: windowNumbers) }
         case .sessionEnded(let app):
-            // After Esc the set is already empty: leave the delayed hide below in charge.
+            // After a stop the set is already empty: leave the delayed hide below in charge.
             if sessions.remove(app.pid) != nil, sessions.isEmpty { endAll() }
         case .stoppedByUser:
             // Let the hollow "stopped" pointer register before the cursor fades.
@@ -617,7 +617,7 @@ public final class CursorLayer: CALayer, @unchecked Sendable {
 // MARK: - Banner (`presence: "banner"`)
 
 /// The slim pill: paper in Light Mode, ink in Dark Mode (`banner.appearance` pins one), hairline, the
-/// mark colored by state, `<usingComputer>` and the mono `<escToCancel>`, then the lime live dot.
+/// mark colored by state, `<usingComputer>`, then the lime live dot.
 @MainActor final class Banner {
     let window = OverlayPanel(size: CGSize(width: 320, height: 32))
     let view = StatusPillView(frame: CGRect(x: 0, y: 0, width: 320, height: 32))
@@ -639,9 +639,6 @@ public final class CursorLayer: CALayer, @unchecked Sendable {
         let fg = dark ? Brand.lightFG.nsColor : Brand.ink.nsColor
         let s = NSMutableAttributedString(string: config.usingComputer,
                                           attributes: [.font: Brand.text(12, .medium), .foregroundColor: fg, .paragraphStyle: para])
-        s.append(NSAttributedString(string: "  " + config.escToCancel,
-                                    attributes: [.font: Brand.mono(11), .foregroundColor: (dark ? Brand.muted : Brand.soft).nsColor,
-                                                 .paragraphStyle: para]))
         return s
     }
 

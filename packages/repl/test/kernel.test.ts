@@ -197,7 +197,7 @@ describe("turns", () => {
 
   it("Esc aborts the running cell, or is said once on the next command; nothing stays blocked", async () => {
     start({ services: { desktop: () => ({ handleRpc: async () => "ran" }), browser: () => ({ handleRpc: async () => "ran" }) } });
-    const STOP = "The user pressed Esc to stop what you were doing. Stop, and ask the user how they want to continue.";
+    const STOP = "The user stopped what you were doing. Stop, and ask the user how they want to continue.";
     // A running cell is aborted: that error is how the agent hears about it.
     const running = run("await new Promise((r) => setTimeout(r, 5000))");
     await new Promise((r) => setTimeout(r, 300));

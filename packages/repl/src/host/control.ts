@@ -74,7 +74,7 @@ export async function startControl(host: Host, dir = runDir()): Promise<{ record
       }
       case "status":
         return { pid: process.pid, sessionId: host.sessionId, turn: host.currentTurn(), stopped: host.stopped };
-      // From the driver: Esc stopped everything / the user chose Resume in the menu.
+      // From the driver: the user stopped everything (Pause) / the user chose Resume in the menu.
       case "userStopped":
         host.userStopped();
         return {};

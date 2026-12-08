@@ -168,7 +168,7 @@ await target.getAXState();
 - A Windows screenshot can come back as several regions (for example a window and its open menu). Each is shown with its `screenshotId`; when there is more than one, pass `{ screenshotId }` with coordinate clicks, drags, and scrolls. An accessibility-only read forgets the regions. Screenshots are always displayed, so `{ emit: false }` is not accepted for them.
 - Held or modified clicks (`key`, `durationMs`) and timed key presses are not available on Windows, and neither is `selectText()`.
 - If the UI does not respond as you expect, read `getAXState()` again before trying something else; the screen may have changed under you, including because the user acted.
-- If a call fails because the user pressed Esc, stop and ask them how they want to continue. Esc stops you once; nothing stays blocked afterwards.
+- If a call fails because the user stopped you, stop and ask them how they want to continue.
 - `getAXState()`, `getScreenshot()`, and `getAXStateAndScreenshot()` already wait for the UI to settle before reading it. Never add sleeps or `setTimeout` delays before observing.
 
 Keep going until the request is done end to end. Sending an action is not the same as finishing: confirm in the returned state that the requested result is visibly there. If an action changes nothing, finds nothing, or only reaches an intermediate step, try a different approach. Reply only once the requested page, information, or state is visible, or when you can name a concrete blocker you cannot get past.

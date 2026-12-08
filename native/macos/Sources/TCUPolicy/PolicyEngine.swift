@@ -3,7 +3,7 @@ import IOKit.pwr_mgt
 import TCUProtocol
 import TCUDesk
 
-/// Sessions, turn/Esc state and the request gate.
+/// Sessions, turn/stop state and the request gate.
 public final class PolicyEngine: @unchecked Sendable {
     public static let shared = PolicyEngine(environment: .live)
 
@@ -47,7 +47,7 @@ public final class PolicyEngine: @unchecked Sendable {
     struct Conversation {
         var currentTurn: String
         var endedTurns: [String] = []
-        /// Esc: the conversation's next request is refused once, so the agent hears about the stop; then it works again.
+        /// Pause: the conversation's next request is refused once, so the agent hears about the stop; then it works again.
         var stopped = false
         /// "Stop Using <App>" from the status menu: refused until a real turn end or the menu's Resume.
         var stoppedApps: Set<String> = []
@@ -83,7 +83,7 @@ public final class PolicyEngine: @unchecked Sendable {
     public var screenUnlocker: (@Sendable (_ conversationID: String) async -> Bool)?
     /// Called (on any thread) with the new session count whenever sessions start or end.
     public var onSessionsChanged: (@Sendable (Int) -> Void)?
-    /// Esc stopped what was running / the user resumed from the menu (hosts are told, open cards answer "Don't allow").
+    /// The user stopped what was running (Pause) / resumed from the menu (hosts are told, open cards answer "Don't allow").
     public var onUserStopped: (@Sendable () -> Void)?
     public var onUserResumed: (@Sendable () -> Void)?
 
@@ -204,7 +204,7 @@ public final class PolicyEngine: @unchecked Sendable {
     static let permissionsPending = ServiceError(.permissionsPending,
         "Waiting for the user to grant Other Mouse permissions; call this tool again.")
 
-    /// Must hold `lock`. Ended turns stay ended. Esc is one refusal: the first request after it fails with the stop
+    /// Must hold `lock`. Ended turns stay ended. A stop is one refusal: the first request after it fails with the stop
     /// message and clears it, so the agent is told once and nothing stays blocked.
     private func observeTurn(_ conversation: String, _ turn: String, bundleID: String) throws {
         var c = conversations[conversation] ?? Conversation(currentTurn: turn)
@@ -216,16 +216,16 @@ public final class PolicyEngine: @unchecked Sendable {
             throw ServiceError(.turnEnded, "Computer Use is unavailable because the current turn ended. "
                 + "It will work again after the next user message.")
         }
-        if stopped { throw Self.escStopped }
+        if stopped { throw Self.userStopped }
         if c.stoppedApps.contains(bundleID) {
             throw ServiceError(.userStoppedSession, "The user stopped Computer Use for this app. "
                 + "It will work again after the next user message.")
         }
     }
 
-    /// Model-visible. Esc aborts what the agent was doing; it does not keep Computer Use off.
-    static let escStopped = ServiceError(.userStoppedSession,
-        "The user pressed Esc to stop what you were doing. Stop, and ask the user how they want to continue.")
+    /// Model-visible. A stop aborts what the agent was doing; it does not keep Computer Use off by itself.
+    static let userStopped = ServiceError(.userStoppedSession,
+        "The user stopped what you were doing. Stop, and ask the user how they want to continue.")
 
     /// True while "Stop Using <App>" holds for some conversation (the menu then offers Resume).
     public var hasStoppedConversations: Bool {
@@ -284,7 +284,7 @@ public final class PolicyEngine: @unchecked Sendable {
         }
     }
 
-    // MARK: Turn end and Esc
+    // MARK: Turn end and stop
 
     /// `idle`: the host's idle fallback, not a harness: it ends the turn but never lifts a stop. A real end lifts
     /// the stops of that one conversation; `"*"` (every conversation) never lifts stops.
@@ -309,19 +309,18 @@ public final class PolicyEngine: @unchecked Sendable {
         await hub.post(.turnEnded(conversationID: all ? nil : threadID))
     }
 
-    /// Esc (`bundleID` nil) aborts what is running: all sessions end, hosts abort their running js (`onUserStopped`),
+    /// `bundleID` nil (status menu Pause) aborts what is running: all sessions end, hosts abort their running js (`onUserStopped`),
     /// and the next request of every conversation the driver knows is refused once with the stop message. Nothing stays
     /// blocked after that. Status menu "Stop Using <App>": only that app, for the conversations using it, until their
     /// next real turn end or the menu's Resume.
-    public func userPressedEscape(bundleID: String? = nil) async {
+    public func stopAgents(bundleID: String? = nil) async {
         let any = lock.withLock { () -> Bool in
             let hit = sessions.values.filter { bundleID == nil || $0.app.bundleIdentifier == bundleID }
             if let bundleID {
                 for name in Set(hit.map(\.conversation)) { conversations[name]?.stoppedApps.insert(bundleID) }
                 return !hit.isEmpty
             }
-            // Only agents that are using an app right now are stopped. An Esc the user pressed for some other
-            // reason must not be reported to an agent that was doing nothing.
+            // Only agents that are using an app right now are stopped: an agent that was doing nothing is not told.
             for s in hit {
                 var c = conversations[s.conversation] ?? Conversation(currentTurn: s.turn)
                 c.stopped = true

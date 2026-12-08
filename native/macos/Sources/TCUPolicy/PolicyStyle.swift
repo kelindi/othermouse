@@ -2,12 +2,12 @@ import AppKit
 import SwiftUI
 import TCUOverlay
 
-/// Look-and-feel of the policy UIs (consent card, permissions window, status item, Esc toast).
+/// Look-and-feel of the policy UIs (consent card, permissions window, status item, stop toast).
 /// `~/.tcu/config.json` key `ui`; every field optional, bad values fall back to the defaults.
 public struct PolicyUIConfig: Equatable, Sendable {
     /// The active "Computer Use" circle in the status menu (brand lime; the menu-bar glyph shows state itself).
     public var activeColor = "#9dff3a"
-    /// Show the "stopped" toast when the user presses Esc.
+    /// Show the "Paused" / "Resumed" card when the user pauses or resumes Other Mouse.
     public var stopToast = true
 
     public init() {}
@@ -20,7 +20,7 @@ public struct PolicyUIConfig: Equatable, Sendable {
         return c
     }
 
-    /// Read on every use (menu open, Esc); cache if it ever shows in a profile.
+    /// Read on every use (menu open, stop); cache if it ever shows in a profile.
     public static func load() -> PolicyUIConfig {
         let url = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".tcu/config.json")
         return (try? Data(contentsOf: url)).map(parse) ?? PolicyUIConfig()

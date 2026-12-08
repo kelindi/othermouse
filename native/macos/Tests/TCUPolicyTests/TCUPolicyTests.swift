@@ -143,23 +143,23 @@ private func code(_ body: () async throws -> Any) async -> ServerErrorCode? {
     }
 }
 
-@Test func escStopsOnceThenComputerUseWorksAgain() async throws {
+@Test func stopAllStopsOnceThenComputerUseWorksAgain() async throws {
     let engine = makeEngine()
     let stops = Flags()
     engine.onUserStopped = { stops.windowShown += 1 }
     _ = try await gate(engine, getSnapshot)
     _ = try await gate(engine, getSnapshot, app: "Notes", session: "s-2")
-    await engine.userPressedEscape()
+    await engine.stopAgents()
     #expect(engine.activeSessions.isEmpty && stops.windowShown == 1)
-    #expect(!engine.hasStoppedConversations)  // nothing to resume: Esc does not keep anything off
+    #expect(!engine.hasStoppedConversations)  // nothing to resume: the stop does not keep anything off
     // Each conversation's next request is refused once, so its agent hears about the stop.
     await #expect(throws: ServiceError(.userStoppedSession,
-        "The user pressed Esc to stop what you were doing. Stop, and ask the user how they want to continue.")) {
+        "The user stopped what you were doing. Stop, and ask the user how they want to continue.")) {
         try await gate(engine, perform)
     }
     #expect(await code { try await gate(engine, getSnapshot, app: "Notes", session: "s-2") } == .userStoppedSession)
-    // Esc with no agent using an app tells nobody: the sessions ended above, so these agents are idle now.
-    await engine.userPressedEscape()
+    // A stop with no agent using an app tells nobody: the sessions ended above, so these agents are idle now.
+    await engine.stopAgents()
     #expect(stops.windowShown == 1)
     // After that it works again in the same turn, with no turn end and no Resume.
     #expect(try await gate(engine, getSnapshot).app != nil)
@@ -173,7 +173,7 @@ private func code(_ body: () async throws -> Any) async -> ServerErrorCode? {
     let flags = Flags()
     engine.onUserResumed = { flags.resumed = true }
     _ = try await gate(engine, getSnapshot)
-    await engine.userPressedEscape(bundleID: "com.apple.TextEdit")
+    await engine.stopAgents(bundleID: "com.apple.TextEdit")
     #expect(engine.hasStoppedConversations)
     engine.resume()
     #expect(flags.resumed && !engine.hasStoppedConversations)
@@ -229,7 +229,7 @@ private func code(_ body: () async throws -> Any) async -> ServerErrorCode? {
     let engine = makeEngine()
     _ = try await gate(engine, getSnapshot)
     _ = try await gate(engine, getSnapshot, app: "Notes")
-    await engine.userPressedEscape(bundleID: "com.apple.TextEdit")
+    await engine.stopAgents(bundleID: "com.apple.TextEdit")
     #expect(engine.activeSessions.map(\.app.bundleIdentifier) == ["com.apple.Notes"])
     #expect(await code { try await gate(engine, getSnapshot) } == .userStoppedSession)
     #expect(try await gate(engine, perform, app: "Notes").app != nil)

@@ -62,7 +62,7 @@ public enum TCUPolicyModule {
         { try await engine.gate(typeName: $0, request: $1, context: $2) }
     }
 
-    /// Service-side wiring: Esc tap and focus guard follow the sessions (and the desk apps), app-quit and idle expiry
+    /// Service-side wiring: switch-key tap and focus guard follow the sessions (and the desk apps), app-quit and idle expiry
     /// end sessions, desks, status item. Call on the main thread after NSApplication is set up. `setFront` re-fronts a pid (TCUActions);
     /// without it the focus guard stays off.
     @MainActor
@@ -81,7 +81,7 @@ public enum TCUPolicyModule {
                 FocusGuard.shared.setSessionApps(Set(apps.map(\.pid)), bundleIDs: Set(apps.map(\.bundleIdentifier)))
             }
         }
-        AgentActivityHub.shared.add(StopToast.shared)
+        PauseHotKey.register()
         TCUDeskModule.start(isEnabled: { DeskPolicy.enabled(config: TCUConfig.load().desksEnabled) }, setFront: setFront) {
             FocusGuard.shared.setDeskApps(DeskManager.shared.deskPIDs)
         }
@@ -181,7 +181,7 @@ extension TCUPolicyModule {
             if let out { DemoSheets.ask(out) } else { DemoSheets.consent().present() }
         }
         if want("stop", "esc") {
-            if let out { DemoSheets.stop(out) } else { StopToast.shared.show(hold: 3) }
+            if let out { DemoSheets.stop(out) } else { TitleCard.shared.show("Paused", hold: 3) }
         }
         if want("permissions") {
             if let out { exitAfter = max(exitAfter, DemoSheets.permissions(out)) } else {
@@ -405,10 +405,10 @@ enum DemoSheets {
             }
             let t = screen(height: 110), big = screen(height: 300)
             write(out.appendingPathComponent("stop-\(look).png"), dark: dark, strips: [
-                ("menubar · esc · under the status item", t, .paused, [card("Stopped", .menubar, t)]),
-                ("banner · under the menu bar", t, .paused, [card("Stopped", .banner, t)]),
+                ("menubar · paused · under the status item", t, .paused, [card("Paused", .menubar, t)]),
+                ("banner · under the menu bar", t, .paused, [card("Paused", .banner, t)]),
                 ("menubar · recording saved", t, nil, [card("Take 03 saved", .menubar, t)]),
-                ("ui.titleCards: large · esc", big, .paused, [card("Stopped", .banner, big, large: true)]),
+                ("ui.titleCards: large · paused", big, .paused, [card("Paused", .banner, big, large: true)]),
             ])
         }
     }

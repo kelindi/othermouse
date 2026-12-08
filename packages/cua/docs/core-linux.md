@@ -168,7 +168,7 @@ await target.getAXState();
 - `selectText()` and `setValue()` are not available on Linux; click the field, then use `pressKey` and `typeText`. `typeText(text, elementIndex)` focuses that field first. `typeCharacters(text)` sends printable keys one by one when pasting is not accepted; it returns how many were sent.
 - `click` with `key` or `durationMs` needs a coordinate target on Linux.
 - If the UI does not respond as you expect, read `getAXState()` again before trying something else; the screen may have changed under you, including because the user acted.
-- If a call fails because the user pressed Esc, stop and ask them how they want to continue. Esc stops you once; nothing stays blocked afterwards.
+- If a call fails because the user stopped you, stop and ask them how they want to continue.
 - `getAXState()`, `getScreenshot()`, and `getAXStateAndScreenshot()` already wait for the UI to settle before reading it. Never add sleeps or `setTimeout` delays before observing.
 
 Keep going until the request is done end to end. Sending an action is not the same as finishing: confirm in the returned state that the requested result is visibly there. If an action changes nothing, finds nothing, or only reaches an intermediate step, try a different approach. Reply only once the requested page, information, or state is visible, or when you can name a concrete blocker you cannot get past.
