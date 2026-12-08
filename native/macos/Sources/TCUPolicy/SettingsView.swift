@@ -24,15 +24,23 @@ struct SettingsView: View {
             if let error = model.error {
                 Text(error).font(P.text(11)).foregroundStyle(P.red).padding(.top, 4)
             }
-            if paused { PausedBanner().padding(.bottom, 14) }
-            Picker("Page", selection: $model.page) {
-                ForEach(SettingsPage.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+            // Pause / Resume sits here too, not only in the status menu: a crowded menu bar can hide the status item.
+            ZStack(alignment: .trailing) {
+                Picker("Page", selection: $model.page) {
+                    ForEach(SettingsPage.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .fixedSize()
+                .frame(maxWidth: .infinity)
+                Button { Pause.toggle() } label: {
+                    Label(paused ? "Resume" : "Pause", systemImage: paused ? "play.fill" : "pause.fill")
+                }
+                .controlSize(.small)
+                .help("\(paused ? "Resume" : "Pause") \(P.productName) (\(Pause.hotKeyLabel))")
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .fixedSize()
-            .frame(maxWidth: .infinity)
             .padding(.bottom, 14)
+            if paused { PausedBanner().padding(.bottom, 14) }
             // The new page fades in; the old one leaves at once (two pages never stack while the window resizes).
             VStack(spacing: 0) {
                 Group {
@@ -577,20 +585,17 @@ struct SettingsAgentsPage: View {
 
 // MARK: - Paused
 
-/// Only while paused, above the pages: the stopped mark, what it means, and Resume.
+/// Only while paused, under the page tabs (whose Resume button sits just above): the stopped mark and what it means.
 struct PausedBanner: View {
     var body: some View {
         HStack(spacing: 10) {
             P.mark(.paused, side: 16)
             VStack(alignment: .leading, spacing: 1) {
                 Text("\(P.productName) is paused").font(P.text(13, .medium))
-                Text("Agents can't use your Mac. \(Pause.hotKeyLabel) resumes it too.")
+                Text("Agents can't use your Mac until you resume it (\(Pause.hotKeyLabel)).")
                     .font(P.text(11.5)).foregroundStyle(P.soft)
             }
             Spacer()
-            Button("Resume") { Pause.set(false) }
-                .controlSize(.small)
-                .keyboardShortcut(.defaultAction)
         }
         .padding(.horizontal, 12)
         .frame(height: 48)
