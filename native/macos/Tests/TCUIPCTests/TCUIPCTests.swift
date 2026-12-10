@@ -138,6 +138,18 @@ private func remoteError(_ body: () throws -> Any) -> IPCRemoteError? {
     #expect(err?.message == "Sender process is not authenticated")
 }
 
+@Test func kernelTeamRuleNeedsAValidTeamSignature() throws {
+    // A socketpair's peer is this process: the test runner, ad-hoc signed or unsigned, so it has no Team ID.
+    var fds: [Int32] = [0, 0]
+    #expect(socketpair(AF_UNIX, SOCK_STREAM, 0, &fds) == 0)
+    defer { close(fds[0]); close(fds[1]) }
+    let token = try #require(PeerAuthenticator.auditToken(fd: fds[0]))
+    #expect(PeerAuthenticator.auditTokenValue(token) != nil)
+    #expect(!PeerAuthenticator.kernelSaysOurTeam(token, pid: getpid(), team: "UK725P3JT3"))
+    #expect(!PeerAuthenticator.kernelSaysOurTeam(token, pid: getpid(), team: nil))
+    #expect(!PeerAuthenticator.kernelSaysOurTeam(Data([1, 2, 3]), pid: getpid(), team: "UK725P3JT3"))
+}
+
 @Test func releaseBuildsIgnoreTheDevEscapeHatch() throws {
     let auth = PeerAuthenticator(allowAnySameUID: true, trustedNodeFile: URL(fileURLWithPath: "/nonexistent"), release: true)
     let server = try makeServer(auth: auth)

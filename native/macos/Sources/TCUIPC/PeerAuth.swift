@@ -25,7 +25,8 @@ public struct PeerAuthenticator: Sendable {
         guard getpeereid(fd, &uid, &gid) == 0, uid == getuid() else { return false }
         if allowAnySameUID && !release { return true }
         if let token = PeerAuthenticator.auditToken(fd: fd),
-           PeerAuthenticator.signatureMatchesOurs(token) || PeerAuthenticator.signedByOurTeam(token) { return true }
+           PeerAuthenticator.signatureMatchesOurs(token) || PeerAuthenticator.signedByOurTeam(token)
+            || PeerAuthenticator.kernelSaysOurTeam(token, pid: pid) { return true }
         return !release && hasTrustedNodeAncestor(pid: pid)
     }
 
@@ -98,6 +99,31 @@ public struct PeerAuthenticator: Sendable {
         return SecCodeCheckValidity(code, [], req) == errSecSuccess
     }
 
+    // MARK: 1c. our team, as the kernel recorded it at launch
+
+    /// Rules 1 and 1b check the peer against its executable on disk. After an in-place update (Sparkle replaces the
+    /// bundle) an agent host started from the old build has no file left, so Security cannot even look it up. The
+    /// kernel still holds the signature it validated at exec: valid, not ad-hoc, and our Team ID (which AMFI ties
+    /// to the signing certificate) is the same rule as 1b without the disk.
+    static func kernelSaysOurTeam(_ token: Data, pid: Int32, team: String? = ownTeam) -> Bool {
+        guard let team, teamRequirement(team) != nil, var audit = auditTokenValue(token) else { return false }
+        var flags: UInt32 = 0
+        guard csops_audittoken(pid, csOpsStatus, &flags, MemoryLayout<UInt32>.size, &audit) == 0,
+              flags & csValid != 0, flags & csAdhoc == 0 else { return false }
+        // CS_OPS_TEAMID writes an 8-byte blob header (magic, length) and then the NUL-terminated Team ID.
+        var buf = [UInt8](repeating: 0, count: 8 + 64)
+        guard csops_audittoken(pid, csOpsTeamID, &buf, buf.count, &audit) == 0 else { return false }
+        return String(decoding: buf.dropFirst(8).prefix { $0 != 0 }, as: UTF8.self) == team
+    }
+
+    static func auditTokenValue(_ token: Data) -> audit_token_t? {
+        guard token.count == MemoryLayout<audit_token_t>.size else { return nil }
+        return token.withUnsafeBytes { $0.loadUnaligned(as: audit_token_t.self) }
+    }
+
+    static let csOpsStatus: UInt32 = 0, csOpsTeamID: UInt32 = 14
+    static let csValid: UInt32 = 0x1, csAdhoc: UInt32 = 0x2
+
     // MARK: 2. trusted node ancestor
 
     func hasTrustedNodeAncestor(pid: Int32) -> Bool {
@@ -164,3 +190,9 @@ public struct PeerAuthenticator: Sendable {
         return args
     }
 }
+
+/// `<sys/codesign.h>` (libsystem_kernel): code-signing state the kernel keeps for a process, checked against its
+/// audit token so a recycled pid cannot answer for it.
+@_silgen_name("csops_audittoken")
+private func csops_audittoken(_ pid: pid_t, _ ops: UInt32, _ useraddr: UnsafeMutableRawPointer?, _ usersize: Int,
+                              _ token: UnsafeMutablePointer<audit_token_t>?) -> Int32
