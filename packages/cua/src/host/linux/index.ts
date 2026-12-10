@@ -16,14 +16,11 @@ export const unknownElement = (id: string) => `Unknown element ID ${id} for this
 
 // ---- policy (Linux ids). Matched against the app id, its last dotted component, and its name. ----
 const set = (s: string) => new Set(s.split(/\s+/).filter(Boolean));
+// Only the system's authentication prompts and our own driver; terminals and agent apps are allowed.
 const FORBIDDEN = set(`
-  gnome-terminal gnome-terminal-server org.gnome.terminal org.gnome.console kgx org.gnome.ptyxis ptyxis konsole
-  org.kde.konsole xterm uxterm urxvt rxvt kitty alacritty wezterm org.wezfurlong.wezterm terminator tilix
-  com.gexperts.tilix xfce4-terminal lxterminal qterminal foot footclient st ghostty com.mitchellh.ghostty tabby warp
-  blackbox terminology guake tilda yakuake cool-retro-term hyper
   polkit-gnome-authentication-agent-1 polkit-kde-authentication-agent-1 gcr-prompter pinentry pinentry-gtk-2
   pinentry-gnome3 pinentry-qt lxpolkit xfce-polkit mate-polkit
-  codex chatgpt tcu tcu-linux-driver`);
+  tcu tcu-linux-driver`);
 
 export function linuxPolicy(app: string, name = app): IPCAppPolicyResult {
   const keys = [app, app.split(".").pop() ?? app, name].map((k) => k.toLowerCase());

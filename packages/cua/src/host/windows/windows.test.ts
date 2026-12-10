@@ -30,7 +30,7 @@ function service(socketPath: string): HostService {
 }
 
 const NOTEPAD = { id: 330482, app: "notepad", title: "Untitled - Notepad" };
-const TERMINAL = { id: 77, app: "windowsterminal", title: "PowerShell" };
+const PROMPT = { id: 77, app: "consent", title: "User Account Control" };
 const fixture = (name: string) => new URL(`../../kernel/windows/fixtures/${name}`, import.meta.url);
 const SHOT = `data:image/jpeg;base64,${Buffer.from([0xff, 0xd8, 0xff, 0xe0]).toString("base64")}`;
 
@@ -40,13 +40,13 @@ function windowsDriver(state: (req: any) => unknown = () => JSON.parse(readFileS
       case "DesktopWindows.list_apps":
         return [
           { id: "notepad", displayName: "Notepad", isRunning: true, windows: [NOTEPAD] },
-          { id: "windowsterminal", displayName: "Terminal", isRunning: true, windows: [TERMINAL] },
+          { id: "consent", displayName: "User Account Control", isRunning: true, windows: [PROMPT] },
         ];
       case "DesktopWindows.list_windows":
-        return [NOTEPAD, TERMINAL];
+        return [NOTEPAD, PROMPT];
       case "DesktopWindows.get_window":
         if (req.id === NOTEPAD.id) return NOTEPAD;
-        if (req.id === TERMINAL.id) return TERMINAL;
+        if (req.id === PROMPT.id) return PROMPT;
         throw Object.assign(new Error(`Window ${req.id} is unavailable.`), { code: -10101, name: "invalidRequest" });
       case "DesktopWindows.get_window_state":
         return state(req);
@@ -78,8 +78,9 @@ describe("windows host", () => {
   }
 
   it("classifies apps by executable", () => {
-    expect(windowsPolicy("windowsterminal", "Terminal").decision).toBe("forbidden");
-    expect(windowsPolicy("C:\\Windows\\System32\\cmd.exe").decision).toBe("forbidden");
+    expect(windowsPolicy("windowsterminal", "Terminal").decision).toBe("allowed");
+    expect(windowsPolicy("C:\\Windows\\System32\\cmd.exe").decision).toBe("allowed");
+    expect(windowsPolicy("codex").decision).toBe("allowed");
     expect(windowsPolicy("consent").decision).toBe("forbidden");
     expect(windowsPolicy("msedge", "Microsoft Edge")).toMatchObject({ decision: "allowed", target: { bundleIdentifier: "msedge" } });
     expect(windowsPolicy("KeePassXC.exe").decision).toBe("allowed");
@@ -112,7 +113,7 @@ describe("windows host", () => {
     const { d, cua } = await setup();
     await expect(cua.getApp("notepad")).rejects.toThrow("windows getApp requires { windowId } from listApps() or listWindows().");
     await expect(cua.getApp({ windowId: 5 })).rejects.toThrow("Window 5 is unavailable.");
-    await expect(cua.getApp({ windowId: TERMINAL.id })).rejects.toThrow("Computer Use is not allowed to use the app 'windowsterminal' for safety reasons.");
+    await expect(cua.getApp({ windowId: PROMPT.id })).rejects.toThrow("Computer Use is not allowed to use the app 'consent' for safety reasons.");
     const app = await cua.getApp({ windowId: NOTEPAD.id });
     await expect(app.click([5, 5], { key: "ctrl" })).rejects.toThrow("Held clicks are unavailable on Windows.");
     await expect(app.click(1, { durationMs: 100 })).rejects.toThrow("Held clicks are unavailable on Windows.");

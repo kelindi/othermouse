@@ -18,7 +18,7 @@ const WIN = { app: "org.gnome.gedit", id: 42, title: "Doc - gedit" };
 async function linuxDriver() {
   return startFakeDriver((type, req) => {
     switch (type) {
-      case "DesktopLinux.list_apps": return [{ id: "org.gnome.gedit", name: "Text Editor", windows: [WIN] }, { id: "org.gnome.Console", name: "Console", windows: [{ app: "org.gnome.Console", id: 7 }] }];
+      case "DesktopLinux.list_apps": return [{ id: "org.gnome.gedit", name: "Text Editor", windows: [WIN] }, { id: "gcr-prompter", name: "Authentication", windows: [{ app: "gcr-prompter", id: 7 }] }];
       case "DesktopLinux.list_windows": return [WIN];
       case "DesktopLinux.get_window_state": return { window: req.window, app: "org.gnome.gedit", title: WIN.title, accessibility_source: "at_spi", ax_tree: tree() };
       default: return null;
@@ -39,8 +39,10 @@ describe("linux host", () => {
   });
 
   it("classifies apps", () => {
-    expect(linuxPolicy("org.gnome.Console", "Console").decision).toBe("forbidden");
-    expect(linuxPolicy("kitty").decision).toBe("forbidden");
+    expect(linuxPolicy("org.gnome.Console", "Console").decision).toBe("allowed");
+    expect(linuxPolicy("kitty").decision).toBe("allowed");
+    expect(linuxPolicy("codex").decision).toBe("allowed");
+    expect(linuxPolicy("gcr-prompter").decision).toBe("forbidden");
     expect(linuxPolicy("org.mozilla.firefox", "Firefox").decision).toBe("allowed");
     expect(linuxPolicy("org.keepassxc.KeePassXC").decision).toBe("allowed");
     expect(linuxPolicy("org.gnome.gedit", "Text Editor")).toMatchObject({ decision: "allowed", target: { displayName: "Text Editor" } });
@@ -59,7 +61,7 @@ describe("linux host", () => {
     await exec("type_text", { window: 42, text: "x", element_id: "1" });
     expect(d.requests().at(-1)).toMatchObject({ requestType: "DesktopLinux.type_text", request: { window: 42, text: "x", element_id: ":1.5/text" } });
     await expect(exec("click", { window: 42, element_id: "9" })).rejects.toThrow(unknownElement("9"));
-    await expect(exec("get_window_state", { window: 7 })).rejects.toThrow("Computer Use is not allowed to use the app 'org.gnome.Console' for safety reasons.");
+    await expect(exec("get_window_state", { window: 7 })).rejects.toThrow("Computer Use is not allowed to use the app 'gcr-prompter' for safety reasons.");
     await expect(exec("get_window_state", { window: 99 })).rejects.toThrow("Window 99 is unavailable.");
     expect(await exec("clipboard_read", {})).toBeNull(); // not window-targeting: no gate
     await d.close();

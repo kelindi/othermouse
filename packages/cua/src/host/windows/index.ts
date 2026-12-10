@@ -10,11 +10,10 @@ type Ctx = Parameters<Check>[1];
 
 // ---- policy. Keys: lower-case executable stem (the driver's app id) and the display name. ----
 const set = (s: string) => new Set(s.split(/\s+/).filter(Boolean));
+// Only the system's authentication prompts and our own driver; terminals and agent apps are allowed.
 const FORBIDDEN = set(`
-  cmd powershell powershell_ise pwsh windowsterminal wt openconsole conhost mintty wsl wslhost bash alacritty wezterm
-  wezterm-gui hyper tabby warp kitty ghostty
   consent credentialuibroker logonui lockapp winlogon
-  codex chatgpt tcu tcu-windows-driver`);
+  tcu tcu-windows-driver`);
 
 const stem = (app: string) => (app.split(/[\\/]/).pop() ?? app).replace(/\.exe$/i, "").toLowerCase();
 

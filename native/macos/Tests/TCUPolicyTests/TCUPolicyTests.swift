@@ -25,16 +25,15 @@ import TCUProtocol
 
 @Test func policyDecisions() throws {
     let config = TCUConfig()
-    let terminal = AppPolicy.evaluate(try AppResolver.resolve("com.apple.Terminal"), config: config, allowForbidden: false)
-    #expect(terminal.decision == .forbidden)
-    #expect(AppPolicy.evaluate(try AppResolver.resolve("com.apple.Terminal"), config: config, allowForbidden: true).decision == .allowed)
-    #expect(AppPolicy.isForbidden("com.apple.SecurityAgent", allowForbidden: true))
+    #expect(AppPolicy.evaluate(try AppResolver.resolve("com.apple.Terminal"), config: config).decision == .allowed)
+    #expect(!AppPolicy.isForbidden("com.anthropic.claudefordesktop"))
+    #expect(AppPolicy.isForbidden("com.apple.SecurityAgent"))
 
     let onePassword = AppPolicy.evaluate(AppTarget(bundleIdentifier: "com.1password.1password", appPath: "/nonexistent/1Password.app",
-                                                   displayName: "1Password"), config: config, allowForbidden: false)
+                                                   displayName: "1Password"), config: config)
     #expect(onePassword.decision == .allowed)
 
-    let textEdit = AppPolicy.evaluate(try AppResolver.resolve("TextEdit"), config: config, allowForbidden: false)
+    let textEdit = AppPolicy.evaluate(try AppResolver.resolve("TextEdit"), config: config)
     #expect(textEdit.decision == .allowed)
 
     var denied = TCUConfig()
@@ -137,10 +136,8 @@ private func code(_ body: () async throws -> Any) async -> ServerErrorCode? {
     #expect(Date().timeIntervalSince(t0) >= 0.05)
 }
 
-@Test func forbiddenAppRefused() async {
-    await #expect(throws: ServiceError(.appNotAllowed, "Computer Use is not allowed to use the app 'com.apple.Terminal'.")) {
-        try await gate(makeEngine(), getSnapshot, app: "Terminal")
-    }
+@Test func terminalIsAllowed() async throws {
+    #expect(try await gate(makeEngine(), getSnapshot, app: "Terminal").app != nil)
 }
 
 @Test func stopAllStopsOnceThenComputerUseWorksAgain() async throws {
@@ -190,9 +187,9 @@ private func code(_ body: () async throws -> Any) async -> ServerErrorCode? {
     }
     #expect(try await gate(engine, getSnapshot).app != nil)
     let target = AppTarget(bundleIdentifier: "com.apple.Notes", appPath: "/System/Applications/Notes.app", displayName: "Notes")
-    let policy = AppPolicy.evaluate(target, config: TCUConfig(), allowForbidden: true, hosts: flags.hosts)
+    let policy = AppPolicy.evaluate(target, config: TCUConfig(), hosts: flags.hosts)
     #expect(policy.decision == .forbidden && policy.reason?.contains("your agent is running in it") == true)
-    #expect(AppPolicy.evaluate(target, config: TCUConfig(), allowForbidden: false).reason == nil)
+    #expect(AppPolicy.evaluate(target, config: TCUConfig()).reason == nil)
 }
 
 @Test func agentHostsWalkTheTreeToTheOutermostApp() {

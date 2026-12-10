@@ -30,14 +30,15 @@ enum Appshot {
         return target
     }
 
-    /// Owner of the front-most normal window that is not ours and not a forbidden target (so `tcu appshot`
-    /// typed in a terminal captures the app behind it).
+    /// Owner of the front-most normal window that is not ours, a forbidden target, a terminal or an agent app (so
+    /// `tcu appshot` typed in a terminal captures the app behind it).
     static func frontmostCapturable() -> NSRunningApplication? {
         let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
         for info in windows where (info[kCGWindowLayer as String] as? Int) == 0 {
             guard let pid = info[kCGWindowOwnerPID as String] as? Int32, pid != getpid(),
                   let app = NSRunningApplication(processIdentifier: pid), let id = app.bundleIdentifier,
-                  !AppPolicy.isForbidden(id) else { continue }
+                  !AppPolicy.isForbidden(id), !AppPolicy.terminals.contains(id),
+                  !AppPolicy.agentHosts.contains(id) else { continue }
             return app
         }
         return nil

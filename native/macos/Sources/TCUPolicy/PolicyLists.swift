@@ -3,9 +3,11 @@ import TCUProtocol
 
 /// Forbidden targets and the AppPolicy decision.
 public enum AppPolicy {
+    /// The only forbidden targets: the OS's own authentication and security prompts.
     public static let systemSecurity: Set<String> = [
         "com.apple.UserNotificationCenter", "com.apple.LocalAuthenticationRemoteService", "com.apple.SecurityAgent",
     ]
+    /// Terminals and agent apps are allowed; `tcu appshot` skips them when picking the front-most app.
     public static let terminals: Set<String> = [
         "com.apple.Terminal", "com.googlecode.iterm2", "org.alacritty", "dev.warp.Warp-Stable", "net.kovidgoyal.kitty",
         "co.zeit.hyper", "com.github.wez.wezterm", "org.tabby", "com.mitchellh.ghostty", "com.raphaelamorim.rio",
@@ -27,21 +29,14 @@ public enum AppPolicy {
         "com.nordsec.nordpass", "me.proton.pass.electron", "me.proton.pass.catalyst",
     ]
 
-    /// The forbidden-target override, kept in the service-owned approval store. `defaults write com.othermouse.app
-    /// AllowForbiddenTargets -bool YES` only asks for it: the service turns it on after the user confirms on a card.
-    public static var allowForbiddenTargets: Bool { ApprovalStore.shared.state.allowForbiddenTargets }
+    public static func isForbidden(_ bundleID: String) -> Bool { systemSecurity.contains(bundleID) }
 
-    public static func isForbidden(_ bundleID: String, allowForbidden: Bool = allowForbiddenTargets) -> Bool {
-        if systemSecurity.contains(bundleID) { return true }
-        return !allowForbidden && (terminals.contains(bundleID) || agentHosts.contains(bundleID))
-    }
-
-    /// `hosts`: the apps hosting the asking agent (`AgentHosts`); always forbidden, whatever the override says.
+    /// `hosts`: the apps hosting the asking agent (`AgentHosts`); forbidden so it never drives its own window.
     public static func evaluate(_ target: AppTarget, config: TCUConfig = .load(),
-                                allowForbidden: Bool = allowForbiddenTargets, hosts: [HostApp] = []) -> ComputerUseIPCAppPolicyResult {
+                                hosts: [HostApp] = []) -> ComputerUseIPCAppPolicyResult {
         let host = hosts.first { $0.bundleID == target.bundleIdentifier }
         let decision: ComputerUseIPCAppPolicyDecision =
-            host != nil || isForbidden(target.bundleIdentifier, allowForbidden: allowForbidden) ? .forbidden
+            host != nil || isForbidden(target.bundleIdentifier) ? .forbidden
             : (!config.computerUseEnabled || config.deniedApps.contains(target.bundleIdentifier)) ? .denied
             : .allowed
         return ComputerUseIPCAppPolicyResult(
