@@ -12,7 +12,6 @@ public enum TCUPolicyModule {
         router.register(ComputerUseIPCListAppsRequest.self) { _, _ in AppResolver.listApps() }
 
         router.register(ComputerUseIPCAppPolicyRequest.self) { req, ctx in
-            await Consent.forbiddenOverrideIfRequested(deadline: ctx.deadline)
             return AppPolicy.evaluate(try AppResolver.resolve(req.app), hosts: AgentHosts.apps(of: ctx.senderPID))
         }
 

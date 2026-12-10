@@ -68,12 +68,11 @@ the same from a terminal. `TCU_DESK_TRACE=1` logs what the desk manager does.
 
 ## Safety model
 
-- Every app call is checked against policy: terminals, agent hosts and system auth UI are forbidden, `deniedApps` are
-  denied. Other apps need no approval from the user; the agent docs (`packages/cua/docs/confirmations.md`) tell the
+- Every app call is checked against policy: system auth UI and the app hosting the asking agent are forbidden,
+  `deniedApps` are denied. Terminals, code editors and other agent apps are allowed. Other apps need no approval from the user; the agent docs (`packages/cua/docs/confirmations.md`) tell the
   model when to ask. Websites, downloads, uploads and audio recording are the same: no prompt (a site can be blocked
   with `origins.denied` in `~/.tcu/browser/config.json`), and so are the extras (Messages, Calendar, Record & Replay):
-  their tool descriptions tell the model when to check with the user. The driver's card is only used for the two
-  consents the app itself owns (the forbidden-target override).
+  their tool descriptions tell the model when to check with the user. The driver has no consent cards of its own.
 - Esc aborts what is running and tells the agent once; it does not keep anything off. There is no back-off when the
   user works in the same app, and two agents may use one app.
 - Model code runs in a separate kernel process that cannot reach the driver (a Seatbelt profile on macOS, a private

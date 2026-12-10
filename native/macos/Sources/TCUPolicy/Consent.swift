@@ -2,28 +2,6 @@ import AppKit
 import Darwin
 import TCUProtocol
 
-/// The service's own yes/no confirmations. Each is a native card the user must click;
-/// Esc, the request deadline or closing it mean no.
-public enum Consent {
-    /// `defaults write com.othermouse.app AllowForbiddenTargets -bool YES|NO` asks; the store decides. YES needs the user's
-    /// click on a card; NO applies at once. The defaults key is removed either way, so it cannot linger as a lever.
-    public static func forbiddenOverrideIfRequested(store: ApprovalStore = .shared, deadline: Date?) async {
-        let defaults = Bundle.main.bundleIdentifier == "com.othermouse.app" ? UserDefaults.standard : UserDefaults(suiteName: "com.othermouse.app")
-        guard let defaults, let wanted = defaults.object(forKey: "AllowForbiddenTargets") as? Bool else { return }
-        defaults.removeObject(forKey: "AllowForbiddenTargets")
-        if !wanted || store.state.allowForbiddenTargets {
-            try? store.update { $0.allowForbiddenTargets = wanted }
-            return
-        }
-        let ok = await ConsentPanel.confirm(
-            title: "Terminals and agent apps",
-            question: "Let agents use terminals, code editors and agent apps?",
-            detail: "From a terminal or an agent app, an agent can run any command on this Mac. The app hosting the asking "
-                + "agent stays off-limits.", allow: "Allow", deadline: deadline)
-        if ok { try? store.update { $0.allowForbiddenTargets = true } }
-    }
-}
-
 /// Tells every running `tcu mcp` host (run registry: `~/.tcu/run/<pid>.json`) about a user stop or resume
 /// over its control socket, so it aborts its running js cell and refuses app and browser commands.
 public enum HostNotifier {
