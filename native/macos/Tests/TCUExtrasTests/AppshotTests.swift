@@ -1,6 +1,6 @@
 import AppKit
 import Foundation
-import TCUPolicy
+@testable import TCUPolicy
 import TCUProtocol
 import Testing
 @testable import TCUExtras
@@ -80,9 +80,10 @@ private func roundTrips<T: Codable>(_ type: T.Type, _ value: Any) throws -> Bool
 }
 
 @Test func blockedTargetsFailWithoutCapturing() async throws {
-    let terminal = try AppResolver.resolve("com.apple.Terminal")
+    let securityAgent = AppTarget(bundleIdentifier: "com.apple.SecurityAgent", appPath: "/nonexistent/SecurityAgent.app",
+                                  displayName: "SecurityAgent")
     var got: [ComputerUseIPCCaptureUpdate] = []
-    await Appshot.capture(terminal, requestID: "blocked-test", animationTarget: nil) { got.append($0) }
+    await Appshot.capture(securityAgent, requestID: "blocked-test", animationTarget: nil) { got.append($0) }
     #expect(got.map(\.type) == [.failed])
     #expect(got.first?.failureReason == .blockedByPolicy)
     #expect(!FileManager.default.fileExists(atPath: Appshot.root.appendingPathComponent("blocked-test").path))
