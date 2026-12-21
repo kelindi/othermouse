@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import SwiftUI
 import TCUOverlay
 import TCUProtocol
@@ -92,13 +93,20 @@ enum Onboarding {
 /// One permission: its TCC service name (for `tccutil`) and System Settings pane.
 enum Permission: String, CaseIterable, Sendable {
     case accessibility = "Accessibility", screenRecording = "ScreenCapture"
-    var title: String { self == .accessibility ? "Accessibility" : "Screen Recording" }
+    var title: String { title(on: ProcessInfo.processInfo.operatingSystemVersion) }
+
+    // Only the display name changed. Keep the TCC identifier and Settings link stable.
+    func title(on version: OperatingSystemVersion) -> String {
+        if self == .screenRecording { return "Screen & System Audio Recording" }
+        return version.majorVersion == 27 && version.minorVersion < 3
+            ? "Device Control and Data Access" : "Accessibility"
+    }
     var pane: URL {
         URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_\(self == .accessibility ? "Accessibility" : "ScreenCapture")")!
     }
     func granted(_ s: TCUPermissionsStatus) -> Bool { self == .accessibility ? s.accessibility : s.screenRecording }
 
-    /// Opens the Privacy pane with the drag card under it. No macOS request prompt: its "Open System Settings" alert
+    /// Opens the Privacy pane with the drag card beside it. No macOS request prompt: its "Open System Settings" alert
     /// (and Deny) only adds a step, since dragging the app into the list adds and enables it.
     @MainActor func open() {
         ExpectedActivations.shared.expect(bundleID: "com.apple.systempreferences", for: 5)  // even if an agent drives it
@@ -126,6 +134,25 @@ enum BrowserBridge {
         roots.contains {
             FileManager.default.fileExists(atPath: home.appendingPathComponent("\($0)/NativeMessagingHosts/com.othermouse.browser.json").path)
         }
+    }
+
+    // An Arc/Edge registration cannot service a Chrome extension. The CLI only
+    // discovers existing browser roots, so prepare Chrome's on explicit setup
+    // even when the user has installed Chrome but never launched it.
+    static func chromeHost(home: URL, bundleID: String) -> URL {
+        home.appendingPathComponent(ChromeProfiles.userDataDir(bundleID: bundleID))
+            .appendingPathComponent("NativeMessagingHosts/com.othermouse.browser.json")
+    }
+
+    static func chromeRegistered(home: URL, bundleID: String) -> Bool {
+        FileManager.default.fileExists(atPath: chromeHost(home: home, bundleID: bundleID).path)
+    }
+
+    static let denied = "In Privacy & Security → Files & Folders, expand Other Mouse, turn on Google Chrome, then retry."
+
+    static func prepareChrome(home: URL, bundleID: String) throws {
+        try FileManager.default.createDirectory(at: chromeHost(home: home, bundleID: bundleID).deletingLastPathComponent(),
+                                                withIntermediateDirectories: true)
     }
 
     /// The profiles of the Chrome that setup drives, with the extension's state in each (empty before Chrome first ran).
@@ -173,12 +200,27 @@ final class OnboardingModel: ObservableObject {
     @Published var forward = true
     /// Permissions and agents: the same model (and views) as the permissions window.
     let perms = PermissionsModel()
+    private var permissionChanges: AnyCancellable?
+
+    init() {
+        // The footer and pages observe this model. SwiftUI doesn't propagate
+        // changes from its nested PermissionsModel on its own.
+        permissionChanges = perms.objectWillChange.sink { [weak self] _ in
+            self?.objectWillChange.send()
+        }
+    }
     @Published var stale: Set<Permission> = []
     @Published var bridge = false
     @Published var chrome = false
     @Published var bridgeBusy = false
     @Published var bridgeError: String?
     /// Chrome's profiles and the extension in each, from Chrome's own files.
+    // A fresh Chrome install can connect before its profile metadata is readable.
+    private var unnamedChromeSockets: Set<String> = []
+    static func fallbackProfile(setup: Set<String>, live: Set<String>) -> ChromeProfiles.Profile {
+        .init(directory: "", name: "Chrome", state: setup.isDisjoint(with: live) ? .missing : .on)
+    }
+
     @Published var chromeProfiles: [ChromeProfiles.Profile] = []
     /// "Set Up": the profile Other Mouse is setting up right now ("" when Chrome has no profiles yet), which installs
     /// the connector and loads the extension itself (ChromeSetup).
@@ -226,7 +268,9 @@ final class OnboardingModel: ObservableObject {
         if perms.accessibility != s.accessibility { perms.accessibility = s.accessibility }
         if perms.screenRecording != s.screenRecording { perms.screenRecording = s.screenRecording }
         perms.refreshAgents()
-        let b = BrowserBridge.installed(home: perms.home), c = BrowserBridge.chromeInstalled(home: perms.home, apps: perms.apps)
+        let c = BrowserBridge.chromeInstalled(home: perms.home, apps: perms.apps)
+        let b = c ? BrowserBridge.chromeRegistered(home: perms.home, bundleID: ChromeSetup.bundleID)
+                  : BrowserBridge.installed(home: perms.home)
         if bridge != b { bridge = b }
         if chrome != c { chrome = c }
         var profiles = BrowserBridge.chromeProfiles(home: perms.home)
@@ -234,6 +278,10 @@ final class OnboardingModel: ObservableObject {
             Date().timeIntervalSince(mark.at) < 15 && chromePrefsSaved(dir) == mark.saved
         }
         for i in profiles.indices where chromeJustConnected[profiles[i].directory] != nil { profiles[i].state = .on }
+        if profiles.isEmpty, b, !unnamedChromeSockets.isEmpty, step == .browser {
+            let row = Self.fallbackProfile(setup: unnamedChromeSockets, live: ChromeSetup.liveHostSockets())
+            if row.state == .on { profiles = [row] } else { unnamedChromeSockets.removeAll() }
+        }
         if chromeProfiles != profiles {
             chromeLog.info("Chrome page: \(profiles.map { "\($0.name)=\($0.state)" }.joined(separator: " "), privacy: .public)")
             chromeProfiles = profiles
@@ -288,10 +336,27 @@ final class OnboardingModel: ObservableObject {
         let t = Process()
         t.executableURL = URL(fileURLWithPath: "/usr/bin/tccutil")
         t.arguments = ["reset", p.rawValue, id]
-        try? t.run()
+        do { try t.run() } catch { open(p); return }
         t.waitUntilExit()
         stale.remove(p)
         open(p)
+    }
+
+    private func registerBridge(_ cli: Harness.CLI, home: URL) async -> String? {
+        let target = chrome
+        if target {
+            do { try BrowserBridge.prepareChrome(home: home, bundleID: ChromeSetup.bundleID) }
+            catch CocoaError.fileWriteNoPermission { return BrowserBridge.denied }
+            catch { return error.localizedDescription }
+        }
+        if let error = await cli.run(["install", "chrome", "--write", home.path]) {
+            if error.contains("EPERM") || error.contains("EACCES") { return BrowserBridge.denied }
+            return error
+        }
+        if target && !BrowserBridge.chromeRegistered(home: home, bundleID: ChromeSetup.bundleID) {
+            return "Chrome connector missing. Open Chrome once and try again."
+        }
+        return nil
     }
 
     func installBridge() {
@@ -300,7 +365,7 @@ final class OnboardingModel: ObservableObject {
         bridgeError = nil
         let home = perms.home
         Task {
-            bridgeError = await cli.run(["install", "chrome", "--write", home.path])
+            bridgeError = await registerBridge(cli, home: home)
             bridgeBusy = false
             refresh()
         }
@@ -312,7 +377,7 @@ final class OnboardingModel: ObservableObject {
 
     /// Sets up `profile` (a profile folder; nil: the one Chrome opens, when it has no profiles yet).
     func setUpChrome(_ profile: String?) {
-        guard chromeSettingUp == nil, let cli = perms.cli, perms.blocked == nil else { return }
+        guard status.accessibility, !bridgeBusy, chromeSettingUp == nil, let cli = perms.cli, perms.blocked == nil else { return }
         chromeSettingUp = profile ?? ""
         chromeFailure = nil
         bridgeError = nil
@@ -322,14 +387,16 @@ final class OnboardingModel: ObservableObject {
                 chromeSettingUp = nil
                 NSApp.activate()  // back to this window
             }
-            if !bridge, let error = await cli.run(["install", "chrome", "--write", home.path]) {
+            if !bridge, let error = await registerBridge(cli, home: home) {
                 chromeFailure = error
                 withAnimation(motion) { showManualChrome = true }
                 return
             }
             refresh()
             do {
-                try await ChromeSetup.run(extensionDir: BrowserBridge.extensionDir(home: home), profile: profile)
+                let sockets = try await ChromeSetup.run(extensionDir: BrowserBridge.extensionDir(home: home), profile: profile)
+                if profile == nil { unnamedChromeSockets = sockets }
+                showManualChrome = false
                 refresh()
                 if let profile, chromeProfiles.first(where: { $0.directory == profile })?.state != .on {
                     chromeJustConnected[profile] = (Date(), chromePrefsSaved(profile))
@@ -426,6 +493,7 @@ final class OnboardingWindowController: NSObject, NSWindowDelegate {
         }
         model.onStep = { [weak self] in guard let self else { return }; try? Onboarding.markReached($0, at: self.configURL) }
         let host = NSHostingView(rootView: OnboardingView(model: model))
+        host.safeAreaRegions = []  // StepDots reserves space for the transparent title bar.
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: OnboardingView.width, height: OnboardingView.height),
                               styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: false)
         window.title = "Set Up \(P.productName)"
@@ -624,16 +692,38 @@ private struct PermissionsPage: View {
     @ObservedObject var model: OnboardingModel
 
     var body: some View {
-        VStack(spacing: 0) {
-            Heading(title: "Permissions", line: "\(P.productName) needs both to see and use your apps.")
+        ViewThatFits(in: .vertical) {
+            content.fixedSize(horizontal: false, vertical: true)
+            ScrollView { content }
+        }
+    }
+
+    private var content: some View {
+        let ready = model.status.accessibility && model.status.screenRecording
+        return VStack(alignment: .leading, spacing: 0) {
+            Heading(title: "Permissions", line: ready
+                ? "\(P.productName) can now see and control your apps."
+                : "Turn on \(P.productName) in each of these settings.")
             VStack(spacing: 0) {
                 ForEach(Permission.allCases, id: \.self) { p in
-                    PermissionLine(title: p.title, granted: p.granted(model.status)) { model.open(p) }
+                    PermissionLine(permission: p, granted: p.granted(model.status)) { model.open(p) }
                     if model.stale.contains(p) { StaleHint(permission: p) { model.reset(p) } }
                 }
             }
             .overlay(alignment: .bottom) { Hairline() }
             .animation(model.motion, value: model.stale)
+            if !ready {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text("If \(P.productName) isn’t listed").font(P.text(13, .semibold))
+                    Text("In System Settings → Privacy & Security, open the setting above. Drag the icon from the guide into the list, or click + and select \(P.productName) in Applications.")
+                    if !model.status.screenRecording {
+                        Text("If macOS asks, choose Quit & Reopen.").padding(.top, 4)
+                    }
+                }
+                .font(P.text(12)).foregroundStyle(P.soft)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 22)
+            }
         }
     }
 }
@@ -817,6 +907,8 @@ private struct BrowserPage: View {
                     Text("Hands off the keyboard for a few seconds. Esc stops it.").foregroundStyle(P.soft)
                 } else if !model.chrome {
                     Text("Chrome isn't installed.").foregroundStyle(P.soft)
+                } else if !model.status.accessibility {
+                    Text("Automatic setup needs \(Permission.accessibility.title).").foregroundStyle(P.soft)
                 } else {
                     Text("Set Up opens a window in that profile and clicks through Chrome for you.").foregroundStyle(P.soft)
                 }
@@ -841,7 +933,7 @@ private struct BrowserPage: View {
                     } else {
                         Button("Install", action: model.installBridge)
                             .buttonStyle(.bordered)
-                            .disabled(model.perms.cli == nil || model.perms.blocked != nil)
+                            .disabled(model.perms.cli == nil || model.perms.blocked != nil || model.chromeSettingUp != nil)
                     }
                 }
                 Instruction(n: 2, text: "Turn on Developer mode") {
@@ -859,7 +951,7 @@ private struct BrowserPage: View {
             .overlay(alignment: .bottom) { Hairline() }
             Group {
                 if let e = model.bridgeError {
-                    Text(e).lineLimit(1).truncationMode(.tail)
+                    Text(e).foregroundStyle(P.red).lineLimit(2).fixedSize(horizontal: false, vertical: true).help(e)
                 } else if let blocked = model.perms.blocked, !model.bridge {
                     Text(blocked)
                 } else if !model.chrome {
@@ -894,13 +986,13 @@ private struct ProfileRow: View {
     }
 
     @ViewBuilder private var trailing: some View {
-        let ready = model.chrome && model.perms.cli != nil && model.perms.blocked == nil && model.chromeSettingUp == nil
+        let ready = model.status.accessibility && !model.bridgeBusy && model.chrome && model.perms.cli != nil && model.perms.blocked == nil && model.chromeSettingUp == nil
         if model.chromeSettingUp == profile.directory {
             HStack(spacing: 6) {
                 ProgressView().controlSize(.small)
                 Text("Setting up…").foregroundStyle(P.soft)
             }
-        } else if profile.state == .on {
+        } else if profile.state == .on && model.bridge {
             HStack(spacing: 5) {
                 Image(systemName: "checkmark").font(.system(size: 11, weight: .semibold))
                 Text("Connected")

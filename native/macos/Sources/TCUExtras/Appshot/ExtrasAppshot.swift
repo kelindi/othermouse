@@ -99,6 +99,11 @@ enum ExtrasAppshot {
         // The double-⌘ gesture belongs to the service process only (not tests, not TCUClient).
         if Bundle.main.bundleIdentifier == "com.othermouse.app" {
             MainActor.assumeIsolated { AppshotHotkey.install() }
+            // Retry on return from Settings if access changed during onboarding.
+            NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification,
+                                                   object: nil, queue: .main) { _ in
+                MainActor.assumeIsolated { AppshotHotkey.install() }
+            }
         }
     }
 
@@ -168,7 +173,9 @@ enum AppshotHotkey {
     }
 
     static func install() {
-        guard tap == nil else { return }
+        // Even a flags-only tap can trigger the Keystroke Receiving prompt at first launch.
+        // This optional shortcut must never request additional access.
+        guard tap == nil, CGPreflightListenEventAccess() else { return }
         let mask = CGEventMask(1) << CGEventType.flagsChanged.rawValue
         let callback: CGEventTapCallBack = { _, type, event, _ in
             if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {

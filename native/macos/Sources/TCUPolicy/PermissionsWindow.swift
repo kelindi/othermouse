@@ -185,8 +185,8 @@ struct PermissionsView: View {
             }
             .frame(height: 52)
             VStack(spacing: 0) {
-                PermissionLine(title: "Accessibility", granted: model.accessibility, open: model.openAccessibility)
-                PermissionLine(title: "Screen Recording", granted: model.screenRecording, open: model.openScreenRecording)
+                PermissionLine(permission: .accessibility, granted: model.accessibility, open: model.openAccessibility)
+                PermissionLine(permission: .screenRecording, granted: model.screenRecording, open: model.openScreenRecording)
             }
             .overlay(alignment: .bottom) { Hairline() }
             .padding(.top, 14)
@@ -206,32 +206,33 @@ struct PermissionsView: View {
 
 /// One permission: status dot, name, mono state, and `Open` while it is off.
 struct PermissionLine: View {
-    let title: String
+    let permission: Permission
     let granted: Bool
     let open: () -> Void
 
     var body: some View {
         HStack(spacing: 11) {
-            Image(systemName: title == "Accessibility" ? "accessibility" : "rectangle.dashed.badge.record")
+            Image(systemName: permission == .accessibility ? "accessibility" : "rectangle.dashed.badge.record")
                 .font(.system(size: 14)).foregroundStyle(PolicyStyle.soft)
                 .frame(width: 22).accessibilityHidden(true)
-            Text(title).font(PolicyStyle.text(13)).foregroundStyle(PolicyStyle.ink)
+            Text(permission.title).font(PolicyStyle.text(13)).foregroundStyle(PolicyStyle.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityLabel("\(permission.title), \(granted ? "allowed" : "not allowed")")
             Spacer(minLength: 8)
             if granted {
                 Image(systemName: "checkmark").font(.system(size: 11, weight: .semibold)).foregroundStyle(PolicyStyle.granted)
-                    .frame(height: 22)
+                    .frame(height: 22).accessibilityHidden(true)
                     .transition(.opacity.combined(with: .scale(scale: 0.8)))
             } else {
-                Button("Allow", action: open)
+                Button("Open", action: open)
+                    .fixedSize()
                     .buttonStyle(.bordered).controlSize(.small)
-                    .accessibilityLabel("Allow \(title) in System Settings")
+                    .accessibilityLabel("Open \(permission.title) in System Settings")
             }
         }
-        .frame(height: 44)
+        .frame(minHeight: 44)
         .overlay(alignment: .top) { Hairline() }
         .animation(.easeOut(duration: 0.2), value: granted)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(title), \(granted ? "allowed" : "not allowed")")
     }
 }
 

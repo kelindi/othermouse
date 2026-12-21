@@ -180,11 +180,19 @@ extension TCUPolicyModule {
 
 /// The status menu's support items.
 @MainActor enum Support {
-    /// Sparkle, fed by Amore (Info.plist SUFeedURL/SUPublicEDKey). "Check for Updates…" works in any build; only
-    /// Developer ID builds check in the background, so a dev build never offers to replace itself with the release.
-    static let updater = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: UpdaterPolicy.shared, userDriverDelegate: nil)
+    /// SwiftPM runs TCUService out of a build directory. Sparkle would treat that directory
+    /// as an application and present a modal update failure on every test launch.
+    nonisolated static func supportsUpdates(_ bundleURL: URL) -> Bool {
+        bundleURL.pathExtension.lowercased() == "app"
+    }
 
-    static func checkForUpdates() { updater.checkForUpdates(nil) }
+    static let updater: SPUStandardUpdaterController? = {
+        guard supportsUpdates(Bundle.main.bundleURL) else { return nil }
+        return SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: UpdaterPolicy.shared,
+                                            userDriverDelegate: nil)
+    }()
+
+    static func checkForUpdates() { updater?.checkForUpdates(nil) }
 
     /// What "Copy Diagnostics" writes to info.txt: versions, macOS, location, permissions and state. No secrets.
     static func info() -> String {

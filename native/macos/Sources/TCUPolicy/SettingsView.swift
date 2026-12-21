@@ -613,10 +613,10 @@ struct Footer: View {
 
     var body: some View {
         let p = model.permissions
-        let missing = [p.accessibility ? nil : "Accessibility", p.screenRecording ? nil : "Screen Recording"].compactMap { $0 }
+        let missing = Permission.allCases.filter { !$0.granted(p) }.map(\.title)
         HStack(spacing: 4) {
             if !missing.isEmpty {
-                Text("\(missing.joined(separator: " and ")) \(missing.count == 1 ? "is" : "are") off —")
+                Text(missing.count == 1 ? "\(missing[0]) is off —" : "Both permissions are off —")
                 Button("Open") { p.accessibility ? model.openScreenRecording() : model.openAccessibility() }
                     .buttonStyle(.link)
                     .foregroundStyle(P.ink)

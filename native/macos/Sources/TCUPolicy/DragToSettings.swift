@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 import TCUOverlay
 
-/// While a Privacy pane is open for a permission that is still off: a small card under the System Settings window holding
+/// While a Privacy pane is open for a permission that is still off: a small card beside System Settings holding
 /// the app's icon, which the user drags into the pane's list (macOS adds and enables the app). It follows the Settings
 /// window, shows only while Settings is frontmost, and goes away once the permission is on or Settings closes.
 @MainActor
@@ -13,25 +13,28 @@ final class DragToSettings {
     private var permission: Permission?
     private var granted: () -> Bool = { false }
     private static let settingsID = "com.apple.systempreferences"
-    static let size = NSSize(width: 360, height: 84)
+    nonisolated static let size = NSSize(width: 372, height: 96)
+    nonisolated static let sideSize = NSSize(width: 184, height: 204)
+    private var direction: CGFloat?
 
     func show(for p: Permission, granted: @escaping () -> Bool) {
         permission = p
         self.granted = granted
         if panel == nil { panel = makePanel() }
-        panel?.contentView = NSHostingView(rootView: DragCard(permission: p))
+        direction = nil
         timer?.invalidate()
         var missing = 0
         timer = Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { _ in
             MainActor.assumeIsolated {
                 let s = DragToSettings.shared
-                guard !s.granted(), let frame = Self.settingsFrame() else {
+                if s.granted() { s.hide(); return }
+                guard let frame = Self.settingsFrame() else {
                     missing += 1
-                    if s.granted() || missing > 25 { s.hide() } else { s.panel?.orderOut(nil) }  // ~5 s to open, then give up
+                    if missing > 25 { s.hide() } else { s.panel?.orderOut(nil) }  // ~5 s to open, then give up
                     return
                 }
                 missing = 0
-                s.place(below: frame)
+                s.place(beside: frame)
             }
         }
     }
@@ -43,15 +46,41 @@ final class DragToSettings {
         permission = nil
     }
 
-    private func place(below settings: NSRect) {
-        guard let panel else { return }
-        guard NSWorkspace.shared.frontmostApplication?.bundleIdentifier == Self.settingsID else { panel.orderOut(nil); return }
-        let x = settings.midX - Self.size.width / 2
-        var y = settings.minY - Self.size.height - 10
-        if let screen = NSScreen.screens.first(where: { $0.frame.intersects(settings) }), y < screen.visibleFrame.minY {
-            y = settings.minY + 16  // no space below: inside the window's bottom edge
+    // Cocoa coordinates. Prefer a free edge on the display containing most of Settings.
+    // With no free edge, stay over the sidebar, clear of the list footer and its +/- controls.
+    nonisolated static func placement(for window: NSRect, screens: [NSRect]) -> (origin: NSPoint, angle: CGFloat)? {
+        func area(_ screen: NSRect) -> CGFloat {
+            let r = screen.intersection(window)
+            return r.isNull ? 0 : r.width * r.height
         }
-        panel.setFrameOrigin(NSPoint(x: x.rounded(), y: y.rounded()))
+        guard let screen = screens.max(by: { area($0) < area($1) }), area(screen) > 0 else { return nil }
+        let w = size.width, h = size.height
+        let x = window.midX - w / 2
+        func fit(_ x: CGFloat, _ y: CGFloat, _ angle: CGFloat) -> (NSPoint, CGFloat) {
+            let card = abs(angle) == 90 ? sideSize : size
+            return (NSPoint(x: max(screen.minX, min(x.rounded(), screen.maxX - card.width)),
+                            y: max(screen.minY, min(y.rounded(), screen.maxY - card.height))), angle)
+        }
+        if window.minY - 10 - h >= screen.minY { return fit(x, window.minY - 10 - h, 0) }
+        if window.maxY + 10 + h <= screen.maxY { return fit(x, window.maxY + 10, 180) }
+        let y = window.intersection(screen).midY - sideSize.height / 2
+        if window.minX - 10 - sideSize.width >= screen.minX { return fit(window.minX - 10 - sideSize.width, y, 90) }
+        if window.maxX + 10 + sideSize.width <= screen.maxX { return fit(window.maxX + 10, y, -90) }
+        return fit(window.minX + 8, y, 90)
+    }
+
+    private func place(beside settings: NSRect) {
+        guard let panel, let permission else { return }
+        guard NSWorkspace.shared.frontmostApplication?.bundleIdentifier == Self.settingsID,
+              let position = Self.placement(for: settings, screens: NSScreen.screens.map(\.visibleFrame))
+        else { panel.orderOut(nil); return }
+        if position.angle != direction {
+            direction = position.angle
+            let card = DragCard(permission: permission, angle: position.angle)
+            panel.contentView = NSHostingView(rootView: card)
+            panel.setContentSize(card.size)
+        }
+        panel.setFrameOrigin(position.origin)
         if !panel.isVisible { panel.orderFrontRegardless() }
     }
 
@@ -83,30 +112,40 @@ final class DragToSettings {
 
 private struct DragCard: View {
     let permission: Permission
+    var angle: CGFloat = 0
     private static let still = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
 
+    private var side: Bool { abs(angle) == 90 }
+    var size: CGSize { side ? DragToSettings.sideSize : DragToSettings.size }
+
     var body: some View {
-        HStack(spacing: 14) {
+        let layout = side ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 14))
+        layout {
             ZStack {
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .strokeBorder(Color(cgColor: Brand.violet.cgColor), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
                 DraggableAppIcon().frame(width: 44, height: 44)
-                if !Self.still { Ghost() }  // a faint copy lifting off the icon: the gesture, shown
+                if !Self.still && angle == 0 { Ghost() }  // a faint copy lifting off the icon: the gesture, shown
             }
             .frame(width: 60, height: 60)
-            VStack(alignment: .leading, spacing: 3) {
-                Text("Drag \(PolicyStyle.productName) into the list")
+            VStack(alignment: side ? .center : .leading, spacing: 3) {
+                Text(permission.title)
                     .font(PolicyStyle.text(13, .semibold)).foregroundStyle(PolicyStyle.ink)
                     .fixedSize(horizontal: false, vertical: true)
-                Text(permission == .screenRecording ? "If macOS asks, choose Quit & Reopen." : "Then make sure its switch is on.")
+                Text(permission == .screenRecording
+                     ? "Use the top list. Turn on \(PolicyStyle.productName), or drag this icon there if it’s missing."
+                     : "Turn on \(PolicyStyle.productName). If it’s missing, drag this icon into the list or click + to add it.")
                     .font(PolicyStyle.text(11.5)).foregroundStyle(PolicyStyle.soft)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Spacer(minLength: 0)
-            Bounce().frame(width: 16)
+            .multilineTextAlignment(side ? .center : .leading)
+            if !side {
+                Spacer(minLength: 0)
+                Bounce().rotationEffect(.degrees(angle)).frame(width: 16)
+            }
         }
         .padding(.horizontal, 14)
-        .frame(width: DragToSettings.size.width, height: DragToSettings.size.height)
+        .frame(width: size.width, height: size.height)
         .background(PolicyStyle.paper, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay { RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(PolicyStyle.rule, lineWidth: 1) }
     }
@@ -168,14 +207,18 @@ extension DragToSettings {
     /// `--ui-demo dragcard`: the card for each permission, light and dark, offscreen.
     static func demo(_ out: URL) {
         for p in Permission.allCases {
-            for dark in [false, true] {
-                let v = NSHostingView(rootView: DragCard(permission: p).padding(20))
-                v.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
-                v.frame = NSRect(x: 0, y: 0, width: size.width + 40, height: size.height + 40)
-                let w = NSWindow(contentRect: v.frame, styleMask: .borderless, backing: .buffered, defer: false)
-                w.contentView = v
-                v.layoutSubtreeIfNeeded()
-                PolicyStyle.snapshot(v, to: out.appendingPathComponent("dragcard-\(p.rawValue)-\(dark ? "dark" : "light").png"))
+            for (style, angle) in [("dragcard", 0.0), ("dragcard-side", 90.0)] {
+                for dark in [false, true] {
+                    let card = DragCard(permission: p, angle: angle)
+                    let size = card.size
+                    let v = NSHostingView(rootView: card.padding(20))
+                    v.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+                    v.frame = NSRect(x: 0, y: 0, width: size.width + 40, height: size.height + 40)
+                    let w = NSWindow(contentRect: v.frame, styleMask: .borderless, backing: .buffered, defer: false)
+                    w.contentView = v
+                    v.layoutSubtreeIfNeeded()
+                    PolicyStyle.snapshot(v, to: out.appendingPathComponent("\(style)-\(p.rawValue)-\(dark ? "dark" : "light").png"))
+                }
             }
         }
     }

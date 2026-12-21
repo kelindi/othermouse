@@ -276,7 +276,7 @@ final class SettingsModel: ObservableObject {
     }
 
     func reloadChrome() {
-        let c = BrowserBridge.chromeSummary(bridge: BrowserBridge.installed(home: perms.home),
+        let c = BrowserBridge.chromeSummary(bridge: BrowserBridge.chromeRegistered(home: perms.home, bundleID: ChromeSetup.bundleID),
                                             profiles: BrowserBridge.chromeProfiles(home: perms.home))
         if c != chrome {
             chromeLog.info("Settings row: \(c.text, privacy: .public)")

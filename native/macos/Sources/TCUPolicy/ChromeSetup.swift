@@ -41,7 +41,9 @@ enum ChromeSetup {
         return (AXUIElementCreateApplication(chrome.processIdentifier), window, ref)
     }
 
-    static func run(extensionDir: URL, profile: String? = nil) async throws {
+    @discardableResult
+    static func run(extensionDir: URL, profile: String? = nil) async throws -> Set<String> {
+        let connected: Set<String>
         cancelled = false
         let expected = ExpectedActivations.shared.begin(bundleID: bundleID, .intended)
         defer { ExpectedActivations.shared.end(expected) }
@@ -89,13 +91,14 @@ enum ChromeSetup {
                 throw Failure("Chrome's folder picker didn't take the extension folder.")
             }
             // Loaded is not connected: wait for the extension to start the connector (a new socket that answers).
-            let outcome = try await poll(seconds: 15) { () -> Result<Void, Failure>? in
-                if !liveHostSockets().subtracting(hostsBefore).isEmpty { return .success(()) }
+            let outcome = try await poll(seconds: 15) { () -> Result<Set<String>, Failure>? in
+                let fresh = liveHostSockets().subtracting(hostsBefore)
+                if !fresh.isEmpty { return .success(fresh) }
                 if let error = loadError(in: window) { return .failure(Failure("Chrome couldn't load the extension: \(error)")) }
                 return nil
             }
             switch outcome {
-            case .success: break
+            case .success(let sockets): connected = sockets
             case .failure(let f): throw f
             case nil:
                 if !listedBefore, card(in: window) == nil { throw Failure("Chrome didn't load the extension.") }
@@ -110,6 +113,7 @@ enum ChromeSetup {
         }
         try? await Task.sleep(for: .milliseconds(600))  // the cursor rests on the result for a beat
         await post(.turnEnded(conversationID: nil))
+        return connected
     }
 
     // MARK: helpers
@@ -191,7 +195,7 @@ enum ChromeSetup {
     private static var isFront: Bool { NSWorkspace.shared.frontmostApplication?.bundleIdentifier == bundleID }
 
     /// The connector's live sockets: one appears when an extension connects (packages/browser/src/native-host/host.ts).
-    private static func liveHostSockets() -> Set<String> {
+    static func liveHostSockets() -> Set<String> {
         ChromeProfiles.liveHostSockets(dir: ProcessInfo.processInfo.environment["TCU_BROWSER_SOCKET_DIR"]
             ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".tcu/browser/sockets").path)
     }

@@ -459,13 +459,22 @@ enum DemoSheets {
         w.orderFrontRegardless()
         let on = TCUPermissionsStatus(accessibility: true, screenRecording: true)
         let half = TCUPermissionsStatus(accessibility: true, screenRecording: false)
+        let off = TCUPermissionsStatus(accessibility: false, screenRecording: false)
         let shots: [(String, OnboardingStep, TCUPermissionsStatus, () -> Void)] = [
             ("1-welcome", .welcome, half, {}),
             ("2-permissions", .permissions, half, {}),
+            ("2-permissions-off", .permissions, off, {}),
+            ("2-permissions-both-stale", .permissions, off, {
+                for p in Permission.allCases { m.returnedAt[p] = Date().addingTimeInterval(-20) }
+            }),
             ("2-permissions-stale", .permissions, half, { m.returnedAt[.screenRecording] = Date().addingTimeInterval(-20) }),
             ("2-permissions-on", .permissions, on, {}),
             ("3-agents", .agents, on, {}),
             ("4-browser", .browser, on, {}),
+            ("4-browser-denied", .browser, off, {
+                m.bridgeError = BrowserBridge.denied
+                m.showManualChrome = true
+            }),
             ("4-browser-installed", .browser, on, { installHost(); m.showManualChrome = true }),
             ("4-browser-connected", .browser, on, connectPersonal),
             ("4-browser-running", .browser, on, { connectPersonal(); m.chromeSettingUp = "Profile 1" }),
@@ -490,6 +499,7 @@ enum DemoSheets {
                     try? FileManager.default.removeItem(at: personal)
                     m.chromeSettingUp = nil
                     m.chromeFailure = nil
+                    m.bridgeError = nil
                     m.showManualChrome = false
                     m.returnedAt = [:]
                     m.drive = .idle

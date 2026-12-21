@@ -188,15 +188,29 @@ private func remoteError(_ body: () throws -> Any) -> IPCRemoteError? {
 
 /// A team-signed app satisfies its own team's requirement and not another's (skipped when /Applications has none).
 @Test func teamRequirementMatchesOnlyTheSigner() throws {
-    let names = (try? FileManager.default.contentsOfDirectory(atPath: "/Applications")) ?? []
-    let found = names.lazy.filter { $0.hasSuffix(".app") }.compactMap { name -> (SecStaticCode, String)? in
+    let quick = SecCSFlags(rawValue: kSecCSDoNotValidateResources)
+    func signedApp(_ url: URL) -> (SecStaticCode, String)? {
         var code: SecStaticCode?
-        guard SecStaticCodeCreateWithPath(URL(fileURLWithPath: "/Applications/" + name) as CFURL, [], &code) == errSecSuccess,
+        guard SecStaticCodeCreateWithPath(url as CFURL, [], &code) == errSecSuccess,
               let code, let team = PeerAuthenticator.teamIdentifier(of: code) else { return nil }
         return (code, team)
-    }.first
-    guard let (code, team) = found else { return }
-    let quick = SecCSFlags(rawValue: kSecCSDoNotValidateResources)
+    }
+    let (code, team): (SecStaticCode, String)
+    if let path = ProcessInfo.processInfo.environment["TCU_TEST_SIGNED_APP"] {
+        // A release check must fail if its requested candidate cannot be inspected.
+        (code, team) = try #require(signedApp(URL(fileURLWithPath: path)))
+    } else {
+        // Choose a Developer ID Application fixture independently of the team rule.
+        var anchor: SecRequirement?
+        try #require(SecRequirementCreateWithString("anchor apple generic and certificate leaf[field.1.2.840.113635.100.6.1.13] exists" as CFString, [], &anchor) == errSecSuccess)
+        let apple = try #require(anchor)
+        let apps = try FileManager.default.contentsOfDirectory(at: URL(fileURLWithPath: "/Applications"),
+                                                              includingPropertiesForKeys: nil)
+        guard let app = apps.lazy.filter({ $0.pathExtension == "app" }).compactMap(signedApp).first(where: {
+            SecStaticCodeCheckValidity($0.0, quick, apple) == errSecSuccess
+        }) else { return }
+        (code, team) = app
+    }
     #expect(SecStaticCodeCheckValidity(code, quick, PeerAuthenticator.teamRequirement(team)) == errSecSuccess)
     let other = team == "ABCDE12345" ? "ZYXWV98765" : "ABCDE12345"
     #expect(SecStaticCodeCheckValidity(code, quick, PeerAuthenticator.teamRequirement(other)) != errSecSuccess)
