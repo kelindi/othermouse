@@ -19,6 +19,7 @@ SHORT_VERSION := $(firstword $(subst -, ,$(VERSION)))
 VERSION_NAME  := $(SHORT_VERSION)$(if $(findstring -,$(VERSION)), $(firstword $(subst ., ,$(word 2,$(subst -, ,$(VERSION))))))
 DMG           := build/Other-Mouse-$(VERSION).dmg
 NOTARY_PROFILE ?= amore
+AMORE ?= $(or $(shell command -v amore),/Applications/Amore.app/Contents/MacOS/AmoreCLI)
 
 # Hardened runtime everywhere (notarization requires it); a secure timestamp only for Developer ID (it needs network).
 CODESIGN       = codesign --force --options runtime --sign "$(SIGN_IDENTITY)" $(if $(findstring Developer ID,$(SIGN_IDENTITY)),--timestamp,--timestamp=none)
@@ -113,7 +114,7 @@ dmg:
 	@test -n "$(DIST_IDENTITY)" || { echo "No 'Developer ID Application' identity in the keychain (set DIST_IDENTITY)."; exit 1; }
 	$(MAKE) app plugin SIGN_IDENTITY="$(DIST_IDENTITY)"
 	rm -f build/amore.dmg "$(DMG)"
-	amore create-dmg "$(APP)" --output build/amore.dmg --codesign-identity "$(DIST_IDENTITY)" --skip-notarization --no-watermark
+	"$(AMORE)" create-dmg "$(APP)" --output build/amore.dmg --codesign-identity "$(DIST_IDENTITY)" --skip-notarization --no-watermark
 	Resources/dmg/dress.sh build/amore.dmg "$(DMG)" "$(DIST_IDENTITY)" "$(NOTARY_PROFILE)"
 	rm -f build/amore.dmg
 	@echo "Built $(DMG)"
@@ -126,12 +127,14 @@ clean:
 # Publish after testing the draft: amore releases list -b com.othermouse.app; amore releases update <id> -b com.othermouse.app --published true
 release: check-build-number
 	$(MAKE) dmg
-	amore release "$(DMG)" --draft --release-notes "$(or $(NOTES),Other Mouse $(VERSION))"
+	"$(AMORE)" release "$(DMG)" --draft --release-notes "$(or $(NOTES),Other Mouse $(VERSION))"
 
 # Stops a release whose build number isn't above every build already on Amore (drafts included): Sparkle only offers
 # an update with a higher CFBundleVersion.
 check-build-number:
-	@last=$$(amore releases list -b com.othermouse.app | awk 'NR>1 && $$3 ~ /^[0-9]+$$/ { if ($$3 > m) m = $$3 } END { print m+0 }'); \
+	@rows=$$("$(AMORE)" releases list -b com.othermouse.app) || { echo "Cannot read Amore releases."; exit 1; }; \
+	last=$$(printf '%s\n' "$$rows" | awk 'NR>1 && $$3 ~ /^[0-9]+$$/ { seen=1; if ($$3+0 > m) m=$$3+0 } END { if (!seen) exit 1; print m+0 }') || { echo "No valid build numbers returned by Amore."; exit 1; }; \
+	case "$(BUILD_NUMBER)" in ''|*[!0-9]*) echo "Invalid build number."; exit 1;; esac; \
 	if [ "$(BUILD_NUMBER)" -le "$$last" ]; then \
 	  echo "Build $(BUILD_NUMBER) isn't above build $$last on Amore. Bump line 2 of VERSION."; exit 1; \
 	fi; echo "Build $(BUILD_NUMBER) (last on Amore: $$last)"

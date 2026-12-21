@@ -1,4 +1,5 @@
 [
+  { "name": "firefox", "mode": "included", "summary": "Use the connected Firefox profile." },
   { "name": "browser-basics", "mode": "included", "summary": "How browser tabs, accessibility state and element indices work." },
   { "name": "tab-mentions-iab", "mode": "included", "summary": "Working in the Other Mouse browser.", "when": { "browserTypes": ["iab"] } },
   { "name": "tab-claiming-chrome", "mode": "included", "summary": "Working with the user's own Chrome tabs.", "when": { "browserTypes": ["extension"] } },

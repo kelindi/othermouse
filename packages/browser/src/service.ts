@@ -53,7 +53,7 @@ const DOCS_DIR = fileURLToPath(new URL("../docs/", import.meta.url));
 const MUTATING = /^(close_tab|create_tab|cua_|dom_cua_(click|double_click|keypress|scroll|type)|navigate_|playwright_locator_(click|dblclick|fill|press|press_sequentially|set_checked|select_option)|playwright_file_chooser_set_files|tab_ax_action|tab_handle_js_dialog)/;
 const UNSUPPORTED = new Set(["tab_siwc_detect", "tab_siwc_authenticate", "tab_bot_detection_report", "tab_content_export", "tabs_content",
   "tab_manual_handoff_request", "tab_browser_auth_handoff", "browser_user_get_tab_context"]);
-const FAMILIES = new Set(["chrome", "chrome-beta", "chrome-canary", "edge", "brave", "chromium", "vivaldi", "opera", "arc"]);
+const FAMILIES = new Set(["firefox", "chrome", "chrome-beta", "chrome-canary", "edge", "brave", "chromium", "vivaldi", "opera", "arc"]);
 // Raw CDP redirections.
 const CDP_REDIRECT: Record<string, string> = {
   "Page.navigate": "Use tab.goto(url) instead.",
@@ -185,6 +185,8 @@ export class BrowserService implements HostService {
   private browserDocumentation(b: BrowserEntry): string {
     const sp = this.setupParams.get(this.turn.sessionId) ?? { undocumentedApiMembers: [], excludedDocumentation: [] };
     const applies = (d: DocEntry) => {
+      if (b.info.family === "firefox" && ["browser-basics", "tab-claiming-chrome", "dialogs-files-downloads", "playwright"].includes(d.name)) return false;
+      if (d.name === "firefox" && b.info.family !== "firefox") return false;
       const w = d.when;
       if (!w) return true;
       if (w.browserTypes && !w.browserTypes.includes(b.info.type)) return false;
@@ -383,6 +385,17 @@ export class BrowserService implements HostService {
 
   private async run(type: string, p: any, ctx: ExecContext): Promise<unknown> {
     const P = () => this.params();
+    if (p.browser_id && p.tab_id && (type.startsWith("playwright_") || type.startsWith("navigate_tab_") ||
+      type === "tab_screenshot" || type === "close_tab")) {
+      const b = await this.browser(p.browser_id);
+      if (b.info.family === "firefox") {
+        if (type === "navigate_tab_url") this.permissions.check(p.url);
+        const { url } = await b.backend.getCommittedTabUrl({ ...P(), tabId: p.tab_id });
+        if (type !== "close_tab") this.permissions.check(url);
+        return b.backend.executeUnhandledCommand({ ...P(), capability: "firefox", command: type,
+          args: { ...p, expectedURL: url, denied: this.permissions.config().origins.denied } });
+      }
+    }
     switch (type) {
       // Browsers
       case "list_browsers":
@@ -427,7 +440,7 @@ export class BrowserService implements HostService {
       case "create_tab": {
         const b = await this.browser(p.browser_id);
         const { id } = await b.backend.createTab(P());
-        this.controller(b, id);
+        if (b.info.family !== "firefox") this.controller(b, id);
         return { id };
       }
       case "get_tab": {
@@ -478,7 +491,7 @@ export class BrowserService implements HostService {
       case "browser_user_claim_tab": {
         const b = await this.browser(p.browser_id);
         const r = await b.backend.claimUserTab({ ...P(), tabId: p.tab_id });
-        this.controller(b, r.id);
+        if (b.info.family !== "firefox") this.controller(b, r.id);
         return r;
       }
       case "browser_user_history": {

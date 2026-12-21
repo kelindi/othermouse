@@ -1,5 +1,5 @@
-// `tcu install <claude|opencode|cursor|codex|chrome|chromium> [--write <home>]` and
-// `tcu uninstall <claude|codex|cursor|opencode|chrome|all> [--write <home>] [--purge]`, its exact reverse.
+// `tcu install <claude|opencode|cursor|codex|chrome|chromium|firefox> [--write <home>]` and
+// `tcu uninstall <claude|codex|cursor|opencode|chrome|firefox|all> [--write <home>] [--purge]`, its exact reverse.
 // Without --write they only print. With --write <home> they edit the harness files under <home> (pass your real home
 // directory to install for real); install also records this node in trusted-node.json there.
 import { execFileSync } from "node:child_process";
@@ -330,15 +330,15 @@ function codex(ctx: InstallContext): InstallResult {
   return { text, files };
 }
 
-async function browserInstall(kind: "chrome" | "chromium", ctx: InstallContext): Promise<InstallResult> {
+async function browserInstall(kind: "chrome" | "chromium" | "firefox", ctx: InstallContext): Promise<InstallResult> {
   const mod: any = await import("@tcu/browser");
-  const fn = kind === "chrome" ? mod.installChrome : mod.installChromium;
+  const fn = kind === "chrome" ? mod.installChrome : kind === "firefox" ? mod.installFirefox : mod.installChromium;
   if (typeof fn !== "function") throw new Error(`${NAME} install ${kind}: not available in this build`);
   const r = await fn({ write: ctx.write, home: ctx.home, nodePath: ctx.node ?? "", cliPath: ctx.cli });
   return { text: String(r?.text ?? ""), files: ctx.write && Array.isArray(r?.manifests) ? r.manifests : [] }; // print mode wrote nothing
 }
 
-export const HARNESSES = ["claude", "opencode", "cursor", "codex", "chrome", "chromium"] as const;
+export const HARNESSES = ["claude", "opencode", "cursor", "codex", "chrome", "chromium", "firefox"] as const;
 
 export async function install(harness: string, ctx: InstallContext): Promise<InstallResult> {
   let r: InstallResult;
@@ -348,6 +348,7 @@ export async function install(harness: string, ctx: InstallContext): Promise<Ins
     case "cursor": r = cursor(ctx); break;
     case "codex": r = codex(ctx); break;
     case "chrome":
+    case "firefox":
     case "chromium": return browserInstall(harness, ctx);
     default: throw new Error(`usage: ${NAME} install <${HARNESSES.join("|")}> [--write <home>]`);
   }
@@ -424,7 +425,7 @@ export async function installCli(argv: string[]): Promise<number> {
 
 // ---------------- uninstall ----------------
 
-export const UNINSTALL_TARGETS = ["claude", "codex", "cursor", "opencode", "chrome", "all"] as const;
+export const UNINSTALL_TARGETS = ["claude", "codex", "cursor", "opencode", "chrome", "firefox", "all"] as const;
 
 /** One uninstall run: what it changed (or would change) and the files it wrote or removed. */
 interface Undo { ctx: InstallContext; lines: string[]; files: string[] }
@@ -503,6 +504,11 @@ const UNDO: Record<string, (u: Undo) => void | Promise<void>> = {
       editJson(u, `.config/opencode/${f}`, (c) => [drop(c.mcp, "othermouse"), drop(c.mcp?.servers, "othermouse")].some(Boolean));
     }
     remove(u, path.join(u.ctx.home, ".config", "opencode", "plugins", "tcu.js"));
+  },
+  async firefox(u) {
+    const mod = await import("@tcu/browser");
+    const plan = mod.installFirefox({ home: u.ctx.home, write: false, cliPath: u.ctx.cli });
+    for (const file of [...plan.manifests, plan.wrapperPath, plan.extensionDir]) remove(u, file);
   },
   async chrome(u) {
     const mod: any = await import("@tcu/browser");

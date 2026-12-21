@@ -1,3 +1,4 @@
+import { injected } from "../playwright.js";
 // `tcu install chrome`: writes the wrapper script ~/.tcu/bin/tcu-native-host
 // and the `com.othermouse.browser` native-messaging manifest into every installed Chromium-family browser, then prints how to
 // load the unpacked extension. The `tcu` CLI calls installChrome(); nothing here runs on import.
@@ -124,9 +125,35 @@ export function uninstallChrome(opts: { home?: string; write?: boolean } = {}): 
   const targets = [
     ...browserRoots(home).map((b) => join(b.root, "NativeMessagingHosts", `${NATIVE_HOST_NAME}.json`)),
     join(home, ".tcu", "bin", "tcu-native-host"),
-    dirname(join(home, COPIED_EXTENSION)),
+    join(home, COPIED_EXTENSION),
   ].filter((p) => existsSync(p));
   if (opts.write) for (const p of targets) rmSync(p, { recursive: true, force: true });
   const verb = opts.write ? "Removed" : "Would remove";
   return { removed: targets, text: targets.map((p) => `${verb} ${p}`).join("\n") };
+}
+
+/** Firefox uses a different manifest, add-on ID and native messaging directory. */
+export function installFirefox(opts: InstallChromeOptions = {}): InstallChromeResult {
+  const home = opts.home ?? homedir();
+  const id = "browser@othermouse.com";
+  const wrapperPath = opts.wrapperPath ?? join(home, ".tcu", "bin", "firefox-native-host");
+  const command = [opts.nodePath ?? process.execPath, opts.cliPath ?? realpathSync(process.argv[1]!), ...(opts.cliArgs ?? ["native-host"])];
+  const root = process.platform === "darwin" ? "Library/Application Support/Mozilla/NativeMessagingHosts" : ".mozilla/native-messaging-hosts";
+  const manifest = join(home, root, NATIVE_HOST_NAME + ".json");
+  const extensionDir = join(home, COPIED_EXTENSION, "..", "firefox");
+  if (opts.write) {
+    const source = opts.extensionSource ?? resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "firefox");
+    const engine = injected();
+    mkdirSync(extensionDir, { recursive: true });
+    for (const file of ["manifest.json", "background.js", "content.js"]) cpSync(join(source, file), join(extensionDir, file));
+    // Static selector engine, loaded in Firefox's isolated world. No dynamic code from the agent.
+    writeFileSync(join(extensionDir, "selectors.js"), `(() => { const module = {}; ${engine}\n globalThis.OtherMouseInjected = module.exports.InjectedScript(); })();`);
+    mkdirSync(dirname(wrapperPath), { recursive: true });
+    writeFileSync(wrapperPath, `#!/bin/sh\nexport TCU_FIREFOX_HOST=1\nexec ${command.filter(Boolean).map(sh).join(" ")}\n`, { mode: 0o755 });
+    mkdirSync(dirname(manifest), { recursive: true });
+    writeFileSync(manifest, JSON.stringify({ name: NATIVE_HOST_NAME, description: "Other Mouse Firefox bridge",
+      path: wrapperPath, type: "stdio", allowed_extensions: [id] }, null, 2) + "\n");
+  }
+  return { extensionId: id, extensionDir, wrapperPath, manifests: [manifest],
+    text: `${opts.write ? "Registered" : "Would register"} ${manifest}. In Firefox, open about:debugging#/runtime/this-firefox → Load Temporary Add-on… → ${extensionDir}/manifest.json. Reload after restarting Firefox.` };
 }

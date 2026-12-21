@@ -41,18 +41,12 @@ struct SettingsView: View {
             }
             .padding(.bottom, 14)
             if paused { PausedBanner().padding(.bottom, 14) }
-            // The new page fades in; the old one leaves at once (two pages never stack while the window resizes).
             VStack(spacing: 0) {
-                Group {
-                    switch model.page {
-                    case .cursor: cursorPage(o, pinned: pinned, topic: topic, two: two, fixed: fixed)
-                    case .agents: SettingsAgentsPage(model: model)
-                    }
+                switch model.page {
+                case .cursor: cursorPage(o, pinned: pinned, topic: topic, two: two, fixed: fixed)
+                case .agents: SettingsAgentsPage(model: model)
                 }
-                .id(model.page)
-                .transition(.asymmetric(insertion: .opacity, removal: .identity))
             }
-            .animation(model.motion == nil ? nil : .easeOut(duration: 0.12), value: model.page)
             Footer(model: model)
                 .padding(.top, 14)
         }
@@ -213,7 +207,7 @@ struct Stage: View {
         GeometryReader { geo in
             let size = geo.size
             ZStack(alignment: .topLeading) {
-                AppWindow(title: "TextEdit", frame: Self.windowFrame(size).offsetBy(dx: onDesk ? size.width : 0, dy: 0))
+                AppWindow(title: "TextEdit", frame: Self.windowFrame(size))
                     .opacity(onDesk ? 0 : 1)
                 ForEach(Array(zip(CursorPreviewView.stops, Self.targets).enumerated()), id: \.offset) { _, t in
                     // The cursor's tip lands a little right of the chip's middle, like a real click on a button.
@@ -229,10 +223,10 @@ struct Stage: View {
                 }
                 CursorPreview(config: config, state: $state, pinned: pinned)
                     .opacity(covered || onDesk ? 0 : 1)  // the window over it hides the overlay cursor too
-                // Another app's window slides over the agent's.
-                AppWindow(title: "Notes", frame: Self.windowFrame(size).offsetBy(dx: covered ? -18 : -size.width, dy: 14))
+                // Fade the cover in place so rapid row changes never sweep across the stage.
+                AppWindow(title: "Notes", frame: Self.windowFrame(size).offsetBy(dx: -18, dy: 14))
                     .opacity(covered ? 1 : 0)
-                if chip { GlanceChip(size: size).transition(.opacity.combined(with: .scale(scale: 0.8, anchor: .bottomTrailing))) }
+                if chip { GlanceChip(size: size).transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .bottomTrailing))) }
                 if presence == .banner, let b = banner {
                     Image(nsImage: b).resizable()
                         .frame(width: b.size.width * Self.k, height: b.size.height * Self.k)
@@ -562,17 +556,15 @@ struct SettingsAgentsPage: View {
             Text("Agents").font(P.text(11)).foregroundStyle(P.soft)
                 .accessibilityAddTraits(.isHeader)
             AgentsSection(model: model.perms)
-            Text("Browser").font(P.text(11)).foregroundStyle(P.soft)
+            OnDeviceRow(model: model)
+            Text("Browsers").font(P.text(11)).foregroundStyle(P.soft)
                 .accessibilityAddTraits(.isHeader)
                 .padding(.top, S.sectionGap - 4)
             HStack(spacing: 10) {
-                Text("Chrome")
-                Text(model.chrome.text)
-                    .font(P.text(12)).foregroundStyle(P.soft)
-                    .lineLimit(1).truncationMode(.tail)
+                Text("Chrome and Firefox")
                 Spacer()
-                Button(model.chrome.connected ? "Profiles…" : "Connect…") {
-                    OnboardingWindowController.shared.show(step: .browser)
+                Button("Set Up Browsers…") {
+                    OnboardingWindowController.shared.show(step: .browsers, standalone: true)
                 }
                 .controlSize(.small)
             }

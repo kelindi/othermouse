@@ -98,12 +98,12 @@ Apps need no approval from the user before you use them, so the checks under "Ch
 ## Browsers
 
 - `iab`: a private Chromium that Other Mouse runs for this conversation, hidden unless you pass `{ visible: true }`.
-- `chrome`, `edge` and other families: the user's own browser profiles, through the Other Mouse extension. You can claim tabs the user already has open there; `listTabs()` only lists them.
+- `chrome`, `firefox`, `edge` and other families: the user's own browser profiles, through the Other Mouse extension. You can claim tabs the user already has open there; `listTabs()` only lists them.
 - `mcpapps`: MCP App pages. Bind them with `cua.getTab()`; `createBrowserTab()` can't open one.
 
 For web pages, use a tab. Bind a browser app with `getApp` only when no listed browser can reach the page. A `chrome://newtab` tab shows only its metadata; navigate it with `tab.goto(url)`.
 
-Some tabs (MCP App pages among them) are DOM-only: `getAXState()` returns a DOM snapshot without numeric indices, and the index and coordinate input methods throw before doing anything. Use the Playwright locators from the browser documentation there, and only the methods it lists for that tab.
+Some tabs (Firefox and MCP App pages among them) are DOM-only: `getAXState()` returns a DOM snapshot without numeric indices, and the index and coordinate input methods throw before doing anything. Use the Playwright locators from the browser documentation there, and only the methods it lists for that tab.
 
 ## Reading the UI
 

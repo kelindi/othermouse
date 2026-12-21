@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "Other Mouse",
+  "version": "0.1.0",
+  "description": "Connect this Firefox profile to Other Mouse on this Mac.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "browser@othermouse.com",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": { "required": ["browsingActivity", "websiteContent"] }
+    }
+  },
+  "permissions": ["alarms", "nativeMessaging", "tabs", "scripting", "storage"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "scripts": ["background.js"] }
+}

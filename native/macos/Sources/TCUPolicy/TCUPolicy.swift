@@ -98,6 +98,7 @@ public enum TCUPolicyModule {
         Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { _ in Task { await engine.expireIdleSessions() } }
         StatusItemController.shared.install()
         OnboardingWindowController.shared.start()
+        FirefoxReconnect.shared.start()
         _ = Support.updater
     }
 
@@ -472,6 +473,8 @@ enum DemoSheets {
             ("2-permissions-stale", .permissions, half, { m.returnedAt[.screenRecording] = Date().addingTimeInterval(-20) }),
             ("2-permissions-on", .permissions, on, {}),
             ("3-agents", .agents, on, {}),
+            ("4-browsers", .browsers, on, {}),
+            ("4-firefox", .firefox, on, {}),
             ("4-browser", .browser, on, {}),
             ("4-browser-denied", .browser, off, {
                 m.bridgeError = BrowserBridge.denied

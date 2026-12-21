@@ -17,6 +17,7 @@
   "files": [
     "dist",
     "extension",
+    "firefox",
     "docs",
     "src/site-instructions.json"
   ],

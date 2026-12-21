@@ -10,6 +10,7 @@ import { z } from "zod";
 import type { Driver, DisplayPreview } from "./driver.js";
 import { macStateText } from "./kernel/bindings.js";
 import { readDoc } from "./kernel/emitter.js";
+import { onDeviceApps } from "./host/live/settings.js";
 import { createDesktopService, NEED_LOCATION, type ExecContext } from "./desktop.js";
 
 export const ACTION_DONE = "Action completed. Call `get_app_state` to fetch the updated UI state.";
@@ -100,15 +101,18 @@ export function createToolsServer(opts: ToolsServerOptions = {}): McpServer {
   tool("get_app_state",
     "Start or continue controlling an app and return its current state: the accessibility tree as text (each element prefixed by its index) and a screenshot of its window. Call this first for every app in each turn, and after actions that did not return state. Later calls return a diff when that is shorter. The app is launched in the background if needed and never brought to the front.",
     { app: APP });
-  if ((opts.liveEnv ?? process.env).TCU_LIVE_APPS?.split(",").some(id => id.trim())) {
+  const env = opts.liveEnv ?? process.env;
+  const explicitApps = env.TCU_LIVE_APPS?.split(",").some(id => id.trim());
+  if (explicitApps) {
     if ((opts.liveEnv ?? process.env).TCU_LIVE_INK === "1") {
       tool("annotate_window", "After get_app_state, show temporary click-through marks over an enabled, unobscured window. Use screenshot pixels from top left. Give top-left and bottom-right corners, or start and end for arrows. Underline follows the bottom edge. Only labels require text. Each call replaces the previous marks. Pass [] to clear. Defaults to 5 seconds.",
         inkInput.shape);
     }
-    const env = opts.liveEnv ?? process.env;
     if (env.TCU_LIVE_IMAGES === "1" && env.TCU_LIVE_DISPLAYS === "1") {
       tool("preview_displays", "After get_app_state, preview only the enabled window on each display. Each JPEG follows its normalized top-left window rectangle. Use a fresh full screenshot for clicks.", { app: APP });
     }
+  }
+  if (explicitApps || onDeviceApps(env).length) {
     tool("steer_live", "Change only the instruction of a pending run_live_goal in this turn. Supply its MCP request ID as text. Revision starts at 0. Rejection leaves the original goal in force.",
       { app: APP, requestId: z.string().min(1), expectedRevision: z.number().int().nonnegative(), goal: z.string().trim().min(1).max(500) });
     tool("run_live", "After get_app_state, press named buttons in an enabled test app. Supply only reversible, authorized choices. One choice is exact, multiple let a configured selector decide. Images share the window with the selector. Verify results with get_app_state and never repeat uncertain actions.",

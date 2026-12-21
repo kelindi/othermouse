@@ -5,7 +5,7 @@ import TCUDesk
 
 /// Menu-bar item: the two-pointer mark, colored by the agent's state while a
 /// session is live (`AgentStateFeed`); menu = "Computer Use" feature row (icon, active-app icon stack), Stop Using
-/// <App> per app (with Bring <App> Here / Send <App> to Its Desk under it for a desk app), Settings… (⌘,), Add to Agents… (Settings' Agents page), Connect Chrome…, Set up… (onboarding), Pause / Resume (also ⇧⌘Esc), Open at Login, Check for Updates…,
+/// <App> per app (with Bring <App> Here / Send <App> to Its Desk under it for a desk app), Settings… (⌘,), Add to Agents… (Settings' Agents page), Connect Browsers…, Set up… (onboarding), Pause / Resume (also ⇧⌘Esc), Open at Login, Check for Updates…,
 /// Copy Diagnostics, Quit.
 @MainActor
 public final class StatusItemController: NSObject, NSMenuDelegate {
@@ -100,7 +100,7 @@ public final class StatusItemController: NSObject, NSMenuDelegate {
         let settings = NSMenuItem(title: "Settings…", action: #selector(showSettings), keyEquivalent: ",")
         settings.target = target
         menu.addItem(settings)
-        for (title, action) in [("Add to Agents…", #selector(showAgents)), ("Connect Chrome…", #selector(showChrome)),
+        for (title, action) in [("Add to Agents…", #selector(showAgents)), ("Connect Browsers…", #selector(showBrowsers)),
                                 ("Set up…", #selector(showSetup))] {
             let i = NSMenuItem(title: title, action: action, keyEquivalent: "")
             i.target = target
@@ -147,7 +147,7 @@ public final class StatusItemController: NSObject, NSMenuDelegate {
     }
     @objc private func showSetup() { OnboardingWindowController.shared.show() }
     @objc private func showAgents() { SettingsWindowController.shared.show(page: .agents) }
-    @objc private func showChrome() { OnboardingWindowController.shared.show(step: .browser) }
+    @objc private func showBrowsers() { OnboardingWindowController.shared.show(step: .browsers, standalone: true) }
     @objc private func toggleLogin() { LoginItem.set(!LoginItem.isEnabled) }
     @objc private func checkForUpdates() { Support.checkForUpdates() }
     @objc private func copyDiagnostics() { Support.copyDiagnostics() }

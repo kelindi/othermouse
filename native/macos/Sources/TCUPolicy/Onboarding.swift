@@ -7,20 +7,22 @@ import TCUDesk
 
 private typealias P = PolicyStyle
 
-/// First-launch onboarding: one calm 440 pt window, four steps — Welcome, Permissions,
-/// Agents, Try it — plus Chrome, an optional side trip from Try it. Shown on first launch, from the status menu's
+/// Browser setup precedes the demo. Each browser has its own optional detail page.
+/// Shown on first launch, from the status menu's
 /// "Set up…", at Agents from Settings' "Add to agents…", and at Permissions whenever a required permission turns off.
 /// Completion is `onboarding.completed` (a version) in `~/.tcu/config.json`.
 enum OnboardingStep: Int, CaseIterable, Comparable, Sendable {
-    case welcome, permissions, agents, desks, tryIt, browser
-    static func < (a: Self, b: Self) -> Bool { a.rawValue < b.rawValue }
-    /// The steps the dots count; `browser` is reached only from Try it.
-    static let main: [Self] = [.welcome, .permissions, .agents, .desks, .tryIt]
+    // Keep existing persisted raw values stable. Only main steps advance saved progress.
+    case welcome, permissions, agents, desks, tryIt, browser, browsers, firefox
+    static let main: [Self] = [.welcome, .permissions, .agents, .desks, .browsers, .tryIt]
+    private static let order = main + [.browser, .firefox]
+    static func < (a: Self, b: Self) -> Bool { order.firstIndex(of: a)! < order.firstIndex(of: b)! }
+    var detail: Bool { self == .browser || self == .firefox }
 
     var name: String {
         switch self {
         case .welcome: "Welcome"; case .permissions: "Permissions"; case .agents: "Agents"
-        case .desks: DeskText.settingTitle; case .tryIt: "Try it"; case .browser: "Chrome"
+        case .desks: DeskText.settingTitle; case .tryIt: "Try it"; case .browser: "Chrome"; case .browsers: "Browsers"; case .firefox: "Firefox"
         }
     }
 }
@@ -163,7 +165,11 @@ enum BrowserBridge {
                                    extensionID: id)
     }
 
-    /// The Settings row: whether Chrome is ready for agents, and a few words on where.
+    static func firefoxLive(home: URL) -> Bool {
+        let dir = ProcessInfo.processInfo.environment["TCU_BROWSER_SOCKET_DIR"] ?? home.appendingPathComponent(".tcu/browser/sockets").path
+        return !ChromeProfiles.liveHostSockets(dir: dir, firefox: true).isEmpty
+    }
+
     static func chromeSummary(bridge: Bool, profiles: [ChromeProfiles.Profile]) -> (connected: Bool, text: String) {
         let on = profiles.filter { $0.state == .on }.map(\.name)
         guard let first = on.first else {
@@ -196,8 +202,6 @@ enum TestDriveState: Equatable { case idle, running, done, failed(String) }
 @MainActor
 final class OnboardingModel: ObservableObject {
     @Published var step = OnboardingStep.welcome
-    /// The direction of the last move (the slide follows it).
-    @Published var forward = true
     /// Permissions and agents: the same model (and views) as the permissions window.
     let perms = PermissionsModel()
     private var permissionChanges: AnyCancellable?
@@ -221,6 +225,34 @@ final class OnboardingModel: ObservableObject {
         .init(directory: "", name: "Chrome", state: setup.isDisjoint(with: live) ? .missing : .on)
     }
 
+    @Published var firefoxConnected = false
+    @Published var firefoxBusy = false
+    @Published var firefoxError: String?
+    var chromeReady: Bool { bridge && chromeProfiles.contains { $0.state == .on } }
+    var firefoxManifest: URL { perms.home.appendingPathComponent("Library/Application Support/Other Mouse/firefox/manifest.json") }
+    func setupFirefox(manual: Bool, reconnect: Bool = false) {
+        let cli = Harness.CLI.bundled.flatMap { FileManager.default.isExecutableFile(atPath: $0) ? Harness.CLI(cli: $0) : nil } ?? perms.cli
+        guard let cli, perms.blocked == nil, !firefoxBusy else { return }
+        firefoxBusy = true
+        firefoxError = nil
+        Task {
+            defer { firefoxBusy = false; refresh() }
+            firefoxError = await cli.run(["install", "firefox", "--write", perms.home.path])
+            guard firefoxError == nil, step == .firefox else { return }
+            if manual {
+                NSWorkspace.shared.activateFileViewerSelecting([firefoxManifest])
+                return
+            }
+            guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: FirefoxReconnect.bundle) else { return }
+            do {
+                let app = try await NSWorkspace.shared.openApplication(at: url, configuration: .init())
+                let bridge = FirefoxReconnect.shared
+                await bridge.connect(app)
+                if reconnect && bridge.error == nil { await bridge.setEnabled(true) }
+            } catch { firefoxError = error.localizedDescription }
+        }
+    }
+
     @Published var chromeProfiles: [ChromeProfiles.Profile] = []
     /// "Set Up": the profile Other Mouse is setting up right now ("" when Chrome has no profiles yet), which installs
     /// the connector and loads the extension itself (ChromeSetup).
@@ -242,7 +274,7 @@ final class OnboardingModel: ObservableObject {
     var desksAvailable: Bool { still || DeskManager.shared.available }
     var steps: [OnboardingStep] { Onboarding.steps(desks: desksAvailable) }
     var storeDesks: (Bool) -> Void = { _ in }
-    /// Opened straight at Chrome (from Settings or the menu): just that page, with Done instead of Back/Continue.
+    /// Browser setup opened from Settings or the menu.
     @Published var standalone = false
     /// The furthest step, kept so a relaunch resumes there.
     var onStep: (OnboardingStep) -> Void = { _ in }
@@ -264,6 +296,10 @@ final class OnboardingModel: ObservableObject {
     }
 
     func refresh() {
+        if step == .browsers || step == .firefox {
+            let live = BrowserBridge.firefoxLive(home: perms.home)
+            if firefoxConnected != live { firefoxConnected = live }
+        }
         let s = statusOverride ?? PermissionsWindowController.status()
         if perms.accessibility != s.accessibility { perms.accessibility = s.accessibility }
         if perms.screenRecording != s.screenRecording { perms.screenRecording = s.screenRecording }
@@ -278,7 +314,7 @@ final class OnboardingModel: ObservableObject {
             Date().timeIntervalSince(mark.at) < 15 && chromePrefsSaved(dir) == mark.saved
         }
         for i in profiles.indices where chromeJustConnected[profiles[i].directory] != nil { profiles[i].state = .on }
-        if profiles.isEmpty, b, !unnamedChromeSockets.isEmpty, step == .browser {
+        if profiles.isEmpty, b, !unnamedChromeSockets.isEmpty, step == .browser || step == .browsers {
             let row = Self.fallbackProfile(setup: unnamedChromeSockets, live: ChromeSetup.liveHostSockets())
             if row.state == .on { profiles = [row] } else { unnamedChromeSockets.removeAll() }
         }
@@ -292,15 +328,16 @@ final class OnboardingModel: ObservableObject {
 
     func go(_ to: OnboardingStep) {
         guard to != step else { return }
-        forward = to > step
-        withAnimation(motion) { step = to }
-        if forward { onStep(to) }
+        let forward = to > step
+        step = to
+        if forward && !standalone && !to.detail { onStep(to) }
     }
 
     func next() {
         switch step {
         case .tryIt: finish()
-        case .browser: standalone ? close() : go(.tryIt, forward: true)
+        case .browser, .firefox: visit(.browsers)
+        case .browsers where standalone: close()
         default:
             if step == .desks { storeDesks(desks) }
             if let i = steps.firstIndex(of: step), i + 1 < steps.count { go(steps[i + 1]) }
@@ -308,13 +345,12 @@ final class OnboardingModel: ObservableObject {
     }
 
     func back() {
-        if step == .browser { go(.tryIt, forward: false) } else if let i = steps.firstIndex(of: step), i > 0 { go(steps[i - 1]) }
+        if step.detail { visit(.browsers) } else if let i = steps.firstIndex(of: step), i > 0 { go(steps[i - 1]) }
     }
 
-    /// Chrome is a side trip: it slides like a step but isn't one.
-    func go(_ to: OnboardingStep, forward: Bool) {
-        self.forward = forward
-        withAnimation(motion) { step = to }
+    /// Browser details do not advance saved progress.
+    func visit(_ to: OnboardingStep) {
+        step = to
     }
 
     func open(_ p: Permission) {
@@ -389,7 +425,7 @@ final class OnboardingModel: ObservableObject {
             }
             if !bridge, let error = await registerBridge(cli, home: home) {
                 chromeFailure = error
-                withAnimation(motion) { showManualChrome = true }
+                showManualChrome = true
                 return
             }
             refresh()
@@ -404,7 +440,7 @@ final class OnboardingModel: ObservableObject {
                 }
             } catch {
                 chromeFailure = error.localizedDescription
-                withAnimation(motion) { showManualChrome = true }
+                showManualChrome = true
             }
         }
     }
@@ -457,11 +493,11 @@ final class OnboardingWindowController: NSObject, NSWindowDelegate {
 
     /// `activate`: false when an agent or a permission change brings it up, so it never takes focus from what the user is
     /// typing in (it comes to the front without becoming key).
-    func show(step: OnboardingStep = .welcome, activate: Bool = true) {
+    func show(step: OnboardingStep = .welcome, activate: Bool = true, standalone: Bool = false) {
         if window == nil { build() }
         if !isOpen {
-            model.standalone = step == .browser
-            model.step = step == .desks && !model.desksAvailable ? .tryIt : step  // a resume on a Mac without desks
+            model.standalone = standalone
+            model.step = step == .desks && !model.desksAvailable ? .browsers : step  // a resume on a Mac without desks
             model.drive = .idle
             model.openAtLogin = Onboarding.isCompleted(at: configURL) ? LoginItem.isEnabled : true
             model.desks = Onboarding.isCompleted(at: configURL) ? TCUConfig.load(from: configURL).desksEnabled : true
@@ -544,7 +580,7 @@ final class OnboardingWindowController: NSObject, NSWindowDelegate {
     func windowWillClose(_ notification: Notification) {
         timer?.invalidate()
         timer = nil
-        if Onboarding.completesOnClose(at: model.step) && !Onboarding.isCompleted(at: configURL) { complete() }
+        if !model.standalone && Onboarding.completesOnClose(at: model.step) && !Onboarding.isCompleted(at: configURL) { complete() }
         if !SettingsWindowController.shared.isOpen { NSApp.setActivationPolicy(.accessory) }
     }
 }
@@ -561,13 +597,8 @@ struct OnboardingView: View {
             StepDots(step: model.step, steps: model.steps)
                 .opacity(model.standalone ? 0 : 1)
                 .frame(height: 28)  // in the transparent title bar, beside the close button
-            ZStack {
-                page(model.step)
-                    .id(model.step)
-                    .transition(model.motion == nil ? .identity : .asymmetric(
-                        insertion: .opacity.combined(with: .offset(x: model.forward ? 14 : -14)),
-                        removal: .opacity.combined(with: .offset(x: model.forward ? -14 : 14))))
-            }
+            page(model.step)
+                .id(model.step)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .clipped()
             .padding(.bottom, 12)
@@ -594,15 +625,19 @@ struct OnboardingView: View {
         case .agents: AgentsPage(model: model)
         case .desks: DesksPage(model: model)
         case .tryIt: TryPage(model: model)
+        case .browsers: BrowsersPage(model: model)
+        case .firefox: FirefoxPage(model: model)
         case .browser: BrowserPage(model: model)
         }
     }
 
     private var footer: some View {
         let step = model.step
-        let title = step == .welcome ? "Get Started" : step == .tryIt || model.standalone ? "Done" : "Continue"
+        let skip = step == .browsers && !model.chromeReady && !model.firefoxConnected
+        let title = step.detail ? "Back to Browsers" : step == .welcome ? "Get Started"
+            : step == .tryIt || model.standalone ? "Done" : skip ? "Skip for Now" : "Continue"
         return HStack(spacing: 14) {
-            if step != .welcome && !model.standalone {
+            if step != .welcome && !model.standalone && !step.detail {
                 Button("Back", action: model.back)
                     .buttonStyle(.plain)
                     .foregroundStyle(P.soft)
@@ -613,11 +648,15 @@ struct OnboardingView: View {
                     .buttonStyle(.plain)
                     .foregroundStyle(P.soft)
             }
-            Button(title, action: model.next)
+            if skip && !model.standalone {
+                Button(title, action: model.next).buttonStyle(.bordered).controlSize(.large)
+            } else {
+                Button(title, action: model.next)
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
                 .keyboardShortcut(.defaultAction)
-                .disabled(!model.satisfied)
+                .disabled(!model.satisfied || model.chromeSettingUp != nil || model.firefoxBusy)
+            }
         }
         .font(P.text(13))
         .frame(height: 44)
@@ -630,7 +669,7 @@ struct StepDots: View {
     var steps = OnboardingStep.main
 
     var body: some View {
-        let at = step == .browser ? .tryIt : step
+        let at = step.detail ? .browsers : step
         HStack(spacing: 7) {
             ForEach(steps, id: \.self) { s in
                 Circle()
@@ -711,7 +750,6 @@ private struct PermissionsPage: View {
                 }
             }
             .overlay(alignment: .bottom) { Hairline() }
-            .animation(model.motion, value: model.stale)
             if !ready {
                 VStack(alignment: .leading, spacing: 5) {
                     Text("If \(P.productName) isn’t listed").font(P.text(13, .semibold))
@@ -860,8 +898,6 @@ private struct TryPage: View {
                 Toggle("Open at login", isOn: $model.openAtLogin)
                     .toggleStyle(.checkbox)
                 Spacer()
-                Button("Set Up Chrome…") { model.go(.browser, forward: true) }
-                    .buttonStyle(.plain)
             }
             .font(P.text(12)).foregroundStyle(P.soft)
         }
@@ -880,7 +916,7 @@ private struct BrowserPage: View {
                 manual.padding(.top, 14).transition(.opacity)
             } else {
                 Spacer(minLength: 0)
-                Button("Do it myself") { withAnimation(model.motion) { model.showManualChrome = true } }
+                Button("Do it myself") { model.showManualChrome = true }
                     .buttonStyle(.plain)
                     .font(P.text(12)).foregroundStyle(P.soft)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -1026,5 +1062,105 @@ private struct Instruction<Trailing: View>: View {
         }
         .frame(minHeight: 44)
         .overlay(alignment: .top) { Hairline() }
+    }
+}
+
+private struct BrowsersPage: View {
+    @ObservedObject var model: OnboardingModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Heading(title: "Connect your browsers", line: "Let agents use your open tabs and sites you’re signed in to. Connect one or both browsers.")
+                .padding(.bottom, 6)
+            browser("Chrome", id: "com.google.Chrome", ready: model.chromeReady, step: .browser,
+                    detail: "Choose a Chrome profile.")
+            browser("Firefox", id: "org.mozilla.firefox", ready: model.firefoxConnected, step: .firefox,
+                    detail: "Experimental add-on.")
+            Text("You can always set this up in Settings → Agents.")
+                .font(P.text(12)).foregroundStyle(P.soft)
+        }
+    }
+
+    private func browser(_ name: String, id: String, ready: Bool, step: OnboardingStep, detail: String) -> some View {
+        HStack(spacing: 12) {
+            Group {
+                if let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) {
+                    Image(nsImage: NSWorkspace.shared.icon(forFile: app.path)).resizable()
+                } else {
+                    Image(systemName: "globe").resizable().padding(5)
+                }
+            }.frame(width: 44, height: 44).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 5) {
+                Text(name).font(P.text(15).weight(.semibold))
+                if ready {
+                    Label("Connected", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                } else {
+                    Text(detail).font(P.text(12)).foregroundStyle(P.soft).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Spacer(minLength: 0)
+            Button(ready ? "Manage…" : "Set Up " + name) { model.visit(step) }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.regular)
+        }
+        .padding(14).frame(maxWidth: .infinity, minHeight: 94)
+        .background(P.ink.opacity(0.04), in: RoundedRectangle(cornerRadius: 14))
+    }
+}
+
+private struct FirefoxPage: View {
+    @ObservedObject var model: OnboardingModel
+    @ObservedObject private var bridge = FirefoxReconnect.shared
+    @State private var manual = false
+    @State private var remember = true
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Heading(title: "Firefox", line: "Experimental. Agents can read tab URLs and page content in your current Firefox profile.")
+            if model.firefoxConnected {
+                Label("Firefox is connected", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+            }
+            if NSWorkspace.shared.urlForApplication(withBundleIdentifier: FirefoxReconnect.bundle) == nil {
+                Link("Get Firefox", destination: URL(string: "https://www.mozilla.org/firefox/new/")!)
+            } else {
+                if model.firefoxConnected || bridge.profile != nil {
+                    Toggle("Reconnect when Firefox restarts", isOn: Binding(
+                        get: { bridge.profile != nil }, set: { on in Task { await bridge.setEnabled(on) } }))
+                } else if !manual && model.status.accessibility {
+                    Toggle("Reconnect when Firefox restarts", isOn: $remember)
+                }
+                if manual && !model.firefoxConnected {
+                    Button("Reveal Add-on in Finder") { model.setupFirefox(manual: true) }
+                        .disabled(model.firefoxBusy || model.perms.cli == nil || model.perms.blocked != nil)
+                    Text("Paste this address into Firefox, then click “Load Temporary Add-on…” and choose the manifest.json shown in Finder.")
+                    HStack {
+                        Text(FirefoxReconnect.address).font(.system(size: 12, design: .monospaced)).textSelection(.enabled)
+                        Button("Copy") {
+                            NSPasteboard.general.clearContents()
+                            NSPasteboard.general.setString(FirefoxReconnect.address, forType: .string)
+                        }
+                    }
+                } else {
+                    Text("Firefox removes temporary add-ons when it quits. Other Mouse can open a setup tab and load the add-on again when this profile comes to the front. Press Esc to stop.")
+                        .foregroundStyle(P.soft).fixedSize(horizontal: false, vertical: true)
+                    if !model.firefoxConnected {
+                        Button(model.firefoxBusy || bridge.busy ? "Connecting…" : "Connect Firefox") {
+                            model.setupFirefox(manual: false, reconnect: remember && bridge.profile == nil)
+                        }.buttonStyle(.borderedProminent)
+                            .disabled(model.firefoxBusy || bridge.busy || !model.status.accessibility || model.perms.cli == nil || model.perms.blocked != nil)
+                        if !model.status.accessibility { Text("Enable Accessibility for automatic setup.").foregroundStyle(P.soft) }
+                    }
+                }
+                if let issue = model.firefoxError ?? bridge.error {
+                    Text(issue).foregroundStyle(P.red).lineLimit(3)
+                } else if model.perms.cli == nil || model.perms.blocked != nil {
+                    Text("Open Other Mouse from Applications to set up the connector.").foregroundStyle(P.soft)
+                }
+                if !model.firefoxConnected {
+                    Button(manual ? "Use automatic setup" : "Set up manually…") { manual.toggle() }
+                        .buttonStyle(.plain).foregroundStyle(P.soft)
+                }
+            }
+        }.fixedSize(horizontal: false, vertical: true)
     }
 }

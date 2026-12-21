@@ -200,3 +200,28 @@ describe("goal steering", () => {
     expect(steer).toHaveReturnedWith(false);
   });
 });
+
+it("scopes Settings grants to local labels and revokes them before dispatch", async () => {
+  const { mkdtempSync, writeFileSync, rmSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const home = mkdtempSync(tmpdir() + "/om-settings-");
+  try {
+    const set = (enabled: boolean) => writeFileSync(home + "/config.json", JSON.stringify({ onDeviceIntelligence: { enabled, apps: [app] } }));
+    const { ctx, driver, apple, press } = fixture();
+    const local = new LiveController(driver, { TCU_HOME: home, TCU_LIVE_IMAGES: "1", TCU_LIVE_PROVIDER: "remote" });
+    expect(local.enabled).toBe(false);
+    set(true);
+    expect(local.enabled).toBe(true);
+    await expect(local.run({ steps: [one] }, "another", ctx)).rejects.toThrow(/disabled/);
+    await expect(local.run({ steps: [one], images: true }, app, ctx)).rejects.toThrow(/images/);
+    expect(await local.run({ steps: [one] }, app, ctx)).toMatchObject({ actions: [{ route: "exact" }] });
+    expect(apple).not.toHaveBeenCalled();
+    apple.mockReturnValueOnce({ selected: ["Blue"] });
+    expect(await local.run({ steps: [multi] }, app, ctx)).toMatchObject({ actions: [{ route: "apple" }] });
+    press.mockClear();
+    apple.mockImplementationOnce(() => { set(false); return { selected: ["Blue"] }; });
+    await local.run({ steps: [multi] }, app, ctx);
+    expect(local.enabled).toBe(false);
+    expect(press).not.toHaveBeenCalled();
+  } finally { rmSync(home, { recursive: true, force: true }); }
+});

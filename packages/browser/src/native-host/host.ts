@@ -1,6 +1,7 @@
 // `tcu native-host`: Chrome starts it when the extension calls connectNative. It owns one
 // backend socket in ~/.tcu/browser/sockets/, multiplexes every socket client onto the single extension port, and
 // answers getInfo/ping itself from the extension's hello.
+import { MEMBERS } from "../manifest.js";
 import { randomUUID } from "node:crypto";
 import { chmodSync, mkdirSync, readFileSync, unlinkSync, unwatchFile, watchFile } from "node:fs";
 import { createServer, type Server, type Socket } from "node:net";
@@ -13,7 +14,21 @@ import { encodeFrame, nativePort, readFrames, SOCKET_MAX_IN, SOCKET_MAX_OUT } fr
 
 export interface Hello { type: "hello"; extensionInstanceId: string; version?: string; family?: string; profileName?: string }
 
-const FAMILY_NAMES: Record<string, string> = { chrome: "Chrome", edge: "Edge", brave: "Brave", opera: "Opera", vivaldi: "Vivaldi", chromium: "Chromium" };
+const FAMILY_NAMES: Record<string, string> = { firefox: "Firefox", chrome: "Chrome", edge: "Edge", brave: "Brave", opera: "Opera", vivaldi: "Vivaldi", chromium: "Chromium" };
+
+// Firefox WebExtensions expose tabs and isolated content scripts, without CDP.
+const firefoxMembers = new Set([
+  "Browser.browserId", "Browser.tabs", "Browser.documentation", "Browser.user", "Browser.nameSession",
+  "BrowserUser.openTabs", "BrowserUser.claimTab", "Tabs.get", "Tabs.list", "Tabs.new", "Tabs.selected",
+  "Tab.id", "Tab.markDeliverable", "Tab.markHandoff", "Tab.playwright", "Tab.back", "Tab.close", "Tab.forward", "Tab.goto", "Tab.reload",
+  "Tab.screenshot", "Tab.title", "Tab.url", "PlaywrightAPI.domSnapshot", "PlaywrightAPI.locator",
+]);
+const firefoxSupport = Object.fromEntries(MEMBERS.map(({ id, cls, name }) => [id,
+  firefoxMembers.has(id) || (cls === "PlaywrightAPI" && name.startsWith("getBy")) ||
+  (cls === "PlaywrightLocator" && ["locator","first","last","nth","and","or","filter","all","allTextContents",
+    "count","click","fill","getAttribute","innerText","textContent","isVisible","isEnabled","check","uncheck",
+    "setChecked","selectOption","waitFor","type","press"].includes(name)) || (cls === "PlaywrightLocator" && name.startsWith("getBy"))]));
+firefoxSupport["Tab.ax"] = false;
 
 export function infoFromHello(h: Hello): BackendInfo {
   const family = h.family ?? "chrome";
@@ -21,8 +36,8 @@ export function infoFromHello(h: Hello): BackendInfo {
     type: "extension", family,
     name: `${FAMILY_NAMES[family] ?? family} (${h.profileName ?? "Default"})`,
     version: h.version,
-    capabilities: { browser: ["viewport", "management"], tab: ["cdp"] },
-    apiSupportOverrides: { "BrowserUser.getTabContext": true },
+    capabilities: family === "firefox" ? { browser: [], tab: [] } : { browser: ["viewport", "management"], tab: ["cdp"] },
+    apiSupportOverrides: family === "firefox" ? firefoxSupport : { "BrowserUser.getTabContext": true },
     metadata: { extensionInstanceId: h.extensionInstanceId },
   };
 }
@@ -68,7 +83,7 @@ export function startNativeHost(opts: NativeHostOptions = {}): NativeHost {
   const dir = opts.dir ?? socketDir();
   mkdirSync(dir, { recursive: true, mode: 0o700 });
   chmodSync(dir, 0o700);
-  const socketPath = join(dir, `${randomUUID()}.sock`);
+  const socketPath = join(dir, `${process.env.TCU_FIREFOX_HOST === "1" ? "ff-" : ""}${randomUUID()}.sock`);
   const configPath = opts.configPath ?? join(homedir(), ".tcu", "config.json");
   // The cursor colors go to the extension after its hello and again whenever the config file changes (Settings).
   const sendColors = () => {

@@ -8,7 +8,7 @@ import { TabController, TabError } from "./tab.js";
 
 let injectedSource: string | undefined;
 /** The InjectedScript bundle string embedded in playwright-core's server bundle. */
-function injected(): string {
+export function injected(): string {
   if (injectedSource) return injectedSource;
   const req = createRequire(import.meta.url);
   const pkg = dirname(req.resolve("playwright-core/package.json"));

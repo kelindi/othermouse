@@ -13,14 +13,14 @@ const delegated: Record<string, [pkg: string, fn: string, help: string]> = {
   extras: ["@tcu/cua", "runExtras", "messages | calendar | record: extra MCP servers (macOS)"],
   appshot: ["@tcu/cua", "runAppshot", "[app]: save the app's state + screenshot to ~/.tcu/appshots (macOS)"],
   lockscreen: ["@tcu/cua", "runLockscreen", "install | uninstall | status: opt-in auto-unlock plugin (macOS, admin)"],
-  "native-host": ["@tcu/browser", "runNativeHost", "Chrome native messaging host (started by Chrome)"],
+  "native-host": ["@tcu/browser", "runNativeHost", "Browser native messaging host"],
   mcpapps: ["@tcu/browser", "runMcpapps", "open <file.html|url> [--title T] in the mcpapps browser"],
 };
 const own: Record<string, string> = {
   mcp: "js REPL MCP server (stdio): the main entry for agent harnesses",
   "turn-ended": "[payload] [--previous-notify cmd…]: harness hook; ends the agent's turn",
-  install: "claude | opencode | cursor | codex | chrome | chromium [--write <home>]: print or merge config",
-  uninstall: "claude | codex | cursor | opencode | chrome | all [--write <home>] [--purge]: undo install",
+  install: "claude | opencode | cursor | codex | chrome | chromium | firefox [--write <home>]: print or merge config",
+  uninstall: "claude | codex | cursor | opencode | chrome | firefox | all [--write <home>] [--purge]: undo install",
 };
 const USAGE = () => {
   const lines = [...Object.entries(own), ...Object.entries(delegated).map(([k, v]) => [k, v[2]] as const)];

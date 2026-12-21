@@ -3,6 +3,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { z } from "zod";
 import type { Driver, DriverRequests } from "../../driver.js";
 import type { ExecContext } from "../../desktop.js";
+import { appleOnly, onDeviceApps } from "./settings.js";
 import { createProviders } from "./providers.js";
 
 import { withLiveMemory } from "./memory.js";
@@ -38,10 +39,10 @@ export class LiveController {
               private readonly factory = createProviders) {
     this.apps = new Set(env.TCU_LIVE_APPS?.split(",").map(s => s.trim()).filter(Boolean));
   }
-  get enabled() { return this.apps.size > 0; }
+  get enabled() { return this.apps.size > 0 || onDeviceApps(this.env).length > 0; }
 
   get previewsEnabled() {
-    return this.enabled && this.env.TCU_LIVE_DISPLAYS === "1" && this.env.TCU_LIVE_IMAGES === "1";
+    return this.apps.size > 0 && this.env.TCU_LIVE_DISPLAYS === "1" && this.env.TCU_LIVE_IMAGES === "1";
   }
 
   async preview(bundle: string, app: string, ctx: ExecContext) {
@@ -77,19 +78,21 @@ export class LiveController {
   }
 
   async run(input: unknown, bundle: string, ctx: ExecContext, app = bundle) {
-    if (!this.apps.has(bundle)) throw new Error("Live mode is disabled for this app.");
+    const local = onDeviceApps(this.env).includes(bundle);
+    const env: NodeJS.ProcessEnv = local ? appleOnly : this.env;
+    if (!local && !this.apps.has(bundle)) throw new Error("Live mode is disabled for this app.");
     const hasSteps = typeof input === "object" && input !== null && "steps" in input;
     if (hasSteps && ("goal" in input || "allowedLabels" in input || "until" in input || "undoLabel" in input ||
         "taskId" in input || "effects" in input))
       throw new Error("Supply either steps or one goal.");
     const plan = hasSteps ? liveInput.parse(input) : goalInput.parse(input);
     const { images = false, timeoutMs = 20000 } = plan;
-    const nativeButtons = !images && this.env.TCU_LIVE_NATIVE === "1";
-    const speculate = this.env.TCU_LIVE_SPECULATE === "1";
-    if (images && this.env.TCU_LIVE_IMAGES !== "1") throw new Error("Live window images are disabled.");
-    const apple = this.env.TCU_LIVE_PROVIDER === "apple";
-    if (images && apple && !this.env.TCU_LIVE_FALLBACK) throw new Error("Apple live selection supports labels only.");
-    const providers = this.factory(this.env);
+    const nativeButtons = !images && env.TCU_LIVE_NATIVE === "1";
+    const speculate = env.TCU_LIVE_SPECULATE === "1";
+    if (images && env.TCU_LIVE_IMAGES !== "1") throw new Error("Live window images are disabled.");
+    const apple = env.TCU_LIVE_PROVIDER === "apple";
+    if (images && apple && !env.TCU_LIVE_FALLBACK) throw new Error("Apple live selection supports labels only.");
+    const providers = this.factory(env);
     const session = randomUUID();
     const turn = { session_id: ctx.turn.sessionId, turn_id: ctx.turn.turnId, call_id: ctx.execId };
     const controller = new AbortController();
@@ -100,6 +103,8 @@ export class LiveController {
     const signal = AbortSignal.any([ctx.signal, controller.signal, AbortSignal.timeout(timeoutMs)]);
     const send = (cmd: Omit<Command, "app" | "session">) => {
       signal.throwIfAborted();
+      // Recheck after inference and before dispatch, including while a session is active.
+      if (local && !onDeviceApps(this.env).includes(bundle)) throw new Error("On-device actions disabled for this app.");
       const remaining = Math.floor(deadline - performance.now());
       if (remaining <= 0) throw new Error("Live deadline reached");
       return this.driver.request("TCULiveRequest", { ...cmd, app, session },
@@ -112,7 +117,7 @@ export class LiveController {
         child.throwIfAborted();
         return { index: selected?.length === 1 ? options.indexOf(selected[0]) : -1 };
       };
-      if (this.env.TCU_LIVE_PLAN === "1") providers.plan = async ({ goal, options }, child) => {
+      if (env.TCU_LIVE_PLAN === "1") providers.plan = async ({ goal, options }, child) => {
         child.throwIfAborted();
         const { selected } = await send({ operation: "applePlan", goal, options });
         child.throwIfAborted();
@@ -129,7 +134,7 @@ export class LiveController {
         const steering = new Steering(plan.goal);
         if (!plan.taskId) this.goals.set(steering, { ctx, bundle });
         try {
-          return await withLiveMemory(this.env, JSON.stringify([ctx.turn.sessionId, bundle, app]), plan.taskId, plan, send,
+          return await withLiveMemory(env, JSON.stringify([ctx.turn.sessionId, bundle, app]), plan.taskId, plan, send,
             scopedSend => pursue(plan, providers, scopedSend, signal, images, speculate, steering));
         } finally {
           this.goals.delete(steering);

@@ -71,9 +71,9 @@ enum ChromeProfiles {
     }
 
     /// The connector's sockets that accept a connection right now (a file alone can be left by a killed host).
-    static func liveHostSockets(dir: String) -> Set<String> {
+    static func liveHostSockets(dir: String, firefox: Bool = false) -> Set<String> {
         let names = (try? FileManager.default.contentsOfDirectory(atPath: dir)) ?? []
-        return Set(names.filter { $0.hasSuffix(".sock") && accepts(dir + "/" + $0) })
+        return Set(names.filter { $0.hasPrefix("ff-") == firefox && $0.hasSuffix(".sock") && accepts(dir + "/" + $0) })
     }
 
     // MARK: helpers

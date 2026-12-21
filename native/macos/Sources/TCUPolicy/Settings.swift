@@ -39,7 +39,7 @@ public final class SettingsWindowController: NSObject, NSWindowDelegate {
         guard let window else { return }
         if first, !window.setFrameUsingName("TCUSettings") { window.center() }
         window.setFrameAutosaveName("TCUSettings")
-        if height > 0 { fit(height, animated: false) }  // a restored frame may be stale
+        if height > 0 { fit(height) }  // a restored frame may be stale
         window.makeKeyAndOrderFront(nil)
         window.orderFrontRegardless()  // cooperative activation may refuse when a CLI asked
         AppFront.show()
@@ -49,13 +49,13 @@ public final class SettingsWindowController: NSObject, NSWindowDelegate {
 
     func build() {
         let host = NSHostingController(rootView: SettingsView(model: model))
-        host.sizingOptions = []  // `fit` sizes the window, keeping its top edge and animating
+        host.sizingOptions = []  // `fit` sizes the window, keeping its top edge fixed
         host.safeAreaRegions = []  // the product name sits in the transparent title bar
         let window = NSWindow(contentViewController: host)
         window.setContentSize(CGSize(width: PolicyStyle.Settings.width, height: 600))
         model.onHeight = { [weak self] h in
             guard let self else { return }
-            fit(h, animated: height > 0 && !model.switchingPage)  // a tab switch snaps; in-page changes ease
+            fit(h)
         }
         window.styleMask = [.titled, .closable, .miniaturizable, .fullSizeContentView]
         window.title = PolicyStyle.productName
@@ -71,23 +71,14 @@ public final class SettingsWindowController: NSObject, NSWindowDelegate {
 
     private var height: CGFloat = 0
 
-    /// Resizes the window to the content's `h`, top edge fixed: 200 ms ease-out, at once under Reduce Motion or
-    /// before the first fit.
-    private func fit(_ h: CGFloat, animated: Bool) {
+    // One layout pass owns the frame. Animating intermediate sizes races SwiftUI measurements.
+    private func fit(_ h: CGFloat) {
         guard let window, h > 0 else { return }
         height = h
         let old = window.frame
         guard abs(old.height - h) > 0.5 else { return }
         let frame = CGRect(x: old.minX, y: old.maxY - h, width: old.width, height: h)  // full-size content: frame = content
-        if !animated || !window.isVisible || NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
-            window.setFrame(frame, display: true)
-            return
-        }
-        NSAnimationContext.runAnimationGroup { ctx in
-            ctx.duration = 0.2
-            ctx.timingFunction = CAMediaTimingFunction(name: .easeOut)
-            window.animator().setFrame(frame, display: true)
-        }
+        window.setFrame(frame, display: true)
     }
 
     /// Back from System Settings (permissions) or a hand edit: pick up the current state.
@@ -216,6 +207,8 @@ enum DeskChoice: CaseIterable {
 @MainActor
 final class SettingsModel: ObservableObject {
     var configURL = OverlayConfig.defaultURL
+    @Published var intelligence = OnDeviceSettings()
+    @Published var intelligenceUnavailable: String?
     /// UI demo only: fixed statuses instead of TCC.
     var permissionsOverride: TCUPermissionsStatus?
 
@@ -233,12 +226,7 @@ final class SettingsModel: ObservableObject {
     @Published private(set) var permissions = TCUPermissionsStatus(accessibility: false, screenRecording: false)
     @Published var error: String?
     /// What the stage illustrates (the row last hovered, focused or changed) and a state pinned from the key.
-    @Published var page = SettingsPage.cursor {
-        didSet { if page != oldValue { pageSwitchedAt = Date() } }
-    }
-    private var pageSwitchedAt = Date.distantPast
-    /// Just switched tabs: the window takes the new page's height at once rather than easing into it.
-    var switchingPage: Bool { Date().timeIntervalSince(pageSwitchedAt) < 0.25 }
+    @Published var page = SettingsPage.cursor
     /// The Agents page: the same agent rows (and one-click Add) as onboarding.
     let perms = PermissionsModel()
     /// Chrome is ready for agents (the connector, and the extension on in a profile), and the row's words for it.
@@ -259,7 +247,10 @@ final class SettingsModel: ObservableObject {
         loading = true
         defer { loading = false }
         do {
-            let data = try JSONSerialization.data(withJSONObject: try ConfigFile.read(configURL))
+            let root = try ConfigFile.read(configURL)
+            intelligence = OnDeviceSettings.read(root)
+            intelligenceUnavailable = OnDeviceSettings.unavailableReason
+            let data = try JSONSerialization.data(withJSONObject: root)
             let o = OverlayConfig.parse(data), u = PolicyUIConfig.parse(data)
             if o != overlay { overlay = o }
             if u != ui { ui = u }

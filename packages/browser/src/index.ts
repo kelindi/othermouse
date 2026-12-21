@@ -6,5 +6,5 @@ export type * from "./backends/types.js";
 export type { Envelope, WireNode } from "./ax/envelope.js";
 export { installChromium, type InstallChromiumOptions } from "./install-chromium.js";
 // Extension-backend entry points (native host, `tcu install chrome`, `tcu mcpapps`), re-exported for `tcu` CLI dispatch.
-export { runNativeHost, installChrome, uninstallChrome } from "./native-host/index.js";
+export { runNativeHost, installChrome, installFirefox, uninstallChrome } from "./native-host/index.js";
 export { runMcpapps, McpAppsBackend } from "./backends/mcpapps/index.js";

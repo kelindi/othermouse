@@ -151,9 +151,7 @@ public final class PolicyEngine: @unchecked Sendable {
 
         if live {
             let policy = AppPolicy.evaluate(target, hosts: hosts)
-            guard policy.decision == .allowed, !AppPolicy.browsers.contains(target.bundleIdentifier),
-                  !AppPolicy.neverRecorded.contains(target.bundleIdentifier),
-                  !AppPolicy.agentHosts.contains(target.bundleIdentifier), !AppPolicy.terminals.contains(target.bundleIdentifier) else {
+            guard policy.decision == .allowed, AppPolicy.supportsLive(target.bundleIdentifier) else {
                 throw ServiceError(.appNotAllowed, "This app cannot be used in live mode.")
             }
         }

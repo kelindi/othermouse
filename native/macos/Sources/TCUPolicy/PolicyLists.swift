@@ -37,6 +37,11 @@ public enum AppPolicy {
         "company.thebrowser.Browser", "com.vivaldi.Vivaldi", "com.operasoftware.Opera", "com.openai.atlas",
     ]
 
+    static func supportsLive(_ id: String) -> Bool {
+        !isForbidden(id) && !browsers.contains(id) && !neverRecorded.contains(id)
+            && !agentHosts.contains(id) && !terminals.contains(id)
+    }
+
     public static func isForbidden(_ bundleID: String) -> Bool { systemSecurity.contains(bundleID) }
 
     /// `hosts`: the apps hosting the asking agent (`AgentHosts`); forbidden so it never drives its own window.
