@@ -38,7 +38,11 @@ beforeEach(async () => {
       }
       case "ComputerUseIPCAppPerformActionRequest":
         if (req.action.click?.at?.elementID?._0 === "999") throw { code: -10101, message: "999 is an invalid element ID" };
-        return { app: { pid: 7, bundleIdentifier: "com.apple.TextEdit" } };
+        if (req.observe && req.action.click?.at?.elementID?._0 === "8") {
+          return { app: { pid: 7, bundleIdentifier: "com.apple.TextEdit" }, observationError: "Session stopped." };
+        }
+        return { app: { pid: 7, bundleIdentifier: "com.apple.TextEdit" },
+          ...(req.observe ? { snapshot: { text: "Updated", screenshot: { url: req.action.click?.at?.elementID?._0 === "9" ? shotUrl + ".missing" : shotUrl, mimeType: "image/png" } } } : {}) };
     }
     throw { code: -10003, message: `Could not resolve request type ${type}` };
   });
@@ -76,6 +80,40 @@ describe("inventory", () => {
 });
 
 describe("macOS App binding", () => {
+  it("observes after a click without a second driver read and honors emit", async () => {
+    const { cua, writes, images } = await setup();
+    const app = await cua.getApp("TextEdit");
+    expect(await app.click(4, { observe: "ax" })).toEqual({ state: "Updated" });
+    expect(writes.at(-1)?.text).toBe("Updated");
+    expect(images).toHaveLength(0);
+    const count = writes.length;
+    const both = await app.click([1, 2], { observe: "both", emit: false });
+    expect(both.state).toBe("Updated");
+    expect(Buffer.from(both.screenshot)).toEqual(PNG);
+    expect(images).toHaveLength(0);
+    expect(writes).toHaveLength(count);
+    expect(fake.requests().filter(p => p.requestType === "ComputerUseIPCAppGetSnapshotRequest")).toHaveLength(1);
+    expect(fake.requests().filter(p => p.requestType === "ComputerUseIPCAppPerformActionRequest").map(p => p.request.observe)).toEqual(["ax", "both"]);
+  });
+
+  it("keeps the text when the post-click screenshot is unavailable", async () => {
+    const { cua, images } = await setup();
+    const app = await cua.getApp("TextEdit");
+    expect(await app.click(9, { observe: "both" })).toEqual({ state: "Updated" });
+    expect(images).toHaveLength(0);
+  });
+
+  it("distinguishes post-click stop from a failed action and rejects bad options before dispatch", async () => {
+    const { cua, writes } = await setup();
+    const app = await cua.getApp("TextEdit");
+    await expect(app.click(4, { observe: "invalid" })).rejects.toThrow("observe");
+    const r = await app.click(8, { observe: "both" });
+    expect(r.observationError).toContain("Session stopped.");
+    expect(writes.at(-1)?.text).toContain("Do not repeat");
+    expect(fake.requests().filter(p => p.requestType === "ComputerUseIPCAppPerformActionRequest")).toHaveLength(1);
+    await expect(app.click(999, { observe: "ax" })).rejects.toThrow("invalid element ID");
+  });
+
   it("getApp emits the state with app-specific instructions on the first state only", async () => {
     const { cua, writes } = await setup();
     const app = await cua.getApp("TextEdit");

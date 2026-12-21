@@ -1,3 +1,5 @@
+import type { DisplayPreview } from "../driver.js";
+import type { InkRequest } from "../host/live/ink.js";
 // Native `App` bindings and the argument validation shared with browser tabs.
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -112,9 +114,53 @@ export function bindMacApp(desktop: Desktop, app: string, c: BindingContext) {
       await c.emitter.emit({ state: text, image: screenshot, emit: o.emit });
       return screenshot ? { state: text, screenshot } : { state: text };
     },
-    async click(target: number | Vec2, o: { mouseButton?: string; clickCount?: number; key?: string; durationMs?: number } = {}) {
+    ...(typeof desktop.preview_displays === "function" ? {
+      async previewDisplays(o: { emit?: boolean } = {}) {
+        const previews: DisplayPreview[] = await desktop.preview_displays({ app });
+        const results = [];
+        for (const { display, jpeg } of previews) {
+          const screenshot = Buffer.from(jpeg, "base64");
+          await c.emitter.emit({ state: JSON.stringify(display), image: screenshot, emit: o.emit });
+          results.push({ display, screenshot });
+        }
+        return results;
+      },
+    } : {}),
+    ...(typeof desktop.annotate_window === "function" ? {
+      async annotate(marks: InkRequest["marks"], options: { durationMs?: number } = {}) {
+        return desktop.annotate_window(strip({ app, marks, durationMs: options.durationMs }));
+      },
+    } : {}),
+    ...(typeof desktop.steer_live === "function" ? {
+      async steerLive(goal: string, expectedRevision: number) {
+        return desktop.steer_live({ app, goal, expectedRevision });
+      },
+    } : {}),
+    ...(typeof desktop.run_live === "function" ? {
+      async runLive(plan: { goal: string; choices: string[] }[] |
+        { goal: string; allowedLabels: string[]; until: string; undoLabel?: string; taskId?: string; effects?: { after: string; appears: string }[]; maxActions?: number }, o: { images?: boolean; timeoutMs?: number; emit?: boolean } = {}) {
+        const task = Array.isArray(plan) ? { steps: plan } : {
+          goal: plan.goal, allowedLabels: plan.allowedLabels, until: plan.until, undoLabel: plan.undoLabel, effects: plan.effects, taskId: plan.taskId, maxActions: plan.maxActions,
+        };
+        const result = await desktop.run_live(strip({ app, ...task, images: o.images, timeoutMs: o.timeoutMs }));
+        await c.emitter.emit({ state: JSON.stringify(result), emit: o.emit });
+        return result;
+      },
+    } : {}),
+    async click(target: number | Vec2, o: { mouseButton?: string; clickCount?: number; key?: string; durationMs?: number; observe?: "ax" | "both"; emit?: boolean } = {}) {
       const input = strip({ app, ...at(target), mouse_button: mouseButton(o.mouseButton), click_count: o.clickCount ?? 1, key: o.key, duration: durationSeconds(o.durationMs) });
-      await desktop.click(input);
+      const r: MacState | { observationError: string } | null = await desktop.click(
+        o.observe === undefined ? input : { ...input, observe: o.observe });
+      if (!r) return;
+      if ("observationError" in r) {
+        await c.emitter.emit({ state: r.observationError, emit: o.emit });
+        return r;
+      }
+      const text = macStateText(r, c.seenBundles);
+      // Missing image data must not mask an already dispatched click.
+      const screenshot = await shot(r).catch(() => undefined);
+      await c.emitter.emit({ state: text, image: screenshot, emit: o.emit });
+      return screenshot ? { state: text, screenshot } : { state: text };
     },
     async drag(from: Vec2, to: Vec2) {
       const [from_x, from_y] = point(from);

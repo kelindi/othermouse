@@ -66,6 +66,14 @@ describe("action mapping matches the IPC fixtures", () => {
     expect(r).toMatchObject({ app: TEXTEDIT.appPath, bundleIdentifier: "com.apple.TextEdit", screenshot: { url: "file:///tmp/a.png" } });
   });
 
+  it("does not repeat or reopen an app when a legacy driver omits the snapshot", async () => {
+    const driver = fakeDriver();
+    const desktop = createDesktopService({ driver: driver as any, target: "mac" });
+    const r = await desktop.handleRpc(exec("click", { app: "TextEdit", element_index: 7, observe: "ax" }), makeCtx().ctx);
+    expect(r).toMatchObject({ observationError: expect.stringContaining("Do not repeat") });
+    expect(driver.calls.map(c => c.type)).toEqual(["ComputerUseIPCAppPolicyRequest", "ComputerUseIPCAppPerformActionRequest"]);
+  });
+
   it("requires a location for click", async () => {
     const desktop = createDesktopService({ driver: fakeDriver() as any, target: "mac" });
     await expect(desktop.handleRpc(exec("click", { app: "TextEdit" }), makeCtx().ctx)).rejects.toThrow("Provide element_index or both x and y.");

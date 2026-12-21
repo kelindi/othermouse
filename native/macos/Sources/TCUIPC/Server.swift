@@ -27,6 +27,7 @@ public final class IPCServer: @unchecked Sendable {
     /// Called on connect/disconnect with the new client count, and with the same count on each request.
     public var onActivity: (@Sendable (_ clients: Int) -> Void)?
 
+    public var onDisconnect: (@Sendable (UUID) -> Void)?
     private let lock = NSLock()
     private var clients = 0
     private var lockFD: Int32 = -1
@@ -104,7 +105,8 @@ public final class IPCServer: @unchecked Sendable {
 
     private func serve(_ fd: Int32) {
         changeClients(1)
-        defer { close(fd); changeClients(-1) }
+        let connection = UUID()
+        defer { close(fd); changeClients(-1); onDisconnect?(connection) }
         var pid: Int32 = 0
         var len = socklen_t(MemoryLayout<Int32>.size)
         let gotPID = getsockopt(fd, SOL_LOCAL, LOCAL_PEERPID, &pid, &len) == 0
@@ -112,7 +114,7 @@ public final class IPCServer: @unchecked Sendable {
         while true {
             guard let frame = try? Framing.read(fd: fd) else { return } // EOF, error, or oversize: close
             onActivity?(clientCount)
-            let (reply, closeAfter) = handle(frame, authenticated: authenticated, senderPID: pid)
+            let (reply, closeAfter) = handle(frame, authenticated: authenticated, senderPID: pid, connectionID: connection)
             guard Framing.write(fd: fd, reply), !closeAfter else { return }
         }
     }
@@ -120,7 +122,7 @@ public final class IPCServer: @unchecked Sendable {
     // MARK: JSON-RPC
 
     /// Handles one decoded frame and returns the reply bytes. Internal for tests.
-    func handle(_ frame: Data, authenticated: Bool, senderPID: Int32) -> (Data, Bool) {
+    func handle(_ frame: Data, authenticated: Bool, senderPID: Int32, connectionID: UUID? = nil) -> (Data, Bool) {
         guard let message = try? JSONSerialization.jsonObject(with: frame) as? [String: Any] else {
             return (Self.rpcError(id: NSNull(), code: -32700, message: "Parse error"), false)
         }
@@ -145,13 +147,13 @@ public final class IPCServer: @unchecked Sendable {
         case "close":
             return (Self.result(id: id, Data("{}".utf8)), true)
         case "request":
-            return (handleRequest(id: id, params: params, senderPID: senderPID), false)
+            return (handleRequest(id: id, params: params, senderPID: senderPID, connectionID: connectionID), false)
         default:
             return (Self.rpcError(id: id, code: -32601, message: "Method not found"), false)
         }
     }
 
-    private func handleRequest(id: Any, params: [String: Any], senderPID: Int32) -> Data {
+    private func handleRequest(id: Any, params: [String: Any], senderPID: Int32, connectionID: UUID?) -> Data {
         guard let typeName = params["requestType"] as? String else {
             return Self.error(id: id, ServiceError(.couldNotGetRequestTypeName, "Could not get request type name"))
         }
@@ -168,7 +170,9 @@ public final class IPCServer: @unchecked Sendable {
         }
         let deadline = (params["deadlineUnixMilliseconds"] as? NSNumber)
             .map { Date(timeIntervalSince1970: $0.doubleValue / 1000) }
-        let context = RequestContext(senderPID: senderPID, turn: turn, deadline: deadline)
+        var scoped = RequestContext(senderPID: senderPID, turn: turn, deadline: deadline)
+        scoped.connectionID = connectionID
+        let context = scoped
 
         let outcome = Self.runWithDeadline(deadline) { [router] in
             try await router.handle(typeName: typeName, request: requestData, context: context)

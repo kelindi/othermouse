@@ -24,6 +24,9 @@ TCUViewerModule.register(into: router)
 TCUExtrasModule.register(into: router)
 TCUDeskModule.register(into: router)
 router.gate = TCUPolicyModule.gate()
+let liveSessions = LiveSessions.register(into: router) { app, turn in
+    PolicyEngine.shared.canContinueLive(app: app, turn: turn)
+}
 // Drawing-only demo of overlay + viewer; never starts the IPC server (Tests/TCUOverlayTests/LIVE.md).
 if CommandLine.arguments.contains("--overlay-demo") { MainActor.assumeIsolated { TCUViewerModule.runOverlayDemo() } }
 // Live desk check from a terminal with Accessibility: `TCUService --desk-demo [/System/Applications/Calculator.app]`.
@@ -60,6 +63,7 @@ let ownerPID: Int32? = CommandLine.arguments.firstIndex(of: "--owner-pid")
 MainActor.assumeIsolated { AppLaunch.byAgent = ownerPID != nil }
 
 let server = IPCServer(router: router)
+server.onDisconnect = { id in Task { await liveSessions.disconnect(id) } }
 server.onActivity = { _ in idle.touch() }
 do {
     if try server.start() == .alreadyRunning {

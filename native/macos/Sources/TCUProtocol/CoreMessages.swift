@@ -89,7 +89,11 @@ public struct ComputerUseIPCSnapshotResult: Codable, Sendable, Equatable {
 public struct ComputerUseIPCActionResult: Codable, Sendable, Equatable {
     public var app: ComputerUseIPCApp
     public var snapshot: ComputerUseIPCSnapshot?
-    public init(app: ComputerUseIPCApp, snapshot: ComputerUseIPCSnapshot?) { self.app = app; self.snapshot = snapshot }
+    /// A read failure after dispatch must never turn a successful action into a retryable error.
+    public var observationError: String?
+    public init(app: ComputerUseIPCApp, snapshot: ComputerUseIPCSnapshot?, observationError: String? = nil) {
+        self.app = app; self.snapshot = snapshot; self.observationError = observationError
+    }
 }
 
 public struct ComputerUseIPCAppStartRequest: TCURequest {
@@ -150,7 +154,11 @@ public struct ComputerUseIPCAppPerformActionRequest: TCURequest {
     public typealias Response = ComputerUseIPCActionResult
     public var app: String
     public var action: ComputerUseIPCAction
-    public init(app: String, action: ComputerUseIPCAction) { self.app = app; self.action = action }
+    public enum Observation: String, Codable, Sendable { case ax, both }
+    public var observe: Observation?
+    public init(app: String, action: ComputerUseIPCAction, observe: Observation? = nil) {
+        self.app = app; self.action = action; self.observe = observe
+    }
 }
 
 public struct ComputerUseIPCAudio: Codable, Sendable, Equatable {

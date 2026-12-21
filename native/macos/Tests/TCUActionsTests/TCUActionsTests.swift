@@ -111,3 +111,32 @@ private let usMap: CharMap = ["a": (0, []), "c": (8, []), "v": (9, []), "=": (24
     let v = TextProbe(value: "x")
     #expect(ignored("é✓", v, v, true))                        // value-only probe still counts
 }
+
+@Test func postClickObservationRequiresSameLiveSession() async throws {
+    let app = ResolvedApp(pid: 123, bundleIdentifier: "test.app", appPath: "/Test.app", displayName: "Test")
+    let ctx = RequestContext(senderPID: 42, turn: TurnMetadata(sessionID: "s", turnID: "t"), app: app)
+    let click = ComputerUseIPCAction.click(at: .elementID("1"), mouseButton: 0, clickCount: 1, duration: nil, key: nil)
+    let router = RequestRouter()
+    router.gate = { type, _, context in
+        #expect(type == ComputerUseIPCAppPerformActionRequest.typeName)
+        #expect(context.turn == ctx.turn)
+        throw ServiceError(.userStoppedSession, "Stopped")
+    }
+    var request = ComputerUseIPCAppPerformActionRequest(app: app.appPath, action: click)
+    let plain = await TCUActionsModule.result(after: request, app: app, context: ctx, router: router)
+    #expect(plain.snapshot == nil && plain.observationError == nil)
+    request.observe = .ax
+    let denied = await TCUActionsModule.result(after: request, app: app, context: ctx, router: router)
+    #expect(denied.app == app.ipcApp)
+    #expect(denied.snapshot == nil)
+    #expect(denied.observationError == "Stopped")
+    router.gate = { _, _, context in
+        var changed = context
+        changed.app?.pid = 124
+        return changed
+    }
+    request.observe = .both
+    let stale = await TCUActionsModule.result(after: request, app: app, context: ctx, router: router)
+    #expect(stale.snapshot == nil)
+    #expect(stale.observationError == "Target changed")
+}

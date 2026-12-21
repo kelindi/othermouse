@@ -64,7 +64,14 @@ public final class UserControl: @unchecked Sendable {
     public var isControlling: Bool { controllingPID != nil }
     public func isControlling(_ pid: Int32) -> Bool { controllingPID == pid }
 
-    public func begin(pid: Int32) { lock.withLock { self.pid = pid } }
+    private var takeover: [Int32: UInt64] = [:]
+    public func generation(_ pid: Int32) -> UInt64 { lock.withLock { takeover[pid] ?? 0 } }
+    public func begin(pid: Int32) {
+        lock.withLock {
+            self.pid = pid
+            takeover[pid, default: 0] &+= 1
+        }
+    }
     public func end() { lock.withLock { pid = nil } }
 
     /// Waits while the user controls `pid`, polling every `step` seconds, until `deadline`. True once released (or it

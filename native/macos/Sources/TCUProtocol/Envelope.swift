@@ -57,6 +57,7 @@ public struct ResolvedApp: Sendable, Equatable {
 }
 
 public struct RequestContext: Sendable {
+    public var connectionID: UUID?
     public var senderPID: Int32
     public var turn: TurnMetadata?
     public var deadline: Date?

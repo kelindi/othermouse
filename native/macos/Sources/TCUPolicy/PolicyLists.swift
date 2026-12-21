@@ -29,6 +29,14 @@ public enum AppPolicy {
         "com.nordsec.nordpass", "me.proton.pass.electron", "me.proton.pass.catalyst",
     ]
 
+    /// Live mode cannot enforce browser origin policy. Keep browser tasks on the browser service.
+    static let browsers: Set<String> = [
+        "com.apple.Safari", "com.apple.SafariTechnologyPreview", "com.google.Chrome", "com.google.Chrome.beta",
+        "com.google.Chrome.canary", "com.google.chrome.for.testing", "org.chromium.Chromium",
+        "org.mozilla.firefox", "org.mozilla.nightly", "com.microsoft.edgemac", "com.brave.Browser",
+        "company.thebrowser.Browser", "com.vivaldi.Vivaldi", "com.operasoftware.Opera", "com.openai.atlas",
+    ]
+
     public static func isForbidden(_ bundleID: String) -> Bool { systemSecurity.contains(bundleID) }
 
     /// `hosts`: the apps hosting the asking agent (`AgentHosts`); forbidden so it never drives its own window.

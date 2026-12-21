@@ -69,6 +69,10 @@ Other Mouse runs entirely on your Mac and has no telemetry or analytics. Screens
 agent reads go to your agent, and from there to the model provider your agent uses, just like anything else you
 share with it.
 
+The optional [live control pilot](docs/live-control.md) is disabled by default. If you enable a selector, Other Mouse sends it the goal and candidate labels for multiple-choice steps. The Apple selector runs on device. Optional goal planning may send candidate labels mentioned in the goal before the corresponding controls appear. Window images require both host and per-run opt-in. A configured remote fallback can receive the same data.
+
+Optional [task checkpoints](docs/live-memory.md) store progress and any host-provided notes in a private directory you choose. The data stays there until you remove it. [Window annotations](docs/window-annotations.md) are also opt-in.
+
 ## Uninstall
 
 In Settings, open the **Other Mouse** app menu and choose **Uninstall Other Mouse…**. It removes Other Mouse from

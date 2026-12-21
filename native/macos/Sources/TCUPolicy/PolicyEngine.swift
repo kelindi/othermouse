@@ -57,7 +57,7 @@ public final class PolicyEngine: @unchecked Sendable {
     static let gatedTypes: Set<String> = [
         ComputerUseIPCAppGetSnapshotRequest.typeName, ComputerUseIPCAppStartRequest.typeName,
         ComputerUseIPCAppStopRequest.typeName, ComputerUseIPCAppModifyRequest.typeName,
-        ComputerUseIPCAppPerformActionRequest.typeName,
+        ComputerUseIPCAppPerformActionRequest.typeName, TCULiveRequest.typeName, TCUAnnotationRequest.typeName,
     ]
     /// Requests that change an app (wait while the user controls it in the viewer); reads go ahead.
     static let actingTypes: Set<String> = [
@@ -103,6 +103,8 @@ public final class PolicyEngine: @unchecked Sendable {
         let conversation = context.turn?.conversationID ?? "default"
         let turn = context.turn?.turnID ?? "default"
 
+        var timing = LiveTiming()
+        let live = typeName == TCULiveRequest.typeName || typeName == TCUAnnotationRequest.typeName
         // 1. Permissions.
         let perms = env.permissions()
         if !(perms.accessibility && perms.screenRecording) {
@@ -124,6 +126,7 @@ public final class PolicyEngine: @unchecked Sendable {
 
         // 2. Lock screen.
         if env.screenLocked() {
+            if live { throw ServiceError(.screenLocked, "Live session stopped because the screen locked.") }
             let unlocked = await screenUnlocker?(conversation) ?? false
             if !unlocked {
                 throw ServiceError(.screenLocked,
@@ -146,6 +149,14 @@ public final class PolicyEngine: @unchecked Sendable {
             throw ServiceError(.appNotAllowed, AppPolicy.hostRefusal(host))
         }
 
+        if live {
+            let policy = AppPolicy.evaluate(target, hosts: hosts)
+            guard policy.decision == .allowed, !AppPolicy.browsers.contains(target.bundleIdentifier),
+                  !AppPolicy.neverRecorded.contains(target.bundleIdentifier),
+                  !AppPolicy.agentHosts.contains(target.bundleIdentifier), !AppPolicy.terminals.contains(target.bundleIdentifier) else {
+                throw ServiceError(.appNotAllowed, "This app cannot be used in live mode.")
+            }
+        }
         // 4. Turn end / Esc.
         try lock.withLock { try observeTurn(conversation, turn, bundleID: target.bundleIdentifier) }
 
@@ -185,6 +196,9 @@ public final class PolicyEngine: @unchecked Sendable {
                               displayName: target.displayName, session: conversation)
         }
 
+        if live && (userControl.isControlling(app.pid) || !canContinueLive(app: app, turn: turn)) {
+            throw ServiceError(.userStoppedSession, "Live session interrupted. Wait for handback and observe again.")
+        }
         // 6. The user stepped in through the desk viewer: actions on that app wait until they let go (bounded by
         // the request's deadline), so the agent never fights the user's own clicks and keys.
         if Self.actingTypes.contains(typeName), userControl.isControlling(app.pid) {
@@ -198,7 +212,21 @@ public final class PolicyEngine: @unchecked Sendable {
         lock.withLock { sessions[key]?.lastActivity = Date() }
         var gated = context
         gated.app = app
+        if live { timing.record("gate") }
         return gated
+    }
+
+    /// Synchronous last check at the native input boundary, after any outstanding AX calls.
+    public func canContinueLive(app: ResolvedApp, turn: String) -> Bool {
+        let perms = env.permissions()
+        guard perms.accessibility, perms.screenRecording, let conversation = app.session, !PauseState.isPaused, !env.screenLocked(),
+              !userControl.isControlling(app.pid) else { return false }
+        return lock.withLock {
+            guard let s = sessions[Self.key(conversation, app.bundleIdentifier)],
+                  s.app == app, s.turn == turn, let c = conversations[conversation] else { return false }
+            return c.currentTurn == turn && !c.stopped && !c.stoppedApps.contains(app.bundleIdentifier)
+                && !c.endedTurns.contains(turn)
+        }
     }
 
     static let permissionsPending = ServiceError(.permissionsPending,

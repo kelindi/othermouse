@@ -20,7 +20,7 @@ function driver() {
       calls.push({ type, request });
       if (type === "ComputerUseIPCAppPolicyRequest") return { decision: "allowed", target: TEXTEDIT };
       if (type === "ComputerUseIPCListAppsRequest") return [{ displayName: "TextEdit", bundleIdentifier: "com.apple.TextEdit", isRunning: true, isFrontmost: false }];
-      if (type === "ComputerUseIPCAppGetSnapshotRequest") {
+      if (type === "ComputerUseIPCAppGetSnapshotRequest" || request.observe === "both" || request.observe === "ax") {
         return { app: { pid: 1, bundleIdentifier: "com.apple.TextEdit" }, snapshot: { text: "STATE", screenshot: { url: pathToFileURL(png).href, mimeType: "image/png" } }, appSpecificInstructions: "Hint." };
       }
       return { app: { pid: 1, bundleIdentifier: "com.apple.TextEdit" } };
@@ -69,6 +69,19 @@ describe("tcu tools", () => {
     expect(bad).toMatchObject({ isError: true, content: [{ type: "text", text: "Provide element_index or both x and y." }] });
     const list: any = await client.callTool({ name: "list_apps", arguments: {} });
     expect(list.content[0].text).toBe('[{"displayName":"TextEdit","id":"com.apple.TextEdit","isRunning":true}]');
+  });
+
+  it("returns AX alone or with the image from a single click request", async () => {
+    const { client, d } = await connect();
+    await client.callTool({ name: "get_app_state", arguments: { app: "TextEdit" } });
+    for (const observe of ["ax", "both"]) {
+      const result: any = await client.callTool({ name: "click", arguments: { app: "TextEdit", element_index: "4", observe } });
+      expect(result.content[0]).toEqual({ type: "text", text: "STATE" });
+      expect(result.content.length).toBe(observe === "ax" ? 1 : 2);
+      if (observe === "both") expect(result.content[1].type).toBe("image");
+      expect(d.calls.at(-1)?.request.observe).toBe(observe);
+    }
+    expect(d.calls.filter(c => c.type === "ComputerUseIPCAppGetSnapshotRequest")).toHaveLength(1);
   });
 
   it("an app is used without any prompt", async () => {

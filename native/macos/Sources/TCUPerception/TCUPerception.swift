@@ -3,6 +3,11 @@ import TCUProtocol
 
 /// AX snapshot, render, diff, refetch, screenshots.
 public enum TCUPerceptionModule {
+    /// Only for a just-settled action on a revalidated target.
+    public static func afterAction(_ ctx: RequestContext, observe: ComputerUseIPCAppPerformActionRequest.Observation) async throws -> ComputerUseIPCSnapshot {
+        try await Perception.snapshot(ctx, full: false, afterAction: observe).snapshot
+    }
+
     /// Registers this target's request handlers. Called once by TCUService at startup.
     public static func register(into router: RequestRouter) {
         router.register(ComputerUseIPCAppGetSnapshotRequest.self) { req, ctx in
@@ -23,9 +28,9 @@ enum Perception {
     }
 
     /// GetSnapshot / AppStart. The gate already resolved the app and started the session.
-    static func snapshot(_ ctx: RequestContext, full: Bool) async throws -> ComputerUseIPCSnapshotResult {
+    static func snapshot(_ ctx: RequestContext, full: Bool, afterAction: ComputerUseIPCAppPerformActionRequest.Observation? = nil) async throws -> ComputerUseIPCSnapshotResult {
         guard let app = ctx.app else { throw ServiceError(.invalidApp, "No target app") }
-        let obs = await AXSnapshotStore.shared.observe(app, full: full)
+        let obs = await AXSnapshotStore.shared.observe(app, full: full, afterAction: afterAction)
         var ref = app.ref
         ref.windowID = obs.windowID
         await AgentActivityHub.shared.post(.observed(ref))

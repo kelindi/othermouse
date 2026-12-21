@@ -24,6 +24,8 @@ public enum TCUPolicyModule {
 
         router.register(ComputerUseIPCAppModifyRequest.self) { req, ctx in
             guard let app = ctx.app else { return ComputerUseIPCEmptyResponse() }
+            try AppWriters.shared.acquire(app.pid)
+            defer { AppWriters.shared.release(app.pid) }
             await Foreground.modify(pid: app.pid, req.modification)
             return ComputerUseIPCEmptyResponse()
         }

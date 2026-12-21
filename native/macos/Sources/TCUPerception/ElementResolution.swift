@@ -32,6 +32,7 @@ public actor AXSnapshotStore {
         var elements: [Int: AXRenderedElement] = [:]
         var records: [String: AXElementRecord] = [:]
         var window: CapturedWindow?
+        var screenshotOwner: ResolvedApp?
         var lastAction: Date?
     }
     var apps: [pid_t: AppState] = [:]
@@ -78,6 +79,14 @@ public actor AXSnapshotStore {
     /// The window the latest snapshot of `app` was taken from (coordinate conversion, overlay, viewer).
     public func window(of app: ResolvedApp) async -> CapturedWindow? { apps[app.pid]?.window }
 
+    /// Ink requires an actual screenshot from the same session, not an AX-only fallback scale.
+    public func annotationWindow(of app: ResolvedApp) -> CapturedWindow? {
+        guard let state = apps[app.pid], state.screenshotOwner == app,
+              let observed = state.lastObserved, Date().timeIntervalSince(observed) < 60,
+              state.lastAction.map({ $0 <= observed }) ?? true else { return nil }
+        return state.window
+    }
+
     /// Waits for the UI to settle after an action and invalidates cached state.
     public func noteActionPerformed(in app: ResolvedApp) async {
         let now = Date()
@@ -94,9 +103,10 @@ public actor AXSnapshotStore {
     }
 
     /// Settle, capture the key window's AX tree and its screenshot, render (diff unless `full`).
-    func observe(_ app: ResolvedApp, full: Bool) async -> Observation {
+    func observe(_ app: ResolvedApp, full: Bool, afterAction: ComputerUseIPCAppPerformActionRequest.Observation? = nil) async -> Observation {
         enableAccessibilityIfNeeded(app)
-        await settle(app.pid, after: apps[app.pid]?.lastAction)
+        // Actions.perform has already waited for quiet (including the busy indicator).
+        if afterAction == nil { await settle(app.pid, after: apps[app.pid]?.lastAction) }
         if let w = AX.keyWindow(pid: app.pid), let wid = AX.windowID(w) { await StageManager.bringOnStageIfNeeded(w, windowID: wid, pid: app.pid) }
         var capturer = AXCapturer(pid: app.pid)
         let capture = capturer.capture()
@@ -111,13 +121,16 @@ public actor AXSnapshotStore {
         state.elements = Dictionary(revision.elements.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         state.records = capture.records
 
+        state.screenshotOwner = nil
         var shot: URL?
-        if let wid = capture.windowID, let el = capture.window, let frame = AX.frame(el),
+        if afterAction != .ax, let wid = capture.windowID, let el = capture.window, let frame = AX.frame(el),
            let image = await Screenshot.capture(windowID: wid, frame: frame) {
             shot = Screenshot.writePNG(image)
+            if shot != nil { state.screenshotOwner = app }
             state.window = CapturedWindow(windowID: wid, frame: frame, scale: CGFloat(image.width) / max(frame.width, 1))
         } else if let wid = capture.windowID, let el = capture.window, let frame = AX.frame(el) {
-            state.window = CapturedWindow(windowID: wid, frame: frame, scale: 1)
+            let scale = state.window.flatMap { $0.windowID == wid ? $0.scale : nil }
+            state.window = CapturedWindow(windowID: wid, frame: frame, scale: afterAction == .ax ? scale ?? 1 : 1)
         }
         apps[app.pid] = state
 

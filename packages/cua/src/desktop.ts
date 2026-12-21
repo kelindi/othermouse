@@ -1,3 +1,6 @@
+import { inkInput } from "./host/live/ink.js";
+import { trackLive, trackedDriver, trackedProviders } from "./host/live/metrics.js";
+import { LiveController } from "./host/live/controller.js";
 // The `desktop` host service: runs in the trusted host, checks every app-targeting call against
 // policy (forbidden and denied apps), and maps snake_case method inputs onto driver requests. Nothing here asks the
 // user for approval; the agent asks before sensitive steps (docs/confirmations.md).
@@ -45,6 +48,7 @@ export interface DesktopServiceOptions {
   driver?: Driver;
   target?: DesktopTarget;
   enableAudio?: boolean;
+  liveEnv?: NodeJS.ProcessEnv;
 }
 
 export function platformTarget(platform: string = process.platform): DesktopTarget {
@@ -134,8 +138,17 @@ export function createDesktopService(opts: DesktopServiceOptions = {}): HostServ
   const driver = opts.driver ?? new DriverClient();
   const target = opts.target ?? platformTarget();
   const audio = opts.enableAudio ?? process.env.TCU_ENABLE_AUDIO === "1";
+  const liveEnv = opts.liveEnv ?? process.env;
+  const metrics = liveEnv.TCU_LIVE_METRICS === "1";
+  const displays = liveEnv.TCU_LIVE_DISPLAYS === "1";
+  const live = new LiveController(metrics || displays ? trackedDriver(driver, displays) : driver,
+    liveEnv, metrics ? trackedProviders : undefined);
+  const inkEnv = opts.liveEnv ?? process.env;
+  const inkApps = new Set(inkEnv.TCU_LIVE_INK === "1"
+    ? inkEnv.TCU_LIVE_APPS?.split(",").map(id => id.trim()).filter(Boolean) : []);
   const methods = target === "mac"
-    ? [...MAC_METHODS, ...(audio ? AUDIO_METHODS : [])]
+    ? [...MAC_METHODS, ...(inkApps.size ? ["annotate_window"] : []), ...(live.enabled ? ["run_live", "steer_live"] : []),
+       ...(live.previewsEnabled ? ["preview_displays"] : []), ...(audio ? AUDIO_METHODS : [])]
     : [...DESKTOP_METHODS, ...(target === "windows" ? WINDOWS_EXTRA : [])];
 
   const linux = target === "linux" ? createLinuxDesktop(driver, (d, ctx, app) => checkApp(d, ctx as ExecContext, app)) : null;
@@ -159,7 +172,23 @@ export function createDesktopService(opts: DesktopServiceOptions = {}): HostServ
 
     // App-targeting: check policy, substitute the resolved path, tag the response.
     const policy = await checkApp(driver, ctx, String(input.app ?? ""));
+    if (method === "preview_displays") return live.preview(policy.target.bundleIdentifier, policy.target.appPath, ctx);
+    if (method === "steer_live") {
+      const { goal, expectedRevision, requestId } = input;
+      if (typeof goal !== "string" || typeof expectedRevision !== "number" || !Number.isSafeInteger(expectedRevision)
+        || (requestId !== undefined && typeof requestId !== "string")) throw new Error("Invalid steering request");
+      const accepted = live.steer(ctx.turn, requestId ?? ctx.execId, policy.target.bundleIdentifier, goal, expectedRevision);
+      return { accepted, ...(accepted && { revision: expectedRevision + 1 }) };
+    }
+    if (method === "run_live") {
+      const run = () => live.run(input, policy.target.bundleIdentifier, ctx, policy.target.appPath);
+      return metrics || displays ? trackLive(run, metrics) : run();
+    }
     const app = policy.target.appPath;
+    if (method === "annotate_window") {
+      if (!inkApps.has(policy.target.bundleIdentifier)) throw new Error("Annotations are disabled for this app.");
+      return driver.request("TCUAnnotationRequest", inkInput.parse({ ...input, app }), { turn, signal: ctx.signal });
+    }
     if (method === "get_app_state") {
       const r = await driver.request("ComputerUseIPCAppGetSnapshotRequest", { app, disableDiff: input.disableDiff === true }, { turn });
       return {
@@ -168,8 +197,24 @@ export function createDesktopService(opts: DesktopServiceOptions = {}): HostServ
         ...(r.appSpecificInstructions ? { appSpecificInstructions: r.appSpecificInstructions } : {}),
       };
     }
-    await driver.request("ComputerUseIPCAppPerformActionRequest", { app, action: macAction(method, input) }, { turn });
-    return null;
+    const observe = method === "click" ? input.observe : undefined;
+    if (observe !== undefined && observe !== "ax" && observe !== "both") {
+      throw new Error('click observe must be "ax" or "both".');
+    }
+    const action = macAction(method, input);
+    const result = await driver.request("ComputerUseIPCAppPerformActionRequest",
+      { app, action, ...(observe ? { observe } : {}) }, { turn });
+    if (!observe) return null;
+    // Older drivers ignore unknown fields. A separate get_app_state could relaunch
+    // an app the click closed. Let the caller decide whether to read again.
+    if (!result.snapshot) {
+      const reason = result.observationError ?? "The driver returned no state. Update Other Mouse or read the app state separately.";
+      return { observationError: "Click dispatched. Do not repeat the click. " + reason };
+    }
+    return {
+      app, bundleIdentifier: result.app.bundleIdentifier, text: result.snapshot.text,
+      screenshot: observe === "both" ? result.snapshot.screenshot ?? null : null,
+    };
   }
 
   return {
@@ -181,6 +226,8 @@ export function createDesktopService(opts: DesktopServiceOptions = {}): HostServ
       if (req?.type === "execute") return execute(String(req.method), (req.args?.[0] ?? {}) as Input, ctx);
       throw new Error(`Unsupported desktop request: ${String(req?.type)}`);
     },
+    async afterExec(ctx) { live.stop(ctx.turn, ctx.execId); },
+    async turnEnded(turn) { live.stop(turn); },
     classifyError: () => "cua_error",
   };
 }

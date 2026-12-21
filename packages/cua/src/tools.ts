@@ -1,3 +1,5 @@
+import { inkInput } from "./host/live/ink.js";
+import { goalInput, liveInput } from "./host/live/controller.js";
 // `tcu tools`: ten plain MCP tools over the native driver, same policy check as the REPL.
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
@@ -5,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
-import type { Driver } from "./driver.js";
+import type { Driver, DisplayPreview } from "./driver.js";
 import { macStateText } from "./kernel/bindings.js";
 import { readDoc } from "./kernel/emitter.js";
 import { createDesktopService, NEED_LOCATION, type ExecContext } from "./desktop.js";
@@ -14,7 +16,7 @@ export const ACTION_DONE = "Action completed. Call `get_app_state` to fetch the 
 const APP = z.string().describe("App name, full app path, or bundle identifier");
 const INDEX = z.string().describe("Element index from the latest get_app_state output");
 
-export interface ToolsServerOptions { driver?: Driver; turnIdleMs?: number }
+export interface ToolsServerOptions { driver?: Driver; liveEnv?: NodeJS.ProcessEnv; turnIdleMs?: number }
 
 type Extra = { _meta?: Record<string, unknown>; signal: AbortSignal; requestId: string | number };
 
@@ -24,7 +26,7 @@ export function createToolsServer(opts: ToolsServerOptions = {}): McpServer {
     // Nothing here asks the user for approval, so the model gets the rules for when to ask (the same ones the REPL shows).
     { instructions: "Other Mouse: computer use on this Mac. See and operate the user's native apps in the background while they keep their own pointer and focus. Use it when a task needs an app's UI or the user asks you to look at or do something on their computer; prefer a connector, API or CLI when one does the job. Read an app's accessibility tree and screenshot with get_app_state, then act on element indices from that output.\n\n" + readDoc("confirmations") },
   );
-  const desktop = createDesktopService({ driver: opts.driver, target: "mac", enableAudio: false });
+  const desktop = createDesktopService({ driver: opts.driver, liveEnv: opts.liveEnv, target: "mac", enableAudio: false });
   const seen = new Set<string>();
 
   // No turn hooks reach this server, so a turn is a burst of calls separated by TCU_TURN_IDLE_MS of quiet.
@@ -59,7 +61,7 @@ export function createToolsServer(opts: ToolsServerOptions = {}): McpServer {
       if ((method === "click" || method === "scroll") && input.element_index === undefined && (input.x === undefined || input.y === undefined)) {
         throw new Error(NEED_LOCATION);
       }
-      const result = await desktop.handleRpc({ type: "execute", method, args: [input] }, ctx);
+      const result = await desktop.handleRpc({ type: "execute", method: method === "run_live_goal" ? "run_live" : method, args: [input] }, ctx);
       return { content: await render(method, result), _meta: responseMeta };
     } catch (err) {
       return { content: [{ type: "text" as const, text: err instanceof Error ? err.message : String(err) }], isError: true };
@@ -67,8 +69,15 @@ export function createToolsServer(opts: ToolsServerOptions = {}): McpServer {
   }
 
   async function render(method: string, result: unknown) {
-    if (method === "list_apps") return [{ type: "text" as const, text: JSON.stringify(result) }];
-    if (method !== "get_app_state") return [{ type: "text" as const, text: ACTION_DONE }];
+    if (method === "preview_displays") return (result as DisplayPreview[]).flatMap(({ display, jpeg }) => [
+      { type: "text" as const, text: JSON.stringify(display) },
+      { type: "image" as const, data: jpeg, mimeType: "image/jpeg" },
+    ]);
+    if (method === "steer_live" || method === "list_apps" || method === "run_live" || method === "run_live_goal") return [{ type: "text" as const, text: JSON.stringify(result) }];
+    if (method !== "get_app_state" && !(method === "click" && result)) return [{ type: "text" as const, text: ACTION_DONE }];
+    if (result && typeof result === "object" && "observationError" in result) {
+      return [{ type: "text" as const, text: String(result.observationError) }];
+    }
     const r = result as { app: string; bundleIdentifier?: string; text: string; screenshot: { url: string; mimeType?: string } | null; appSpecificInstructions?: string };
     const content: ({ type: "text"; text: string } | { type: "image"; data: string; mimeType: string })[] = [
       { type: "text", text: macStateText(r, seen) },
@@ -89,12 +98,29 @@ export function createToolsServer(opts: ToolsServerOptions = {}): McpServer {
 
   tool("list_apps", "List apps on this Mac that are running or were used in the last two weeks, with their bundle identifiers.", {});
   tool("get_app_state",
-    "Start or continue controlling an app and return its current state: the accessibility tree as text (each element prefixed by its index) and a screenshot of its window. Call this first for every app in each turn, and again after acting to see the result. Later calls return a diff when that is shorter. The app is launched in the background if needed and never brought to the front.",
+    "Start or continue controlling an app and return its current state: the accessibility tree as text (each element prefixed by its index) and a screenshot of its window. Call this first for every app in each turn, and after actions that did not return state. Later calls return a diff when that is shorter. The app is launched in the background if needed and never brought to the front.",
     { app: APP });
+  if ((opts.liveEnv ?? process.env).TCU_LIVE_APPS?.split(",").some(id => id.trim())) {
+    if ((opts.liveEnv ?? process.env).TCU_LIVE_INK === "1") {
+      tool("annotate_window", "After get_app_state, show temporary click-through marks over an enabled, unobscured window. Use screenshot pixels from top left. Give top-left and bottom-right corners, or start and end for arrows. Underline follows the bottom edge. Only labels require text. Each call replaces the previous marks. Pass [] to clear. Defaults to 5 seconds.",
+        inkInput.shape);
+    }
+    const env = opts.liveEnv ?? process.env;
+    if (env.TCU_LIVE_IMAGES === "1" && env.TCU_LIVE_DISPLAYS === "1") {
+      tool("preview_displays", "After get_app_state, preview only the enabled window on each display. Each JPEG follows its normalized top-left window rectangle. Use a fresh full screenshot for clicks.", { app: APP });
+    }
+    tool("steer_live", "Change only the instruction of a pending run_live_goal in this turn. Supply its MCP request ID as text. Revision starts at 0. Rejection leaves the original goal in force.",
+      { app: APP, requestId: z.string().min(1), expectedRevision: z.number().int().nonnegative(), goal: z.string().trim().min(1).max(500) });
+    tool("run_live", "After get_app_state, press named buttons in an enabled test app. Supply only reversible, authorized choices. One choice is exact, multiple let a configured selector decide. Images share the window with the selector. Verify results with get_app_state and never repeat uncertain actions.",
+      { app: APP, ...liveInput.shape });
+    tool("run_live_goal", "After get_app_state, pursue a goal in an enabled test app. List only reversible authorized controls. A sole eligible label is pressed automatically. The selector chooses among multiple allowed labels. Set undoLabel only for an allowed control that appears alone after a rejected choice and restores the previous options. Stop when the unique until control appears. Images share the window with configured selectors. Verify the outcome and never repeat uncertain actions.",
+      { app: APP, ...goalInput.shape });
+  }
   tool("click",
     "Click an element by index, or a point in screenshot pixel coordinates (origin at the window's top-left). Prefer element indices.",
     {
       app: APP, element_index: INDEX.optional(),
+      observe: z.enum(["ax", "both"]).optional().describe("Return updated accessibility text (ax) or text and an available screenshot (both) with this click. Check the result before acting again."),
       x: z.number().describe("X in screenshot pixels").optional(), y: z.number().describe("Y in screenshot pixels").optional(),
       click_count: z.number().int().describe("Number of clicks; 2 for a double click").default(1),
       mouse_button: z.enum(["left", "right", "middle"]).default("left"),

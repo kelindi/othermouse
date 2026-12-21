@@ -2,6 +2,7 @@ import AppKit
 import ApplicationServices
 import CoreGraphics
 import TCUProtocol
+import TCUPerception
 
 /// The process and window synthetic events are addressed to. `frame` is in global points, top-left origin.
 struct EventTarget: Sendable {
@@ -78,6 +79,22 @@ enum Synth {
         e.setIntegerValueField(CGEventField(rawValue: 92)!, value: Int64(target.windowID))
         SPI.setWindowLocation?(e, local)
         return e
+    }
+
+    /// Build both halves before posting. Never switch dispatch routes after sending input.
+    static func pressLiveButton(_ button: LiveButton) throws {
+        let target = EventTarget(pid: button.pid, windowID: button.windowID, frame: button.bounds)
+        let number = counter.next()
+        guard let down = mouseEvent(.leftMouseDown, at: button.point, target: target, eventNumber: number),
+              let up = mouseEvent(.leftMouseUp, at: button.point, target: target, eventNumber: number) else {
+            throw ServiceError(.accessibilityError, "Unable to construct button press.")
+        }
+        down.setIntegerValueField(.eventSourceUserData, value: button.tag)
+        up.setIntegerValueField(.eventSourceUserData, value: button.tag)
+        var timing = LiveTiming()
+        post(down, to: button.pid)
+        post(up, to: button.pid)
+        timing.record("buttonPost")
     }
 
     /// `clickCount` down/up pairs, each pair sharing one event number, held `hold` seconds.

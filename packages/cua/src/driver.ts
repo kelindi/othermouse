@@ -32,7 +32,7 @@ export interface IPCAppPolicyResult {
 export interface IPCScreenshot { url: string; mimeType: string }
 export interface IPCSnapshot { text: string; screenshot?: IPCScreenshot | null }
 export interface IPCSnapshotResult { app: IPCApp; snapshot: IPCSnapshot; appSpecificInstructions?: string | null }
-export interface IPCActionResult { app: IPCApp; snapshot?: IPCSnapshot | null }
+export interface IPCActionResult { app: IPCApp; snapshot?: IPCSnapshot | null; observationError?: string | null }
 export type IPCLocation = { elementID: { _0: string } } | { coordinate: { _0: [number, number] } };
 export type IPCAction =
   | { click: { at: IPCLocation; mouseButton: number; clickCount: number; duration?: number; key?: string } }
@@ -46,8 +46,18 @@ export type IPCAction =
   | { paste: { text: string; format: "text" | "md" | "html" } };
 export interface PermissionsStatus { accessibility: boolean; screenRecording: boolean }
 
+export type DisplayRegion = { id: number; x: number; y: number; width: number; height: number; scale: number };
+export type DisplayPreview = { display: DisplayRegion; jpeg: string };
+
 /** requestType → [request, response]. */
 export interface DriverRequests {
+  TCUAnnotationRequest: [import("./host/live/ink.js").InkRequest, Record<string, never>];
+  TCULiveRequest: [{
+    app: string; session: string; operation: "begin" | "observe" | "press" | "changed" | "advance" | "applePlan" | "appleChoice";
+    goal?: string; options?: string[]; nativeButtons?: boolean; displayContext?: boolean; previews?: boolean;
+    images?: boolean; revision?: string; index?: number; label?: string;
+  }, { displays?: DisplayRegion[]; previews?: DisplayPreview[]; selected?: string[]; windowID?: number; revision?: string; fingerprint?: string; options?: string[]; image?: string; rejectedBeforePress?: boolean; changed?: boolean }];
+  TCULiveCloseRequest: [{ session: string }, Record<string, never>];
   ComputerUseIPCListAppsRequest: [Record<string, never>, IPCDiscoveredApp[]];
   ComputerUseIPCFrontmostWindowRequest: [Record<string, never>, { bundleIdentifier: string; name: string; windowTitle?: string | null }];
   ComputerUseIPCAppPolicyRequest: [{ app: string }, IPCAppPolicyResult];
@@ -55,7 +65,7 @@ export interface DriverRequests {
   ComputerUseIPCAppStartRequest: [{ app: string }, IPCSnapshotResult];
   ComputerUseIPCAppStopRequest: [{ app: string }, Record<string, never>];
   ComputerUseIPCAppModifyRequest: [{ app: string; modification: "activate" | "deactivate" }, Record<string, never>];
-  ComputerUseIPCAppPerformActionRequest: [{ app: string; action: IPCAction }, IPCActionResult];
+  ComputerUseIPCAppPerformActionRequest: [{ app: string; action: IPCAction; observe?: "ax" | "both" }, IPCActionResult];
   ComputerUseIPCStartAudioRecordingRequest: [{ maxDurationMilliseconds?: number }, Record<string, never>];
   ComputerUseIPCStopAudioRecordingRequest: [Record<string, never>, { url: string }];
   ComputerUseIPCTurnEndedRequest: [{ threadID: string; turnID?: string }, Record<string, never>];
@@ -68,7 +78,7 @@ export interface TurnMetadata {
   thread_id?: string; session_id?: string; turn_id?: string; call_id?: string; item_id?: string;
   model?: string; reasoning_effort?: string; turn_started_at_unix_ms?: number;
 }
-export interface RequestOptions { turn?: TurnMetadata | null; timeoutMs?: number }
+export interface RequestOptions { signal?: AbortSignal; turn?: TurnMetadata | null; timeoutMs?: number }
 
 /** The surface the desktop service needs; tests substitute fakes. */
 export interface Driver {
@@ -185,7 +195,9 @@ export class DriverClient implements Driver {
   request(type: string, request: unknown, opts: RequestOptions = {}): Promise<unknown> {
     return this.#enqueue(async () => {
       const timeoutMs = opts.timeoutMs ?? this.#timeoutMs;
+      opts.signal?.throwIfAborted();
       const socket = await this.#connect();
+      opts.signal?.throwIfAborted();
       return this.#roundTrip(socket, "request", {
         clientApiVersion: IPC_API_VERSION,
         requestType: type,

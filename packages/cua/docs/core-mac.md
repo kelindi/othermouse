@@ -49,6 +49,17 @@ interface Target {
 }
 
 interface App extends Target {
+  // Optional test-app pilot. Use only for authorized reversible choices. Verify the result with getAXState.
+  // Multiple labels allow a configured selector to decide. Images share the full window with that selector.
+  // With a goal, a sole visible allowed control is pressed automatically. A unique until label ends the run.
+  // These optional operations require the corresponding host features. Coordinates use the latest screenshot.
+  // Per-display window thumbnails. Use a fresh full screenshot for clicks and annotations.
+  previewDisplays?(options?: ObservationOptions): Promise<{ display: { id: number; x: number; y: number; width: number; height: number; scale: number }; screenshot: Uint8Array }[]>;
+  annotate?(marks: { kind: "arrow" | "underline" | "box" | "ellipse" | "label"; x: number; y: number; x2: number; y2: number; color?: "blue" | "orange" | "red" | "green"; text?: string }[], options?: { durationMs?: number }): Promise<unknown>;
+  steerLive?(goal: string, expectedRevision: number): Promise<{ accepted: boolean; revision?: number }>;
+  runLive?(plan: { goal: string; choices: string[] }[] | { goal: string; allowedLabels: string[]; until: string; undoLabel?: string; taskId?: string; effects?: { after: string; appears: string }[]; maxActions?: number }, options?: ObservationOptions & { images?: boolean; timeoutMs?: number }): Promise<{ status: "completed" | "dispatched" | "needs_review" | "interrupted" | "uncertain"; actions: { label: string; route: string; elapsedMs: number; effect?: string; recoveredAck?: boolean; goalRevision?: number }[]; pending?: string; missingEffect?: string; metrics?: Record<string, unknown>; displays?: { id: number; scale: number; x: number; y: number; width: number; height: number }[] }>;
+  click(target: number | Vec2, options: ClickOptions & ObservationOptions & { observe: "ax" | "both" }): Promise<{ state: string; screenshot?: Uint8Array } | { observationError: string }>;
+  click(target: number | Vec2, options?: ClickOptions): Promise<void>;
   typeText(text: string): Promise<void>; // types at the current focus
   pressKey(key: string, options?: { durationMs?: number }): Promise<void>;
   paste(text: string, options?: PasteOptions): Promise<void>;
@@ -99,6 +110,8 @@ Some tabs (MCP App pages among them) are DOM-only: `getAXState()` returns a DOM 
 State is accessibility text, one element per line, each with an index. Indices belong to the state they came from: after acting, read again and use the new ones. When a diff is shorter than the full tree you get a diff: `~` changed, `+` added, `-` (or a summary of IDs) removed. Pass `{ disableDiffing: true }` when you need the whole tree again, for example after a screenshot-only read and before relying on indices.
 
 Reads wait for the UI to settle, so never sleep or `setTimeout` before one. If a read reports no change, act before reading again; take a screenshot only when you know the text is missing something.
+
+For a native app click that needs verification, use `await app.click(12, { observe: "ax" })`. This prints and returns the updated accessibility state. Use `"both"` to include a screenshot when available. Use the returned indices for the next step. An `observationError` means the click was dispatched but state was unavailable. Do not repeat the click. Respect any stop message.
 
 Put a run of predictable actions and the read that checks them in one `js` call:
 
