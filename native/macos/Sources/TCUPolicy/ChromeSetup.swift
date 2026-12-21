@@ -71,10 +71,13 @@ enum ChromeSetup {
             await act(ref, load) { AXUIElementPerformAction(load, kAXPressAction as CFString) }
             let selectButton = { find(window) { str($0, kAXRoleAttribute) == "AXButton" && ["Select", "Open"].contains(str($0, kAXTitleAttribute)) } }
             let select = try await wait("the folder picker", selectButton)
-            try key(5, [.maskCommand, .maskShift])  // ⌘⇧G: Go to Folder
+            try await Task.sleep(for: .milliseconds(350))
+            try PickerInput.openPathField {
+                guard !cancelled, isFront else { throw Failure("Chrome setup stopped.") }
+            }
             let field = try await wait("Go to Folder") { () -> AXUIElement? in
                 guard let f = attr(AXUIElementCreateSystemWide(), kAXFocusedUIElementAttribute) as! AXUIElement?,
-                      ["AXTextField", "AXComboBox"].contains(str(f, kAXRoleAttribute)) else { return nil }
+                      str(f, kAXIdentifierAttribute) == "PathTextField" else { return nil }
                 return f
             }
             AXUIElementSetAttributeValue(field, kAXValueAttribute as CFString, extensionDir.path as CFString)
@@ -248,5 +251,25 @@ enum ChromeSetup {
         guard let pv = attr(e, kAXPositionAttribute), let sv = attr(e, kAXSizeAttribute),
               AXValueGetValue(pv as! AXValue, .cgPoint, &p), AXValueGetValue(sv as! AXValue, .cgSize, &s) else { return nil }
         return CGPoint(x: p.x + s.width / 2, y: p.y + s.height / 2)
+    }
+}
+
+/// An absolute path starts with a slash. macOS opens the path sheet for that
+/// character without invoking any user-remappable keyboard shortcut.
+@MainActor
+enum PickerInput {
+    static func openPathField(check: () throws -> Void) throws {
+        let source = CGEventSource(stateID: .hidSystemState)
+        guard let down = CGEvent(keyboardEventSource: source, virtualKey: 44, keyDown: true),
+              let up = CGEvent(keyboardEventSource: source, virtualKey: 44, keyDown: false) else {
+            throw ChromeSetup.Failure("Couldn’t enter a path in the file picker.")
+        }
+        var slash: UniChar = 0x2f
+        try check()
+        for event in [down, up] {
+            event.flags = []
+            event.keyboardSetUnicodeString(stringLength: 1, unicodeString: &slash)
+            event.post(tap: .cghidEventTap)
+        }
     }
 }

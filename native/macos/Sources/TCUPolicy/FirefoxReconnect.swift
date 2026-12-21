@@ -212,10 +212,15 @@ final class FirefoxReconnect: ObservableObject {
         let panel = try await wait(app, "the add-on picker") {
             window().flatMap { text($0, "AXIdentifier") == "open-panel" && text($0, "AXDescription").contains("manifest.json") ? $0 : nil }
         }
+        // The open panel is visible before its file list can receive text.
+        _ = try await wait(app, "the file list") {
+            focus().flatMap { ["AXList", "AXOutline", "AXTable", "AXBrowser", "AXGrid"].contains(text($0, "AXRole")) ? $0 : nil }
+        }
+        try await Task.sleep(for: .milliseconds(250))
         guard window() == panel, attr(panel, "AXParent") as! AXUIElement? == win else {
             throw Failure("The Firefox picker changed.")
         }
-        try key(app, 5, [.maskCommand, .maskShift])
+        try PickerInput.openPathField { try check(app) }
         let path = try await wait(app, "Go to Folder") {
             focus().flatMap { text($0, "AXIdentifier") == "PathTextField" ? $0 : nil }
         }
