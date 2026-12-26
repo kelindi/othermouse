@@ -41,6 +41,8 @@ let package = Package(
             linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks"])]
         ),
         .executableTarget(name: "TCUClient", dependencies: ["TCUProtocol", "TCUIPC"]),
+        // Standalone fake-environment regression runner; does not launch the driver or real apps.
+        .executableTarget(name: "SpatialPolicySmoke", dependencies: ["TCUPolicy", "TCUProtocol"]),
         // SecurityAgent mechanism; wrapped into TCULockScreen.bundle by the Makefile.
         .target(name: "TCULockScreenPlugin"),
 

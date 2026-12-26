@@ -7,6 +7,12 @@ public struct AppTarget: Sendable, Equatable {
     public var bundleIdentifier: String
     public var appPath: String
     public var displayName: String
+
+    public init(bundleIdentifier: String, appPath: String, displayName: String) {
+        self.bundleIdentifier = bundleIdentifier
+        self.appPath = appPath
+        self.displayName = displayName
+    }
 }
 
 /// App resolution and the ListApps inventory.

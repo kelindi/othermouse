@@ -20,6 +20,8 @@ public final class PolicyEngine: @unchecked Sendable {
         public var showPermissionsWindow: @Sendable () async -> Void
         /// The apps hosting the sending process (its terminal, editor or agent app): forbidden for it.
         public var agentHosts: @Sendable (Int32) -> [HostApp]
+        /// Process-level foreground signal: conservative when window identity is unavailable.
+        public var frontmostPID: @Sendable () -> Int32?
 
         public init(permissions: @escaping @Sendable () -> TCUPermissionsStatus,
                     screenLocked: @escaping @Sendable () -> Bool,
@@ -28,11 +30,12 @@ public final class PolicyEngine: @unchecked Sendable {
                     launch: @escaping @Sendable (AppTarget, _ conversation: String) async throws -> Int32,
                     permissionsWindowOpen: @escaping @Sendable () async -> Bool,
                     showPermissionsWindow: @escaping @Sendable () async -> Void,
-                    agentHosts: @escaping @Sendable (Int32) -> [HostApp] = { _ in [] }) {
+                    agentHosts: @escaping @Sendable (Int32) -> [HostApp] = { _ in [] },
+                    frontmostPID: @escaping @Sendable () -> Int32? = { nil }) {
             self.permissions = permissions; self.screenLocked = screenLocked; self.resolve = resolve
             self.runningPID = runningPID; self.launch = launch
             self.permissionsWindowOpen = permissionsWindowOpen; self.showPermissionsWindow = showPermissionsWindow
-            self.agentHosts = agentHosts
+            self.agentHosts = agentHosts; self.frontmostPID = frontmostPID
         }
     }
 
@@ -74,11 +77,49 @@ public final class PolicyEngine: @unchecked Sendable {
     private var sessions: [String: Session] = [:]   // key: conversation + "\n" + bundleId
     private var conversations: [String: Conversation] = [:]
     private var displayAssertion: IOPMAssertionID?
+    private let holdDisplayAwake: Bool
 
     /// The desk viewer's "click to control" (TCUViewer); a fresh one in tests.
     public var userControl = UserControl.shared
     /// How long an action waits for the user to let go of the app before it fails (capped by the request deadline).
     public var userControlWait: TimeInterval = 30
+    /// Opt-in; does not replace existing pause, viewer ownership or app-policy checks.
+    /// Foreground process is deliberately conservative, even when two windows share it.
+    public var yieldToForegroundUser = ProcessInfo.processInfo.environment["TCU_SPATIAL_YIELD"] == "1"
+    /// Optional additional per-action native review; never substitutes for existing host policies.
+    public var reviewSpatialIntent = ProcessInfo.processInfo.environment["TCU_SPATIAL_REVIEW"] == "1"
+    public var reviewSpatialAction: (@Sendable (String, String, Date) async -> Bool)? = { app, action, deadline in
+        await ConsentPanel.confirm(title: "Review next action", question: "Other Mouse wants to use \(app).",
+            detail: action, allow: "Allow this action", deadline: deadline)
+    }
+    static func spatialActionLabel(_ typeName: String, request: Data) -> String? {
+        if typeName == ComputerUseIPCAppModifyRequest.typeName,
+           let r = try? JSONDecoder().decode(ComputerUseIPCAppModifyRequest.self, from: request) {
+            return r.modification == .activate ? "Bring this app to the foreground" : "Deactivate this app"
+        }
+        guard typeName == ComputerUseIPCAppPerformActionRequest.typeName,
+              let r = try? JSONDecoder().decode(ComputerUseIPCAppPerformActionRequest.self, from: request) else { return nil }
+        // Action type only. Do not put pasted or typed private content in a transient system panel.
+        switch r.action {
+        case .click: return "Click a control or coordinate"
+        case .performSecondaryAction: return "Invoke a secondary UI action"
+        case .setValue: return "Change the value of a control"
+        case .selectText: return "Select text"
+        case .scroll: return "Scroll the target UI"
+        case .drag: return "Drag within the app"
+        case .pressKey: return "Send a keyboard shortcut or key"
+        case .type: return "Type text into the app"
+        case .paste: return "Paste text into the app"
+        @unknown default: return nil
+        }
+    }
+
+    func userOwnsForeground(_ app: ResolvedApp) -> Bool {
+        // No foreground signal is not evidence that the user has handed control back.
+        guard yieldToForegroundUser else { return false }
+        guard let foreground = env.frontmostPID() else { return true }
+        return foreground == app.pid
+    }
     /// Set by the lock-screen feature: try an auto-unlock for this conversation; true when unlocked.
     public var screenUnlocker: (@Sendable (_ conversationID: String) async -> Bool)?
     /// Called (on any thread) with the new session count whenever sessions start or end.
@@ -87,8 +128,8 @@ public final class PolicyEngine: @unchecked Sendable {
     public var onUserStopped: (@Sendable () -> Void)?
     public var onUserResumed: (@Sendable () -> Void)?
 
-    public init(environment: Environment, hub: AgentActivityHub = .shared) {
-        self.env = environment; self.hub = hub
+    public init(environment: Environment, hub: AgentActivityHub = .shared, holdDisplayAwake: Bool = true) {
+        self.env = environment; self.hub = hub; self.holdDisplayAwake = holdDisplayAwake
     }
 
     public var activeSessions: [Session] { lock.withLock { Array(sessions.values) } }
@@ -100,6 +141,11 @@ public final class PolicyEngine: @unchecked Sendable {
     public func gate(typeName: String, request: Data, context: RequestContext) async throws -> RequestContext {
         guard Self.gatedTypes.contains(typeName) else { return context }
         if PauseState.isPaused { throw ServiceError(.userStoppedSession, PauseState.message) }  // status menu → Pause
+        let observationOnly = context.isPostActionObservation
+        if observationOnly && typeName != ComputerUseIPCAppPerformActionRequest.typeName {
+            throw ServiceError(.invalidRequest, "Observation-only context cannot dispatch input.")
+        }
+        let acting = Self.actingTypes.contains(typeName) && !observationOnly
         let conversation = context.turn?.conversationID ?? "default"
         let turn = context.turn?.turnID ?? "default"
 
@@ -149,6 +195,9 @@ public final class PolicyEngine: @unchecked Sendable {
             throw ServiceError(.appNotAllowed, AppPolicy.hostRefusal(host))
         }
 
+        if reviewSpatialIntent && typeName == TCULiveRequest.typeName {
+            throw ServiceError(.userStoppedSession, "Live requests are disabled while per-action review is enabled. Use individual native actions.")
+        }
         if live {
             let policy = AppPolicy.evaluate(target, hosts: hosts)
             guard policy.decision == .allowed, AppPolicy.supportsLive(target.bundleIdentifier) else {
@@ -194,19 +243,42 @@ public final class PolicyEngine: @unchecked Sendable {
                               displayName: target.displayName, session: conversation)
         }
 
+        // Post-action observations revalidate the exact app and session, but never
+        // request consent again for a mutation that has already completed.
+        if observationOnly && context.app != app {
+            throw ServiceError(.invalidApp, "Target changed before observation.")
+        }
+        // Refuse before dispatch, rather than silently replaying an action later.
+        if (acting || live) && userOwnsForeground(app) {
+            throw ServiceError(.userStoppedSession, "The target app is in the foreground. Wait for the user to leave it and re-observe before any action.")
+        }
         if live && (userControl.isControlling(app.pid) || !canContinueLive(app: app, turn: turn)) {
             throw ServiceError(.userStoppedSession, "Live session interrupted. Wait for handback and observe again.")
         }
         // 6. The user stepped in through the desk viewer: actions on that app wait until they let go (bounded by
         // the request's deadline), so the agent never fights the user's own clicks and keys.
-        if Self.actingTypes.contains(typeName), userControl.isControlling(app.pid) {
+        if acting, userControl.isControlling(app.pid) {
             let limit = min(Date().addingTimeInterval(userControlWait), (context.deadline ?? .distantFuture) - 1)
             guard await userControl.waitUntilReleased(app.pid, deadline: limit) else {
                 throw ServiceError(.unknownError, DeskText.userIsControlling(app.displayName))
             }
         }
 
-        // 7.
+        // 7. The viewer wait and consent prompt both suspend this request. Revalidate
+        // the exact session, target PID and current ownership before and after review.
+        // Approval is not permission to act on a replacement process or stale turn.
+        let spatialAction = (yieldToForegroundUser || reviewSpatialIntent) && acting
+        if spatialAction && !canDispatchSpatialAction(app: app, target: target, turn: turn, deadline: context.deadline) {
+            throw ServiceError(.userStoppedSession, "Target or ownership changed. Observe again before retrying.")
+        }
+        if reviewSpatialIntent && acting {
+            let deadline = min(context.deadline ?? .distantFuture, Date().addingTimeInterval(30))
+            guard let description = Self.spatialActionLabel(typeName, request: request),
+                  let review = reviewSpatialAction, await review(app.displayName, description, deadline),
+                  canDispatchSpatialAction(app: app, target: target, turn: turn, deadline: deadline) else {
+                throw ServiceError(.userStoppedSession, "Action not approved or session changed. Observe again before retrying.")
+            }
+        }
         lock.withLock { sessions[key]?.lastActivity = Date() }
         var gated = context
         gated.app = app
@@ -214,11 +286,16 @@ public final class PolicyEngine: @unchecked Sendable {
         return gated
     }
 
+    private func canDispatchSpatialAction(app: ResolvedApp, target: AppTarget, turn: String, deadline: Date?) -> Bool {
+        (deadline.map { Date() < $0 } ?? true) && env.runningPID(target) == app.pid
+            && canContinueLive(app: app, turn: turn)
+    }
+
     /// Synchronous last check at the native input boundary, after any outstanding AX calls.
     public func canContinueLive(app: ResolvedApp, turn: String) -> Bool {
         let perms = env.permissions()
         guard perms.accessibility, perms.screenRecording, let conversation = app.session, !PauseState.isPaused, !env.screenLocked(),
-              !userControl.isControlling(app.pid) else { return false }
+              !userControl.isControlling(app.pid), !userOwnsForeground(app) else { return false }
         return lock.withLock {
             guard let s = sessions[Self.key(conversation, app.bundleIdentifier)],
                   s.app == app, s.turn == turn, let c = conversations[conversation] else { return false }
@@ -297,6 +374,7 @@ public final class PolicyEngine: @unchecked Sendable {
 
     /// Must hold `lock`. While ≥ 1 session exists, keep the display awake.
     private func updateDisplayAssertion() {
+        guard holdDisplayAwake else { return }
         if !sessions.isEmpty && displayAssertion == nil {
             var id: IOPMAssertionID = 0
             if IOPMAssertionCreateWithName(kIOPMAssertionTypePreventUserIdleDisplaySleep as CFString,
@@ -383,7 +461,8 @@ extension PolicyEngine.Environment {
         launch: { target, conversation in try await launchHidden(target, conversation: conversation) },
         permissionsWindowOpen: { await MainActor.run { PermissionsWindowController.shared.isOpen || OnboardingWindowController.shared.isOpen } },
         showPermissionsWindow: { await PermissionsWindowController.shared.show() },
-        agentHosts: { AgentHosts.apps(of: $0) }
+        agentHosts: { AgentHosts.apps(of: $0) },
+        frontmostPID: { NSWorkspace.shared.frontmostApplication?.processIdentifier }
     )
 
     /// Opens the app hidden and inactive, waits up to 10 s for a window, then unhides it without activating.

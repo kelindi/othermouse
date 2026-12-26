@@ -6,6 +6,10 @@ public enum TCUActionsModule {
     /// Registers this target's request handlers. Called once by TCUService at startup.
     public static func register(into router: RequestRouter) {
         router.register(ComputerUseIPCAppPerformActionRequest.self) { [weak router] request, ctx in
+            // The observation-only context must never be used to execute an action.
+            guard !ctx.isPostActionObservation else {
+                throw ServiceError(.invalidRequest, "Observation-only context cannot dispatch input.")
+            }
             guard let app = ctx.app else {
                 throw ServiceError(.runningApplicationNotFound, "Could not find a running application for '\(request.app)'.")
             }
@@ -28,7 +32,7 @@ public enum TCUActionsModule {
             try Task.checkCancellation()
             guard let gate = router?.gate else { throw ServiceError(.noActiveSession, "No policy gate") }
             let data = try JSONEncoder().encode(request)
-            let checked = try await gate(ComputerUseIPCAppPerformActionRequest.typeName, data, context)
+            let checked = try await gate(ComputerUseIPCAppPerformActionRequest.typeName, data, context.forPostActionObservation())
             guard checked.app == app else { throw ServiceError(.invalidApp, "Target changed") }
             try Task.checkCancellation()
             let snapshot = try await TCUPerceptionModule.afterAction(checked, observe: mode)

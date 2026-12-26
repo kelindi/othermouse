@@ -66,6 +66,7 @@ private final class Flags: @unchecked Sendable {
     var windowShown = 0
     var hosts: [HostApp] = []
     var resumed = false
+    var frontmostPID: Int32?
 }
 
 private func makeEngine(_ flags: Flags = Flags()) -> PolicyEngine {
@@ -85,8 +86,8 @@ private func makeEngine(_ flags: Flags = Flags()) -> PolicyEngine {
         launch: { _, _ in 4242 },
         permissionsWindowOpen: { false },
         showPermissionsWindow: { flags.windowShown += 1 },
-        agentHosts: { _ in flags.hosts })
-    return PolicyEngine(environment: env, hub: AgentActivityHub())
+        agentHosts: { _ in flags.hosts }, frontmostPID: { flags.frontmostPID })
+    return PolicyEngine(environment: env, hub: AgentActivityHub(), holdDisplayAwake: false)
 }
 
 private let getSnapshot = ComputerUseIPCAppGetSnapshotRequest.typeName
@@ -937,4 +938,35 @@ private func alive(_ pid: Int32) -> Bool { true }
     for _ in 0..<30 where changes == 0 { try await Task.sleep(for: .milliseconds(100)) }
     #expect(changes > 0)
     _ = watcher
+}
+
+@Test func spatialForegroundYieldAllowsReadsButRefusesActions() async throws {
+    let flags = Flags()
+    let engine = makeEngine(flags)
+    engine.yieldToForegroundUser = true
+    flags.frontmostPID = 4242
+    let ctx = try await gate(engine, getSnapshot)
+    #expect(ctx.app?.pid == 4242)
+    #expect(await code { try await gate(engine, perform) } == .userStoppedSession)
+    if let app = ctx.app { #expect(!engine.canContinueLive(app: app, turn: "t1")) }
+    flags.frontmostPID = 9999
+    #expect(try await gate(engine, perform).app?.pid == 4242)
+    flags.frontmostPID = 4242
+    engine.yieldToForegroundUser = false
+    #expect(try await gate(engine, perform).app?.pid == 4242)
+}
+
+@Test func spatialActionPreviewIsOneRequestAndFailClosed() async throws {
+    let engine = makeEngine()
+    engine.reviewSpatialIntent = true
+    _ = try await gate(engine, getSnapshot)
+    let ctx = RequestContext(senderPID: 1, turn: TurnMetadata(sessionID: "s-1", turnID: "t1"))
+    let request = try JSONEncoder().encode(ComputerUseIPCAppPerformActionRequest(app: "TextEdit", action: .type("test")))
+    #expect(PolicyEngine.spatialActionLabel(perform, request: request) == "Type text into the app")
+    engine.reviewSpatialAction = { _, _, _ in false }
+    #expect(await code { try await engine.gate(typeName: perform, request: request, context: ctx) } == .userStoppedSession)
+    engine.reviewSpatialAction = { app, action, _ in app == "TextEdit" && action == "Type text into the app" }
+    #expect(try await engine.gate(typeName: perform, request: request, context: ctx).app?.pid == 4242)
+    engine.reviewSpatialAction = nil
+    #expect(await code { try await engine.gate(typeName: perform, request: request, context: ctx) } == .userStoppedSession)
 }

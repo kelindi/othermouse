@@ -63,6 +63,15 @@ public struct RequestContext: Sendable {
     public var deadline: Date?
     /// Set by the gate for app-targeting requests; nil otherwise.
     public var app: ResolvedApp?
+    /// Internal-only marker for an observation following an already-dispatched
+    /// action. RequestContext is not decoded from the wire.
+    public private(set) var isPostActionObservation = false
+
+    public func forPostActionObservation() -> RequestContext {
+        var copy = self
+        copy.isPostActionObservation = true
+        return copy
+    }
 
     public init(senderPID: Int32, turn: TurnMetadata? = nil, deadline: Date? = nil, app: ResolvedApp? = nil) {
         self.senderPID = senderPID; self.turn = turn; self.deadline = deadline; self.app = app
