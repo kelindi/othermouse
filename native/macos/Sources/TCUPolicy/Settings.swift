@@ -15,21 +15,27 @@ public final class SettingsWindowController: NSObject, NSWindowDelegate {
 
     let model = SettingsModel()
     private var window: NSWindow?
+    private var isLocalPreview = false
     /// While the window is open: the Chrome row follows Chrome's files as Chrome writes them.
     private var chromeWatcher: ChromeFilesWatcher?
 
     public var isOpen: Bool { window?.isVisible == true }
 
-    func show(page: SettingsPage) {
+    func show(page: SettingsPage, localPreview: Bool = false) {
         model.page = page
+        show(localPreview: localPreview)
+    }
+    func show(localPreview: Bool) {
+        isLocalPreview = localPreview
+        model.localPreview = localPreview
         show()
     }
 
     public func show() {
         let first = window == nil
         if first { build() }
-        model.reload()
-        if chromeWatcher == nil {
+        if first || !isLocalPreview { model.reload() }
+        if chromeWatcher == nil && !isLocalPreview {
             let model = model
             chromeWatcher = ChromeFilesWatcher(userData: model.perms.home.appendingPathComponent(ChromeProfiles.userDataDir(bundleID: ChromeSetup.bundleID))) {
                 MainActor.assumeIsolated { model.reloadChrome() }
@@ -37,8 +43,8 @@ public final class SettingsWindowController: NSObject, NSWindowDelegate {
         }
         installMainMenu()
         guard let window else { return }
-        if first, !window.setFrameUsingName("TCUSettings") { window.center() }
-        window.setFrameAutosaveName("TCUSettings")
+        if first, !window.setFrameUsingName(isLocalPreview ? "TCUPreviewSettings" : "TCUSettings") { window.center() }
+        window.setFrameAutosaveName(isLocalPreview ? "TCUPreviewSettings" : "TCUSettings")
         if height > 0 { fit(height) }  // a restored frame may be stale
         window.makeKeyAndOrderFront(nil)
         window.orderFrontRegardless()  // cooperative activation may refuse when a CLI asked
@@ -58,7 +64,7 @@ public final class SettingsWindowController: NSObject, NSWindowDelegate {
             fit(h)
         }
         window.styleMask = [.titled, .closable, .miniaturizable, .fullSizeContentView]
-        window.title = PolicyStyle.productName
+        window.title = PolicyStyle.productName + (isLocalPreview ? " · Local preview" : "")
         window.titleVisibility = .visible
         window.titlebarAppearsTransparent = true
         window.isMovableByWindowBackground = true
@@ -82,7 +88,7 @@ public final class SettingsWindowController: NSObject, NSWindowDelegate {
     }
 
     /// Back from System Settings (permissions) or a hand edit: pick up the current state.
-    public func windowDidBecomeKey(_ notification: Notification) { model.reload() }
+    public func windowDidBecomeKey(_ notification: Notification) { if !isLocalPreview { model.reload() } }
 
     public func windowWillClose(_ notification: Notification) {
         chromeWatcher = nil
@@ -114,9 +120,9 @@ public final class SettingsWindowController: NSObject, NSWindowDelegate {
         }
         submenu(name, [
             item("About \(name)", #selector(showAbout), target: self),
-            item("Check for Updates…", #selector(checkForUpdates), target: self), .separator(),
+            item("Check for Updates…", isLocalPreview ? nil : #selector(checkForUpdates), target: self), .separator(),
             item("Settings…", #selector(showSettings), ",", target: self), .separator(),
-            item("Uninstall \(name)…", #selector(uninstall), target: self), .separator(),
+            item("Uninstall \(name)…", isLocalPreview ? nil : #selector(uninstall), target: self), .separator(),
             item("Hide \(name)", #selector(NSApplication.hide(_:)), "h"),
             item("Hide Others", #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option]),
             item("Show All", #selector(NSApplication.unhideAllApplications(_:))), .separator(),
@@ -206,6 +212,7 @@ enum DeskChoice: CaseIterable {
 /// banner and viewer re-read the file by mtime and also refresh on `ConfigFile.didChange`).
 @MainActor
 final class SettingsModel: ObservableObject {
+    var localPreview = false
     var configURL = OverlayConfig.defaultURL
     @Published var intelligence = OnDeviceSettings()
     @Published var intelligenceUnavailable: String?
@@ -217,7 +224,7 @@ final class SettingsModel: ObservableObject {
     /// `desks.enabled`. Written only when the row changes it (never by Reset or another row's save).
     @Published var desks = false {
         didSet {
-            guard !loading, desks != oldValue else { return }
+            guard !localPreview, !loading, desks != oldValue else { return }
             do { try DeskChoice.store(desks, at: configURL); error = nil } catch { self.error = "\(error)" }
         }
     }
@@ -276,7 +283,7 @@ final class SettingsModel: ObservableObject {
     }
 
     private func save() {
-        guard !loading else { return }
+        guard !localPreview, !loading else { return }
         do {
             var root = try ConfigFile.read(configURL)
             overlay.store(in: &root)

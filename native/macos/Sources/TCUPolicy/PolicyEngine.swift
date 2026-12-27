@@ -41,6 +41,8 @@ public final class PolicyEngine: @unchecked Sendable {
 
     public struct Session: Sendable {
         public var conversation: String
+        public var senderPID: Int32
+        public var model: String?
         public var app: ResolvedApp
         public var turn: String
         public var startedAt: Date
@@ -219,8 +221,8 @@ public final class PolicyEngine: @unchecked Sendable {
             let (started, count) = lock.withLock { () -> (Bool, Int) in
                 let now = Date()
                 let isNew = sessions[key] == nil
-                var s = sessions[key] ?? Session(conversation: conversation, app: app, turn: turn, startedAt: now, lastActivity: now)
-                s.app = app; s.turn = turn; s.lastActivity = now
+                var s = sessions[key] ?? Session(conversation: conversation, senderPID: context.senderPID, model: context.turn?.model, app: app, turn: turn, startedAt: now, lastActivity: now)
+                s.app = app; s.turn = turn; s.senderPID = context.senderPID; s.model = context.turn?.model; s.lastActivity = now
                 sessions[key] = s
                 if isNew { updateDisplayAssertion() }
                 return (isNew, sessions.count)

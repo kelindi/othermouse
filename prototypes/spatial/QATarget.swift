@@ -4,7 +4,8 @@ import SwiftUI
     private var win: NSWindow?
     func applicationDidFinishLaunching(_ notification: Notification) {
         guard let screen = NSScreen.main else {return}
-        let rect = CGRect(x:screen.visibleFrame.maxX-420,y:screen.visibleFrame.maxY-300,width:380,height:250)
+        let frame = screen.visibleFrame
+        let rect = CGRect(x:min(frame.midX+90,frame.maxX-500),y:frame.midY-110,width:380,height:250)
         let w = NSWindow(contentRect:rect,styleMask:[.titled,.closable],backing:.buffered,defer:false)
         w.title="Spatial QA · test-only"; w.isReleasedWhenClosed=false
         w.contentView=NSHostingView(rootView:VStack(alignment:.leading,spacing:14){

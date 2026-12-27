@@ -10,7 +10,14 @@ import Carbon.HIToolbox
     static func register() {
         guard ref == nil else { return }
         var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
-        let installed = InstallEventHandler(GetApplicationEventTarget(), { _, _, _ in
+        let installed = InstallEventHandler(GetApplicationEventTarget(), { _, event, _ in
+            guard let event else { return OSStatus(eventNotHandledErr) }
+            var received = EventHotKeyID()
+            guard GetEventParameter(event, EventParamName(kEventParamDirectObject),
+                                    EventParamType(typeEventHotKeyID), nil,
+                                    MemoryLayout<EventHotKeyID>.size, nil, &received) == noErr,
+                  received.signature == OSType(0x4F4D_5053), received.id == 1
+            else { return OSStatus(eventNotHandledErr) }
             DispatchQueue.main.async { MainActor.assumeIsolated { Pause.toggle() } }
             return noErr
         }, 1, &spec, nil, &handler)

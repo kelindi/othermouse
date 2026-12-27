@@ -20,3 +20,9 @@ xcrun swiftc -swift-version 6 -target arm64-apple-macos14.0 -emit-library -emit-
 xcrun swiftc -swift-version 6 -target arm64-apple-macos14.0 "$native/SpatialPolicySmoke/main.swift" \
   -I "$out" -L "$out" -lTCUPolicy -lTCUProtocol -Xlinker -rpath -Xlinker "$out" -o "$out/SpatialPolicySmoke"
 "$out/SpatialPolicySmoke"
+
+# Exercise the real queue implementation without the live AppKit coordinator.
+awk '/^@MainActor final class SpatialInboxCoordinator/{stop=1; exit} {print} END{if (!stop) exit 1}' "$native/TCUPolicy/SpatialInbox.swift" > "$out/SpatialInbox.swift"
+xcrun swiftc -swift-version 6 -target arm64-apple-macos14.0 "$out/SpatialInbox.swift" "$native/TCUPolicy/SpatialModel.swift" "$native/TCUPolicy/Agents.swift" "$native/TCUPolicy/AgentHosts.swift" "$root/prototypes/spatial/SpatialInboxTests.swift" \
+  -I "$out" -L "$out" -lTCUProtocol -Xlinker -rpath -Xlinker "$out" -o "$out/SpatialInboxTests"
+"$out/SpatialInboxTests"

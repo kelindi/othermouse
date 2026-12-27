@@ -138,9 +138,7 @@ final class PermissionsModel: ObservableObject {
     func refreshAgents() {
         let c = Harness.CLI.load(home: home)
         if c != cli { cli = c }
-        for h in Harness.allCases where agents[h] != .adding {
-            let s: AgentStatus = h.added(home: home) ? .added
-                : h.installed(home: home, system: systemDirs, apps: apps) ? .available : .notInstalled
+        for (h,s) in Harness.detectedStates(home:home,system:systemDirs,apps:apps) where agents[h] != .adding {
             if agents[h] != s { agents[h] = s }
         }
     }

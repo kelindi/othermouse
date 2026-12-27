@@ -56,6 +56,26 @@ enum Harness: String, CaseIterable, Identifiable, Sendable {
         case .goose: ["com.block.goose"]; case .claude, .gemini, .amp, .cline, .other: []
         }
     }
+    /// Use only the agent's own application, never a logo fallback.
+    func spatialApplicationURL(apps:AppLookup = launchServices) -> URL? {
+        bundleIDs.lazy.compactMap(apps).first
+    }
+    /// First-party interactive CLI executables known to support an initial
+    /// prompt. No PATH search, package install, or fallback to a different app.
+    func spatialCLI(home:URL = FileManager.default.homeDirectoryForCurrentUser) -> URL? {
+        let candidates:[URL]
+        switch self {
+        case .claude: candidates = [home.appendingPathComponent(".local/bin/claude"),URL(fileURLWithPath:"/opt/homebrew/bin/claude"),URL(fileURLWithPath:"/usr/local/bin/claude")]
+        case .codex:
+            candidates = [home.appendingPathComponent(".local/bin/codex"),URL(fileURLWithPath:"/opt/homebrew/bin/codex"),URL(fileURLWithPath:"/usr/local/bin/codex")] +
+            ["com.openai.codex","com.openai.chat"].compactMap { NSWorkspace.shared.urlForApplication(withBundleIdentifier:$0) }.flatMap { app in
+                ["Contents/Resources/codex-cli/bin/codex","Contents/Resources/bin/codex","Contents/Resources/codex"].map { app.appendingPathComponent($0) }
+            }
+        default: return nil
+        }
+        return candidates.first { FileManager.default.isExecutableFile(atPath:$0.path) }
+    }
+
     /// Where its logo comes from: its own app, else its maker's app (Claude Code wears Claude's icon).
     var logoBundleIDs: [String] {
         bundleIDs + (self == .claude ? ["com.anthropic.claudefordesktop"] : self == .codex ? ["com.openai.chat"] : [])
@@ -248,6 +268,33 @@ enum Harness: String, CaseIterable, Identifiable, Sendable {
     }
 
     // MARK: Order
+
+    /// Shared read-only discovery for settings and the spatial destination menu.
+    static func detectedStates(home: URL, system: [String] = systemDirs, apps: AppLookup = launchServices) -> [Harness: AgentStatus] {
+        Dictionary(uniqueKeysWithValues: allCases.map { h in
+            (h, h.added(home:home) ? .added : h.installed(home:home,system:system,apps:apps) ? .available : .notInstalled)
+        })
+    }
+
+    /// Classify a recipient by verified executable ancestry or host bundle,
+    /// never by a model label (GPT or Claude can run in many different hosts).
+    static func spatialHost(bundleIDs identities: [String], executables: [String]) -> Harness {
+        let cli: [(String,Harness)] = [("claude",.claude),("codex",.codex),("opencode",.opencode),("gemini",.gemini),("amp",.amp),("goose",.goose)]
+        if let pair = cli.first(where: { executables.contains($0.0) }) { return pair.1 }
+        return allCases.first(where: { h in h.bundleIDs.contains(where: { identities.contains($0) }) }) ?? .other
+    }
+
+    static func spatialHost(pid: Int32) -> Harness {
+        var p = pid
+        var names: [String] = []
+        var seen = Set<Int32>()
+        for _ in 0..<32 {
+            guard p > 1, seen.insert(p).inserted else { break }
+            if let name = AgentHosts.executablePath(p) { names.append(URL(fileURLWithPath:name).lastPathComponent.lowercased()) }
+            guard let parent = AgentHosts.parentPID(p) else { break }; p = parent
+        }
+        return spatialHost(bundleIDs:AgentHosts.apps(of:pid).map(\.bundleID),executables:names)
+    }
 
     /// The rows to show, in order: installed and not added first, then added, then not installed (one-click only; the
     /// prompt-only agents show when detected), one-click before prompt within each, and "Another agent" last.

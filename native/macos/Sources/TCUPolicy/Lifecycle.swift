@@ -172,9 +172,9 @@ public enum AppLocation {
 }
 
 extension TCUPolicyModule {
-    /// Onboarding, Settings or the permissions window is open (the service never idle-exits then).
+    /// Onboarding, Settings, permissions, or spatial delegation is open (never idle-exit then).
     @MainActor public static var windowOpen: Bool {
-        SettingsWindowController.shared.isOpen || OnboardingWindowController.shared.isOpen || PermissionsWindowController.shared.isOpen
+        SettingsWindowController.shared.isOpen || OnboardingWindowController.shared.isOpen || PermissionsWindowController.shared.isOpen || SpatialPanelController.shared.isOpen
     }
 }
 

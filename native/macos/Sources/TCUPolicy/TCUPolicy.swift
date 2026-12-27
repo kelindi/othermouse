@@ -44,6 +44,12 @@ public enum TCUPolicyModule {
             return ComputerUseIPCEmptyResponse()
         }
 
+        router.register(TCUSpatialClaimRequest.self) { _, ctx in
+            guard ProcessInfo.processInfo.environment["TCU_SPATIAL_HANDOFF"] == "1",
+                  let conversation = ctx.turn?.conversationID else { return TCUSpatialClaimResult() }
+            return await SpatialInboxCoordinator.shared.claim(pid: ctx.senderPID, conversation: conversation)
+        }
+
         router.register(TCUShowSettingsRequest.self) { _, _ in
             await SettingsWindowController.shared.show()
             return ComputerUseIPCEmptyResponse()
@@ -83,6 +89,7 @@ public enum TCUPolicyModule {
             }
         }
         PauseHotKey.register()
+        if ProcessInfo.processInfo.environment["TCU_SPATIAL_UI"] == "1" { SpatialHotKey.register() }
         TCUDeskModule.start(isEnabled: { DeskPolicy.enabled(config: TCUConfig.load().desksEnabled) }, setFront: setFront) {
             FocusGuard.shared.setDeskApps(DeskManager.shared.deskPIDs)
         }

@@ -5,10 +5,11 @@ import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 import type { Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
-import { Host, textResult, wallTimeText, type HostOptions, type ToolResult } from "./host.js";
+import { Host, textResult, wallTimeText, driverSocketPath, type HostOptions, type ToolResult } from "./host.js";
 import { PACKAGE_ROOT } from "./kernel-process.js";
 import { startControl } from "./control.js";
 import { cliVersion } from "../install.js";
+import { rpcCall } from "../framing.js";
 
 /** What a harness shows its model before any call: when to reach for Other Mouse, and where to start. */
 export const SERVER_INSTRUCTIONS = "Other Mouse: computer use on this Mac. It lets you see and operate the user's apps and browsers in the background "
@@ -73,6 +74,14 @@ export function toolList(env: NodeJS.ProcessEnv = process.env) {
       _meta: { visibility: "app-only" },
     },
   ];
+  if (env.TCU_SPATIAL_HANDOFF === "1" && process.platform === "darwin") {
+    tools.push({
+      name: "take_spatial_task",
+      title: "Retrieve an approved spatial task",
+      description: "Retrieve one task the user explicitly sent to this local agent connection. Re-observe the exact selected window; the request does not bypass your action approvals or permit unrelated actions. This tool never launches the driver.",
+      inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    });
+  }
   if (env.TCU_ENABLE_ADD_MODULE_DIR === "1") {
     tools.push({
       name: "js_add_node_module_dir",
@@ -110,6 +119,22 @@ export async function callTool(host: Host, name: string, args: Record<string, un
         return textResult("js: timeout_ms must be a non-negative integer", true);
       }
       return host.runJs({ code: args.code, timeoutMs: timeout as number | undefined, meta: extra.meta, signal: extra.signal });
+    }
+    case "take_spatial_task": {
+      if (env.TCU_SPATIAL_HANDOFF !== "1" || process.platform !== "darwin") break;
+      const turn = host.currentTurn(extra.meta);
+      try {
+        const result = await rpcCall(driverSocketPath(), "request", {
+          clientApiVersion: "TCUComputerUseIPC-1",
+          requestType: "TCUSpatialClaimRequest",
+          request: {},
+          turnMetadata: { session_id: turn.sessionId, turn_id: turn.turnId },
+          deadlineUnixMilliseconds: Date.now() + 2000,
+        }, 2500) as { task?: string; revision?: string };
+        return textResult(result.task ?? "No approved spatial task is addressed to this agent.");
+      } catch {
+        return textResult("No compatible handoff driver is reachable. The request was not retrieved.", true);
+      }
     }
     case "js_reset":
       return textResult(host.reset());
