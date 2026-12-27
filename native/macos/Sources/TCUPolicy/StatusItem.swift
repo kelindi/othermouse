@@ -12,14 +12,20 @@ public final class StatusItemController: NSObject, NSMenuDelegate {
     public static let shared = StatusItemController()
     private var item: NSStatusItem?
     private var active = false
+    private var localUIDevelopment = false
+    private var menuFrontmostPID: Int32?
 
-    public func install() {
+    public func install(localUIDevelopment: Bool = false) {
         guard item == nil else { return }
+        self.localUIDevelopment = localUIDevelopment
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         let menu = NSMenu()
         menu.delegate = self
         item.menu = menu
         self.item = item
+        // Use exactly the production menu and glyph in a local UI-only instance.
+        // Do not start any global observers or agent/service setup.
+        if localUIDevelopment { refresh(); return }
         AgentStateFeed.shared.observe { [weak self] _ in self?.refresh() }
         // A new agent color (Settings) recolors the glyph now, not at the next state change.
         NotificationCenter.default.addObserver(forName: ConfigFile.didChange, object: nil, queue: .main) { [weak self] _ in
@@ -37,7 +43,7 @@ public final class StatusItemController: NSObject, NSMenuDelegate {
     func refresh() {
         let state = active ? AgentStateFeed.shared.state : nil
         item?.button?.image = PolicyStyle.statusImage(state)
-        item?.button?.toolTip = PolicyStyle.productName + (PauseState.isPaused ? " · Paused" : state.map { " · \($0.title)" } ?? "")
+        item?.button?.toolTip = PolicyStyle.productName + (localUIDevelopment ? " · Local development" : PauseState.isPaused ? " · Paused" : state.map { " · \($0.title)" } ?? "")
     }
 
     /// The status item's horizontal center in global coordinates, if it is on `screen` (cards drop from it).
@@ -47,14 +53,15 @@ public final class StatusItemController: NSObject, NSMenuDelegate {
     }
 
     public func menuNeedsUpdate(_ menu: NSMenu) {
+        menuFrontmostPID = NSWorkspace.shared.frontmostApplication?.processIdentifier
         menu.removeAllItems()
-        Self.populate(menu, target: self)
+        Self.populate(menu, target: self, localUIDevelopment: localUIDevelopment)
     }
 
     /// Builds the menu; static so the UI demo can render it without a status item.
-    static func populate(_ menu: NSMenu, target: StatusItemController?) {
+    static func populate(_ menu: NSMenu, target: StatusItemController?, localUIDevelopment: Bool = false) {
         var seen = Set<String>()
-        let apps = PolicyEngine.shared.activeSessions.sorted { $0.startedAt < $1.startedAt }
+        let apps = (localUIDevelopment ? [] : PolicyEngine.shared.activeSessions).sorted { $0.startedAt < $1.startedAt }
             .map(\.app).filter { seen.insert($0.bundleIdentifier).inserted }
         let row = NSMenuItem()
         row.view = FeatureRowView(title: "Computer Use", state: apps.isEmpty ? nil : AgentStateFeed.shared.state,
@@ -67,7 +74,7 @@ public final class StatusItemController: NSObject, NSMenuDelegate {
         }
         // Desk apps (TCUDesk) sit under the app they belong to: "Bring <App> Here" / "Send <App> to Its Desk",
         // indented under "Stop Using <App>", or under the app's name once its session is over. Nothing when desks are off.
-        let deskApps = DeskManager.shared.isEnabled() ? DeskManager.shared.status().desks.flatMap(\.apps) : []
+        let deskApps = !localUIDevelopment && DeskManager.shared.isEnabled() ? DeskManager.shared.status().desks.flatMap(\.apps) : []
         var listed = Set<Int32>()
         for app in apps {
             let stop = NSMenuItem(title: "Stop Using \(app.displayName)", action: #selector(stop(_:)), keyEquivalent: "")
@@ -90,11 +97,23 @@ public final class StatusItemController: NSObject, NSMenuDelegate {
             menu.addItem(name)
             menu.addItem(deskItem(d, target: target))
         }
-        if PolicyEngine.shared.hasStoppedConversations {  // "Stop Using <App>" lasts until a real turn end or this
+        if !localUIDevelopment && PolicyEngine.shared.hasStoppedConversations {  // "Stop Using <App>" lasts until a real turn end or this
             let resume = NSMenuItem(title: "Resume Agents", action: #selector(resume), keyEquivalent: "")
             resume.image = NSImage(systemSymbolName: "play.circle", accessibilityDescription: nil)
             resume.target = target
             menu.addItem(resume)
+        }
+        if localUIDevelopment || ProcessInfo.processInfo.environment["TCU_SPATIAL_UI"] == "1" {
+            let spatial = NSMenuItem(title: "Point & delegate…", action: #selector(showSpatial), keyEquivalent: SpatialHotKey.isRegistered ? "p" : "")
+            spatial.keyEquivalentModifierMask = [.control,.option,.command]
+            spatial.image = NSImage(systemSymbolName: "cursorarrow.motionlines", accessibilityDescription: nil)
+            spatial.target = target
+            menu.addItem(spatial)
+            let comments = NSMenuItem(title:"Recent comments (\(SpatialReviewBoard.shared.model.notes.count))…",action:#selector(showSpatialComments),keyEquivalent:SpatialHotKey.commentsRegistered ? "c" : "")
+            comments.keyEquivalentModifierMask=[.control,.option,.command]
+            comments.target=target; comments.isEnabled=true; menu.addItem(comments)
+            let map=NSMenuItem(title:SpatialReviewBoard.shared.mapVisible ? "Hide window status" : "Show window status",action:#selector(toggleSpatialMap),keyEquivalent:"")
+            map.target=target;menu.addItem(map)
         }
         menu.addItem(.separator())
         let settings = NSMenuItem(title: "Settings…", action: #selector(showSettings), keyEquivalent: ",")
@@ -122,6 +141,20 @@ public final class StatusItemController: NSObject, NSMenuDelegate {
         menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: "Quit \(PolicyStyle.productName)", action: #selector(NSApplication.terminate(_:)),
                                 keyEquivalent: "q"))
+        if localUIDevelopment {
+            // Keep the exact visuals, labels and order. Do not let a second
+            // UI-only process configure the real driver or shared preferences.
+            // Quit terminates this process, and Point & delegate opens its
+            // integrated native window. Other actions identify the boundary.
+            for item in menu.items {
+                guard let action = item.action,
+                      action != #selector(showSpatial), action != #selector(showSpatialComments), action != #selector(toggleSpatialMap),
+                      action != #selector(showSettings), action != #selector(showAgents),
+                      action != #selector(NSApplication.terminate(_:)) else { continue }
+                item.action = #selector(explainLocalDevelopment(_:))
+                item.target = target
+            }
+        }
     }
 
     /// One desk app's move item, indented under its app; the same glyphs as the viewer's button.
@@ -146,13 +179,23 @@ public final class StatusItemController: NSObject, NSMenuDelegate {
         if v[1] == 1 { DeskManager.shared.bringHere(pid: pid) } else { Task { await DeskManager.shared.sendBack(pid: pid) } }
     }
     @objc private func showSetup() { OnboardingWindowController.shared.show() }
-    @objc private func showAgents() { SettingsWindowController.shared.show(page: .agents) }
+    @objc private func showAgents() { SettingsWindowController.shared.show(page: .agents, localPreview: localUIDevelopment) }
     @objc private func showBrowsers() { OnboardingWindowController.shared.show(step: .browsers, standalone: true) }
     @objc private func toggleLogin() { LoginItem.set(!LoginItem.isEnabled) }
     @objc private func checkForUpdates() { Support.checkForUpdates() }
     @objc private func copyDiagnostics() { Support.copyDiagnostics() }
     @objc private func togglePause() { Pause.toggle() }
-    @objc private func showSettings() { SettingsWindowController.shared.show() }
+    @objc private func explainLocalDevelopment(_ sender: NSMenuItem) {
+        let alert = NSAlert()
+        alert.messageText = "Local development instance"
+        alert.informativeText = "The real Other Mouse menu is shown here. Point & delegate, Comments and Settings are active in this isolated preview. Live agent setup and system changes belong to the installed app."
+        alert.addButton(withTitle: "OK")
+        alert.runModal()
+    }
+    @objc private func toggleSpatialMap() { SpatialReviewBoard.shared.toggleMap() }
+    @objc private func showSpatialComments() { SpatialReviewBoard.shared.showFromFrontmost(preferredPID:menuFrontmostPID) }
+    @objc private func showSpatial() { SpatialPanelController.shared.beginFromFrontmost(preferredPID: menuFrontmostPID) }
+    @objc private func showSettings() { SettingsWindowController.shared.show(localPreview: localUIDevelopment) }
 }
 
 /// The menu's "Computer Use" row on a 260 × 34 grid (icon at 17 pt, 17 pt

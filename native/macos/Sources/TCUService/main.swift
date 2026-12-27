@@ -15,6 +15,25 @@ if CommandLine.arguments.contains("--version") {
     exit(0)
 }
 
+// Opt-in user-clicked Dot handoff reuses the existing typed Messages
+// transport. The recipient is loaded from a private owner-only config.
+MainActor.assumeIsolated {
+    SpatialDotRoute.shared.install { recipient,prompt in
+        try await AppleScriptMessagesTransport().send(to:.handle(recipient),text:prompt,files:[])
+    }
+}
+
+if let index=CommandLine.arguments.firstIndex(of:"--spatial-visual-audit"), CommandLine.arguments.indices.contains(index+1) {
+    MainActor.assumeIsolated { SpatialVisualAudit.run(out:URL(fileURLWithPath:CommandLine.arguments[index+1])) }
+}
+
+// Dedicated preview bundle cannot start the installed service's IPC, launch
+// agents or request new privileges. The exact same panel is used by the
+// opt-in normal status menu entry.
+if CommandLine.arguments.contains("--spatial-preview") || Bundle.main.bundleIdentifier == "local.othermouse.spatial-preview" {
+    MainActor.assumeIsolated { SpatialPreviewHost().run() }
+}
+
 let router = RequestRouter()
 TCUPolicyModule.register(into: router)
 TCUPerceptionModule.register(into: router)

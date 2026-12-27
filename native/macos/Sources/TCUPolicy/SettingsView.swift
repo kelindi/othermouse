@@ -33,22 +33,31 @@ struct SettingsView: View {
                 .labelsHidden()
                 .fixedSize()
                 .frame(maxWidth: .infinity)
-                Button { Pause.toggle() } label: {
+                Button { if model.localPreview { paused.toggle() } else { Pause.toggle() } } label: {
                     Label(paused ? "Resume" : "Pause", systemImage: paused ? "play.fill" : "pause.fill")
                 }
                 .controlSize(.small)
                 .help("\(paused ? "Resume" : "Pause") \(P.productName) (\(Pause.hotKeyLabel))")
             }
             .padding(.bottom, 14)
-            if paused { PausedBanner().padding(.bottom, 14) }
+            if model.localPreview {
+                Text("Local preview · cursor changes stay here. Live agent setup is read-only.")
+                    .font(P.text(11)).foregroundStyle(P.soft).padding(.bottom, 10)
+            }
+            if paused { if model.localPreview { Text("Preview paused").font(P.text(12)).foregroundStyle(P.soft).padding(.bottom,14) } else { PausedBanner().padding(.bottom,14) } }
             VStack(spacing: 0) {
                 switch model.page {
                 case .cursor: cursorPage(o, pinned: pinned, topic: topic, two: two, fixed: fixed)
-                case .agents: SettingsAgentsPage(model: model)
+                case .agents: SettingsAgentsPage(model: model).disabled(model.localPreview)
                 }
             }
-            Footer(model: model)
-                .padding(.top, 14)
+            if model.localPreview {
+                HStack {
+                    Text("Installed settings unchanged").font(P.text(11)).foregroundStyle(P.soft)
+                    Spacer()
+                    Button("Reset preview") { model.resetToDefaults() }.buttonStyle(.borderless)
+                }.padding(.top,14)
+            } else { Footer(model:model).padding(.top,14) }
         }
         .padding(.horizontal, S.padding)
         .padding(.bottom, 16)
@@ -62,7 +71,7 @@ struct SettingsView: View {
         .onChange(of: focus) { if let focus { model.topic = focus } }
         .onReceive(NotificationCenter.default.publisher(for: Pause.didChange)) { _ in paused = PauseState.isPaused }
         .onAppear { paused = PauseState.isPaused }
-        .onChange(of: model.page) { if model.page == .agents { model.reload() } }
+        .onChange(of: model.page) { if model.page == .agents && !model.localPreview { model.reload() } }
     }
 
     @ViewBuilder private func cursorPage(_ o: OverlayConfig, pinned: AgentState?, topic: Topic, two: Bool, fixed: Bool) -> some View {
