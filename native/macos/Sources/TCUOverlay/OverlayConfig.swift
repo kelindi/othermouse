@@ -223,7 +223,7 @@ public struct Surfaces: Equatable, Sendable {
     }
     /// The slim "using your computer" pill (`banner.enabled` still turns it off).
     public var banner: Bool
-    /// The live viewer rests as a small chip and expands on hover.
+    /// The live viewer rests as a small chip and expands on click.
     public var viewerChip: Bool
     /// Where the consent card appears, and whether it is the large black version.
     public var consent: Placement

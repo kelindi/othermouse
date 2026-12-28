@@ -75,6 +75,64 @@ func threeSecondRecordingIsAValidWav() async throws {
     #expect(seconds > 2.5 && seconds < 3.6, "recorded \(seconds) s")
 }
 
+@MainActor private func previewEvent(_ type: NSEvent.EventType, at point: CGPoint, window: Int) throws -> NSEvent {
+    try #require(NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: 0,
+                                   windowNumber: window, context: nil, eventNumber: 1, clickCount: 1, pressure: 1))
+}
+
+/// Dispatch directly to the preview without posting events to the desktop.
+@MainActor private func clickPreview(_ viewer: ViewerPanel) throws {
+    let input = viewer.probe.input
+    let root = try #require(input.superview)
+    let point = CGPoint(x: input.frame.midX, y: input.frame.midY)
+    let hit = try #require(root.hitTest(point))
+    try #require(hit === input)
+    let location = root.convert(point, to: nil)
+    hit.mouseDown(with: try previewEvent(.leftMouseDown, at: location, window: viewer.probe.windowNumber))
+    hit.mouseUp(with: try previewEvent(.leftMouseUp, at: location, window: viewer.probe.windowNumber))
+}
+
+@Test @MainActor func draggingMiniPreviewDoesNotExpandIt() throws {
+    _ = NSApplication.shared
+    let viewer = ViewerPanel(onClose: {})
+    viewer.offscreen = true
+    viewer.tracksPointer = false
+    var config = OverlayConfig()
+    config.presence = .menubar
+    let window = Windows.Entry(id: 7, pid: 42, bounds: CGRect(x: 0, y: 0, width: 900, height: 600), onScreen: true)
+    viewer.present(title: "Preview", window: window, config: config, desk: .init(app: "Preview", here: true))
+    viewer.setHovered(true)
+    // A detached input view exercises drag recognition without starting a system window drag.
+    let input = VideoInputView(frame: viewer.probe.input.bounds)
+    input.panel = viewer
+    let start = CGPoint(x: 20, y: 20)
+    input.mouseDown(with: try previewEvent(.leftMouseDown, at: start, window: 0))
+    input.mouseDragged(with: try previewEvent(.leftMouseDragged, at: CGPoint(x: 40, y: 20), window: 0))
+    input.mouseUp(with: try previewEvent(.leftMouseUp, at: start, window: 0))
+    #expect(!viewer.expanded)
+    try clickPreview(viewer)
+    #expect(viewer.expanded && !viewer.canControl)
+}
+
+@Test @MainActor func openingMiniPreviewDoesNotTakeControl() throws {
+    _ = NSApplication.shared
+    let viewer = ViewerPanel(onClose: {})
+    viewer.offscreen = true
+    viewer.tracksPointer = false
+    viewer.onInput = { _, _ in Issue.record("Opening or taking control forwarded a click") }
+    var config = OverlayConfig()
+    config.presence = .menubar
+    let window = Windows.Entry(id: 7, pid: 42, bounds: CGRect(x: 0, y: 0, width: 900, height: 600), onScreen: true)
+    viewer.present(title: "Preview", window: window, config: config, desk: .init(app: "Preview", here: false))
+    // The chip can appear under the pointer without any mouseEntered event.
+    try clickPreview(viewer)
+    #expect(viewer.expanded && viewer.controlPhase == .hint)
+    #expect(!viewer.isControlling)
+    try clickPreview(viewer)
+    #expect(viewer.isControlling)
+    viewer.releaseControl()
+}
+
 @Test @MainActor func viewerWindowOnlyInterceptsTheVisibleCard() throws {
     _ = NSApplication.shared
     let viewer = ViewerPanel(onClose: {})
@@ -97,6 +155,9 @@ func threeSecondRecordingIsAValidWav() async throws {
         #expect(!panel.frame.contains(CGPoint(x: chip.minX - 100, y: chip.midY)))
         #expect(!panel.frame.contains(CGPoint(x: chip.midX, y: chip.minY - 1)))
         viewer.setHovered(true)
+        #expect(!viewer.expanded)
+        #expect(panel.frame == chip)
+        try clickPreview(viewer)
         #expect(viewer.cardOnScreen.width == 551)
         #expect(panel.frame == viewer.cardOnScreen)
         #expect(viewer.probe.input.superview?.subviews.allSatisfy {
@@ -108,8 +169,8 @@ func threeSecondRecordingIsAValidWav() async throws {
         #expect(top ? panel.frame.maxY == chip.maxY : panel.frame.minY == chip.minY)
         #expect(viewer.backdrop.frame == panel.frame.insetBy(dx: -ViewerPanel.pad, dy: -ViewerPanel.pad))
         config.presence = .banner
-        viewer.setHovered(false)
         viewer.present(title: "Preview", window: window, config: config)
+        #expect(viewer.expanded)
         #expect(panel.frame == viewer.cardOnScreen)
     }
 }
@@ -142,6 +203,10 @@ func threeSecondRecordingIsAValidWav() async throws {
     let outside = chip.maxY + 50
     #expect(!viewerWindows.contains(target(outside)))
     viewer.setHovered(true)
+    try await Task.sleep(for: .milliseconds(280))
+    #expect(panel.frame == chip)
+    #expect(!viewerWindows.contains(target(outside)))
+    try clickPreview(viewer)
     try await Task.sleep(for: .milliseconds(280))
     #expect(target(outside) == panel.windowNumber)
     viewer.setHovered(false)

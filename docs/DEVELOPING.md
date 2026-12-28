@@ -53,9 +53,10 @@ display. The expanded viewer and status menu also offer **Bring here** for both 
 apps this raises the existing window in place. Desk moves are checked against the on-screen window list before
 **Send back** replaces **Bring here**.
 
-Hover over the preview to see its controls. Use the arrows to switch cards or click the name to pick an app or tab.
+Click the mini preview to expand it, or drag it to move it without opening it. It shrinks again when you move away.
+Hover over the expanded preview to see its controls. Use the arrows to switch cards or click the name to pick an app or tab.
 The selected card stays in front as other apps update. Closing a card hides it for this turn.
-Click a desk preview to control it. A blue ring appears and the agent's native actions on that app wait.
+Click an expanded desk preview to control it. A blue ring appears and the agent's native actions on that app wait.
 Press Esc or move the pointer away to give control back.
 
 On a Mac with the viewer running, browser cards show the latest viewport after each batch of actions. **Bring here**

@@ -490,7 +490,7 @@ enum Windows {
     private var corner = OverlayConfig.Corner.bottomRight
     private var placed = false
     private var visible = false
-    /// Glance mode (`menubar` presence): collapsed unless hovered.
+    /// Glance mode (`menubar` presence) stays compact until clicked.
     private(set) var chip = false
     private(set) var expanded = true
     private var hovered = false
@@ -508,6 +508,7 @@ enum Windows {
     private var contentView: HoverView!, close: StripButton!, move: StripButton!, input: VideoInputView!
 
     var isControlling: Bool { control.isControlling }
+    var canExpand: Bool { visible && chip && !expanded }
     /// The app can be stepped into now (on its desk, viewer shown and expanded).
     var canControl: Bool { control.available }
     private var interactive: Bool { desk.map { !$0.here && $0.interactive } ?? false }
@@ -703,7 +704,7 @@ enum Windows {
         }
     }
 
-    /// Pixel size to request from the stream: the expanded video at the display's backing scale (so hovering a chip
+    /// Pixel size to request from the stream: the expanded video at the display's backing scale (so opening a chip
     /// never shows a blurry frame).
     var videoPixelSize: CGSize {
         let s = panel.screen?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2
@@ -730,7 +731,7 @@ enum Windows {
         if config.viewer.corner != corner { corner = config.viewer.corner; placed = false; aspect = 0 }
         let s = resizing ? size : min(CGFloat(config.viewer.size), max(maxSide(for: a), 120))
         let wantsChip = config.surfaces.viewerChip
-        if wantsChip != chip { chip = wantsChip; expanded = !chip || hovered; aspect = 0 }
+        if wantsChip != chip { chip = wantsChip; expanded = !chip; aspect = 0 }
         if abs(a - aspect) > 0.01 || s != size || deskChanged || renamed { aspect = a; size = s; layout() }
         if !placed { place(); placed = true }
         showCursor(AgentCursorFeed.shared.state)
@@ -823,7 +824,6 @@ enum Windows {
         hovered = on
         if chip {
             collapseWork?.cancel(); collapseWork = nil
-            if on, !expanded { expanded = true; layout(animated: !reduceMotion) }
             if !on, expanded {
                 let work = DispatchWorkItem { [weak self] in
                     MainActor.assumeIsolated {
@@ -863,8 +863,15 @@ enum Windows {
         applyControlVisuals(animated: visible)
     }
 
-    /// A click in the video that is not forwarded (not controlling yet): it takes control.
+    /// Opening the chip consumes the click. A separate click can take control of a desk app.
     func videoClicked() {
+        guard visible else { return }
+        if canExpand {
+            expanded = true
+            layout(animated: !reduceMotion)
+            setHovered(true)
+            return
+        }
         let was = control.isControlling
         if !hovered { hovered = true }
         control.handle(.click)
@@ -1076,7 +1083,7 @@ enum Windows {
             NSBezierPath(roundedRect: NSRect(x: 600, y: 440, width: 140, height: 40), xRadius: 8, yRadius: 8).fill()
             return true
         }
-        for (name, hovered) in [("chip", false), ("expanded", true)] {
+        for (name, expand) in [("chip", false), ("expanded", true)] {
             let v = ViewerPanel(onClose: {})
             v.offscreen = true
             v.tracksPointer = false
@@ -1086,7 +1093,7 @@ enum Windows {
                                                                        onScreen: true), config: config)
             v.panel.alphaValue = 0.01
             v.video.contents = fake.cgImage(forProposedRect: nil, context: nil, hints: nil)
-            if hovered { v.setHovered(true) }
+            if expand { v.videoClicked() }
             let root = v.snapshotRoot()
             // Desk behind it, so the hairline and shadow show.
             root.layer?.backgroundColor = CGColor(srgbRed: 0.9, green: 0.91, blue: 0.93, alpha: 1)

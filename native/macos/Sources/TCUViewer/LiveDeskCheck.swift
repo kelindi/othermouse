@@ -40,8 +40,8 @@ extension TCUViewerModule {
             }
         }
 
-        // Step in with the real mouse (HID events: the pointer really moves, then goes back): hover, one click into the
-        // video takes control, clicks on the video press the app's buttons, Esc gives it back. Twice: quiet, then while
+        // Step in with the real mouse (HID events: the pointer really moves, then goes back). Open a chip first,
+        // then take control, press the app's buttons and give it back with Esc. Twice: quiet, then while
         // an agent keeps clicking the app every 0.5 s.
         let isCalc = NSRunningApplication(processIdentifier: pid)?.bundleIdentifier == "com.apple.calculator"
         for busy in isCalc ? [false, true] : [false] {
@@ -52,10 +52,20 @@ extension TCUViewerModule {
             defer { loop?.cancel() }
             let p0 = CGEvent(source: nil)?.location ?? .zero
             defer { CGWarpMouseCursorPosition(p0); CGAssociateMouseAndMouseCursorPosition(1) }
-            HID.move(to: HID.screen(panel, video: CGPoint(x: panel.probe.videoBox.midX, y: panel.probe.videoBox.height * 0.4)))
-            await sleep(0.5)  // a chip expands on hover (0.2 s)
-            check(panel.controlPhase == .hint, "hover offers control\(tag) (phase \(panel.controlPhase), card \(panel.cardOnScreen))")
-            HID.click(at: HID.screen(panel, video: CGPoint(x: panel.probe.videoBox.midX, y: panel.probe.videoBox.height * 0.4)))
+            func videoPoint() -> CGPoint {
+                let box = panel.probe.videoBox
+                return HID.screen(panel, video: CGPoint(x: box.midX, y: box.height * 0.4))
+            }
+            let compact = panel.canExpand
+            HID.move(to: videoPoint())
+            await sleep(0.5)
+            if compact {
+                check(panel.canExpand, "hover leaves the mini preview compact\(tag)")
+                if panel.canExpand { HID.click(at: videoPoint()); await sleep(0.3) }
+                check(panel.expanded && !panel.isControlling, "opening click only expands the preview\(tag)")
+            }
+            check(panel.controlPhase == .hint, "expanded preview offers control\(tag) (phase \(panel.controlPhase), card \(panel.cardOnScreen))")
+            HID.click(at: videoPoint())
             await sleep(0.5)
             check(panel.isControlling && UserControl.shared.isControlling(pid), "a real click takes control\(tag) (phase \(panel.controlPhase))")
             check(viewer.keysCaptured, "the keyboard goes to the app while controlling\(tag) (session key tap installed)")
@@ -84,6 +94,7 @@ extension TCUViewerModule {
 
         // Programmatic path (the forwarded key, which the live check never types at the HID level).
         panel.setHovered(true)
+        if panel.canExpand { panel.videoClicked(); await sleep(0.3) }
         panel.videoClicked()
         await sleep(0.3)
         if isCalc {

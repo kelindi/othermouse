@@ -121,9 +121,8 @@ final class StripButton: NSView {
 
 // MARK: - Input over the video
 
-/// Sits over the video card. Not controlling: a click (no drag) takes control and a drag moves the panel, as dragging
-/// the video always did. Controlling: clicks, drags, scrolls and moves go to the app (ViewerPanel.videoEvent). The
-/// controls float over the input view until control starts. A shared window passes clicks through to the panel.
+/// A click opens a compact preview or takes control of an expanded desk app. A drag moves the panel.
+/// Once control starts, pointer events go to the app (ViewerPanel.videoEvent).
 final class VideoInputView: NSView {
     weak var panel: ViewerPanel?
     private var down: NSEvent?
@@ -133,12 +132,9 @@ final class VideoInputView: NSView {
     override var mouseDownCanMoveWindow: Bool { false }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
-    /// Takes the video's clicks whenever the app can be controlled: not only after a hover-enter, which AppKit never
-    /// sends when the card appears, grows or is re-laid out under a pointer that is already there.
-    private var active: Bool { panel?.canControl == true }
-
     override func hitTest(_ point: NSPoint) -> NSView? {
-        guard active else { return nil }
+        // A chip can appear under a stationary pointer without a hover event.
+        guard let panel, panel.canExpand || panel.canControl else { return nil }
         let p = convert(point, from: superview)
         guard bounds.contains(p) else { return nil }
         return self
@@ -182,9 +178,11 @@ final class VideoInputView: NSView {
     override func mouseUp(with e: NSEvent) {
         if forward(e, ended: true) { return }
         defer { down = nil }
-        if down != nil, !movedPanel { panel?.videoClicked() }
+        if down != nil, !movedPanel, bounds.contains(point(e)) { panel?.videoClicked() }
     }
-    override func rightMouseDown(with e: NSEvent) { if !forward(e) { panel?.videoClicked() } }
+    override func rightMouseDown(with e: NSEvent) {
+        if !forward(e), panel?.canControl == true { panel?.videoClicked() }
+    }
     override func rightMouseDragged(with e: NSEvent) { _ = forward(e) }
     override func rightMouseUp(with e: NSEvent) { _ = forward(e, ended: true) }
     override func otherMouseDown(with e: NSEvent) { _ = forward(e) }
