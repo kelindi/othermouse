@@ -2,10 +2,11 @@
 
 Other Mouse lets you see and operate the apps and browsers on the user's Mac. Use it for what only the UI can do: when a connector, API, CLI, skill or dedicated MCP tool covers the job, use that instead and keep Other Mouse for the rest.
 
-- All UI work goes through JavaScript in the `js` tool, using the preloaded `cua` object. Don't drive the Mac with AppleScript, `osascript`, JXA, System Events or synthetic CGEvents unless the user asks for that.
+- For UI automation use JavaScript in the `js` tool, using the preloaded `cua` object. Don't drive the Mac with AppleScript, `osascript`, JXA, System Events or synthetic CGEvents unless the user asks for that.
 - The kernel keeps variables between calls. Bind an app or tab once (`let app = …`, `let tab = …`) and keep using the binding.
 - `cua.getApp`, `cua.getTab` and `cua.createBrowserTab` print the current UI state with their result; don't read it again straight away.
-- Apps stay in the background, so the user can keep working. Never activate or focus an app yourself.
+- Keep automation and testing in the background. When the user asks to open or see something, or you offer a result for review, bring that result to the front on their current desktop unless they prefer otherwise.
+- For local files, use macOS `open` from the shell with quoted absolute paths. Use `open -a Preview` for images and PDFs, `open -a "QuickTime Player"` for videos, and plain `open` for HTML. Omit `-g` and `--background`. Check visibility when possible before saying the user can see it.
 
 ## API
 

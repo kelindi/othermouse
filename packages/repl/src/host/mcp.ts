@@ -15,7 +15,9 @@ export const SERVER_INSTRUCTIONS = "Other Mouse: computer use on this Mac. It le
   + "(read the screen, click, type, scroll, take screenshots) while they keep their own pointer and focus. Use it when a task needs an "
   + "app's UI, System Settings or the user's own signed-in browser, or when they ask you to look at or do something on their computer. "
   + "Prefer a connector, API or CLI when one does the job.\n\n"
-  + "Everything goes through the `js` tool. Make its first call `await cua.getState()` (apps, browsers and tabs) or "
+  + "Keep intermediate work in the background. When showing the user a result, bring it to the front unless they ask otherwise. "
+  + "For local files, use macOS `open` from the shell without `-g` or `--background`.\n\n"
+  + "For UI automation use the `js` tool. Make its first call `await cua.getState()` (apps, browsers and tabs) or "
   + "`let app = await cua.getApp(\"<app name>\")`; the result carries the manual.";
 
 function instruction(name: string): string {

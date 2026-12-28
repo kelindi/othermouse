@@ -68,6 +68,10 @@ describe("tcu install", () => {
       const file = path.join(home, dir, "skills", "othermouse", "SKILL.md");
       expect((await install(harness, ctx)).files).toContain(file);
       const skill = readFileSync(file, "utf8");
+      expect(skill).toContain('open -a Preview "/absolute/path/mockup.png"');
+      expect(skill).toContain("Omit `-g`");
+      expect(skill).toContain("in the background");
+      expect(skill).not.toContain("Never bring an app to the front");
       expect(skill).toMatch(/^---\nname: othermouse\ndescription: Computer use on this Mac with Other Mouse\./);
       await uninstall(harness, ctx);
       expect(existsSync(file)).toBe(false);

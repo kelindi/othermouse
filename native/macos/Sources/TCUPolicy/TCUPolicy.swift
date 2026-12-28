@@ -99,6 +99,7 @@ public enum TCUPolicyModule {
         Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { _ in Task { await engine.expireIdleSessions() } }
         StatusItemController.shared.install()
         if let resources = Bundle.main.resourceURL {
+            Harness.upgradeSkills(home: FileManager.default.homeDirectoryForCurrentUser, resources: resources)
             BrowserBridge.upgradeBrowserScripts(home: FileManager.default.homeDirectoryForCurrentUser, resources: resources)
         }
         OnboardingWindowController.shared.start()

@@ -1,4 +1,5 @@
 import AppKit
+import CryptoKit
 import Foundation
 
 /// The agents onboarding lists. The first four are one click: adding runs the TS installer
@@ -12,6 +13,24 @@ enum Harness: String, CaseIterable, Identifiable, Sendable {
     var id: Self { self }
 
     static let oneClick: [Harness] = [.claude, .codex, .cursor, .opencode]
+
+    /// The installer copies the skill outside the app. Replace only the unmodified
+    /// version shipped through build 18. Leave absent, linked and edited skills alone.
+    static func upgradeSkills(home: URL, resources: URL,
+                              previousDigest: String = "452ca168c0062b7da850a5377166212ee76c5edb6aec6862344780485d8db688") {
+        let source = resources.appendingPathComponent("cli/instructions/skill.md")
+        guard let replacement = try? Data(contentsOf: source), !replacement.isEmpty else { return }
+        let root = home.resolvingSymlinksInPath()
+        for agent in [Harness.claude, .codex] {
+            let file = root.appendingPathComponent(".\(agent.rawValue)/skills/othermouse/SKILL.md")
+            guard file.resolvingSymlinksInPath().path == file.path,
+                  (try? file.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true,
+                  let installed = try? Data(contentsOf: file), installed != replacement,
+                  SHA256.hash(data: installed).map({ String(format: "%02x", $0) }).joined() == previousDigest else { continue }
+            try? replacement.write(to: file, options: .atomic)
+        }
+    }
+
     var isOneClick: Bool { Self.oneClick.contains(self) }
 
     var title: String {

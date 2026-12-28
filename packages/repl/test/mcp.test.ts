@@ -30,6 +30,10 @@ describe("tool surface", () => {
     expect(tools[2]!._meta).toEqual({ visibility: "app-only" });
     expect(client.getInstructions()).toMatch(/^Other Mouse: computer use on this Mac\./);
     expect(client.getInstructions()).toContain("`js` tool");
+    for (const instructions of [client.getInstructions(), tools[0]!.description]) {
+      expect(instructions).toContain("to the front");
+      expect(instructions).toContain("without `-g`");
+    }
     const r = await client.callTool({ name: "js", arguments: { completion_summary: "Found Chrome blocker" } });
     expect((r.content as any[]).map((c) => c.text)).toEqual([expect.stringMatching(WALL), "Completion summary received."]);
   });

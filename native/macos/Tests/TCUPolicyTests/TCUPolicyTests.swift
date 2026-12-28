@@ -1,4 +1,5 @@
 import AppKit
+import CryptoKit
 import Foundation
 import Testing
 @testable import TCUPolicy
@@ -631,6 +632,39 @@ private final class Recorder: AgentActivityObserver, @unchecked Sendable {
     let root = try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as! [String: Any]
     #expect((root["overlay"] as? [String: Any])?["presence"] as? String == "banner")
     #expect((root["onboarding"] as? [String: Any])?["completed"] as? Int == Onboarding.version)
+}
+
+@Test func upgradeOnlyUnmodifiedInstalledSkills() throws {
+    let fm = FileManager.default
+    let home = fm.temporaryDirectory.appendingPathComponent("tcu-skills-\(UUID())")
+    defer { try? fm.removeItem(at: home) }
+    let resources = home.appendingPathComponent("Resources")
+    let source = resources.appendingPathComponent("cli/instructions/skill.md")
+    let claude = home.appendingPathComponent(".claude/skills/othermouse/SKILL.md")
+    let codex = home.appendingPathComponent(".codex/skills/othermouse/SKILL.md")
+    let stock = Data("stock".utf8), custom = Data("stock + edits".utf8), current = Data("current".utf8)
+    let digest = SHA256.hash(data: stock).map { String(format: "%02x", $0) }.joined()
+    func upgrade() { Harness.upgradeSkills(home: home, resources: resources, previousDigest: digest) }
+    for file in [source, claude, codex] {
+        try fm.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+    }
+    try current.write(to: source)
+    try stock.write(to: claude)
+    upgrade()
+    #expect(try Data(contentsOf: claude) == current)
+    #expect(!fm.fileExists(atPath: codex.path))
+    try custom.write(to: claude)
+    try stock.write(to: codex)
+    upgrade()
+    #expect(try Data(contentsOf: claude) == custom)
+    #expect(try Data(contentsOf: codex) == current)
+    try fm.removeItem(at: codex)
+    let linked = home.appendingPathComponent("linked.md")
+    try stock.write(to: linked)
+    try fm.createSymbolicLink(at: codex, withDestinationURL: linked)
+    upgrade()
+    #expect(try fm.destinationOfSymbolicLink(atPath: codex.path) == linked.path)
+    #expect(try Data(contentsOf: linked) == stock)
 }
 
 @Test func upgradeOnlyPreviouslyInstalledBrowserScripts() throws {
