@@ -450,8 +450,12 @@ enum Windows {
     /// agent's windows together.
     struct DeskChrome: Equatable { var app: String; var here: Bool; var whole = false; var interactive = true }
 
-    private let panel: NSPanel
-    private let card = CALayer()        // shadow + rounded clip host
+    private let panel = KeylessPanel.viewer()
+    // WindowServer picks a window before AppKit hit-tests its views. Keep every
+    // pixel outside the picture in a separate, permanently click-through window.
+    let backdrop = KeylessPanel.viewer()
+    private let shadow = CALayer()
+    private let card = CALayer()
     private let clip = CALayer()
     private let video = CALayer()
     private let backs = [CALayer(), CALayer()]
@@ -491,6 +495,7 @@ enum Windows {
     private(set) var expanded = true
     private var hovered = false
     private var collapseWork: DispatchWorkItem?
+    private var sizeAnimation: Timer?
     private(set) var windowBounds: CGRect = .zero   // what the video shows, global top-left points
     private(set) var windowID: CGWindowID = 0
     private(set) var pid: Int32 = 0
@@ -514,18 +519,12 @@ enum Windows {
     private var reduceMotion: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
 
     init(onClose: @escaping @Sendable () -> Void) {
-        panel = KeylessPanel(contentRect: CGRect(x: 0, y: 0, width: 248, height: 200),
-                             styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         super.init()
-        panel.isOpaque = false
-        panel.backgroundColor = .clear
-        panel.hasShadow = false                            // the shadow is a layer
-        panel.level = .floating
-        panel.isMovableByWindowBackground = true
-        panel.hidesOnDeactivate = false
-        panel.isReleasedWhenClosed = false
-        panel.animationBehavior = .none
-        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle, .transient]
+        backdrop.ignoresMouseEvents = true
+        backdrop.isMovable = false
+        let decoration = NSView()
+        decoration.wantsLayer = true
+        backdrop.contentView = decoration
 
         let root = HoverView()
         root.wantsLayer = true
@@ -539,10 +538,13 @@ enum Windows {
         panel.contentView = root
         contentView = root
 
-        card.shadowColor = CGColor(gray: 0, alpha: 1)
-        card.shadowOpacity = 0.21
-        card.shadowOffset = CGSize(width: 0, height: -4)
-        card.shadowRadius = 12
+        shadow.backgroundColor = Self.videoBackground(desk: false)
+        shadow.cornerCurve = .continuous
+        shadow.cornerRadius = Self.radius
+        shadow.shadowColor = CGColor(gray: 0, alpha: 1)
+        shadow.shadowOpacity = 0.21
+        shadow.shadowOffset = CGSize(width: 0, height: -4)
+        shadow.shadowRadius = 12
         for back in backs.reversed() {
             back.cornerCurve = .continuous
             back.cornerRadius = Self.radius
@@ -551,8 +553,9 @@ enum Windows {
             back.shadowOpacity = 0.18
             back.shadowRadius = 4
             back.shadowOffset = CGSize(width: 0, height: -2)
-            root.layer!.addSublayer(back)
+            decoration.layer!.addSublayer(back)
         }
+        decoration.layer!.addSublayer(shadow)
         root.layer!.addSublayer(card)
 
         video.contentsGravity = .resizeAspect
@@ -669,6 +672,8 @@ enum Windows {
         let cardOnScreen = { [panel, card] in panel.convertToScreen(card.frame) }
         switch phase {
         case .began:
+            sizeAnimation?.invalidate()
+            sizeAnimation = nil
             let c = cardOnScreen()
             resizeAnchor = CGPoint(x: g.left ? c.maxX : c.minX, y: g.top ? c.minY : c.maxY)
             resizing = true
@@ -731,7 +736,13 @@ enum Windows {
         showCursor(AgentCursorFeed.shared.state)
         guard !visible else { syncControl(); refreshHover(); return }
         visible = true
-        if !offscreen { panel.alphaValue = 0; panel.orderFrontRegardless(); appearance(in: true) }
+        if !offscreen {
+            panel.alphaValue = 0
+            backdrop.alphaValue = 0
+            panel.orderFrontRegardless()
+            if backdrop.parent == nil { panel.addChildWindow(backdrop, ordered: .below) }
+            appearance(in: true)
+        }
         syncControl()
         refreshHover()
     }
@@ -777,6 +788,8 @@ enum Windows {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.26) { [weak self] in
             MainActor.assumeIsolated {
                 guard let self, !self.visible else { return }
+                if self.backdrop.parent != nil { self.panel.removeChildWindow(self.backdrop) }
+                self.backdrop.orderOut(nil)
                 self.panel.orderOut(nil)
                 self.video.contents = nil
                 self.lastFrame = nil
@@ -798,6 +811,7 @@ enum Windows {
             ctx.duration = reduceMotion ? 0 : entering ? 0.16 : 0.12
             ctx.timingFunction = CAMediaTimingFunction(name: .easeOut)
             panel.animator().alphaValue = entering ? 1 : 0
+            backdrop.animator().alphaValue = entering ? 1 : 0
         }
     }
 
@@ -934,34 +948,46 @@ enum Windows {
         a <= 1 ? CGSize(width: s, height: (s * a).rounded()) : CGSize(width: (s / a).rounded(), height: s)
     }
 
-    /// The card inside a panel of `panelSize`, pinned to `corner` (it grows away from the screen corner).
-    static func cardFrame(_ v: CGSize, in panelSize: CGSize, corner: OverlayConfig.Corner, pad p: CGFloat = pad) -> CGRect {
-        let right = corner == .bottomRight || corner == .topRight, top = corner == .topLeft || corner == .topRight
-        return CGRect(x: right ? panelSize.width - p - v.width : p, y: top ? panelSize.height - p - v.height : p,
-                      width: v.width, height: v.height)
+    /// Resize the actual input window along with the picture. Reserving its final
+    /// size up front would block clicks before the expanding video reaches them.
+    private func layout(animated: Bool = false) {
+        sizeAnimation?.invalidate()
+        sizeAnimation = nil
+        let v = Self.displaySize(aspect: aspect, size: expanded ? size : min(Self.chipSide, size))
+        let target = CGSize(width: max(v.width, PiPLayout.minimum), height: max(v.height, PiPLayout.minimum))
+        let start = panel.frame.size
+        guard animated, !offscreen, visible, start != target else { layoutCard(target); return }
+        let began = CACurrentMediaTime()
+        let timer = Timer(timeInterval: 1.0 / 60, repeats: true) { [weak self] timer in
+            let t = min(1, (CACurrentMediaTime() - began) / 0.2)
+            if t >= 1 { timer.invalidate() }
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                let eased = 1 - pow(1 - t, 3)
+                self.layoutCard(CGSize(width: (start.width + (target.width - start.width) * eased).rounded(),
+                                       height: (start.height + (target.height - start.height) * eased).rounded()))
+                if t >= 1 { self.sizeAnimation = nil }
+            }
+        }
+        sizeAnimation = timer
+        RunLoop.main.add(timer, forMode: .common)
     }
 
-    /// The panel is always sized for the expanded viewer; the card is the chip or the full video inside it.
-    private func layout(animated: Bool = false) {
-        let full = Self.displaySize(aspect: aspect, size: size), p = Self.pad
-        let v = expanded ? full : Self.displaySize(aspect: aspect, size: min(Self.chipSide, size))
+    private func layoutCard(_ dimensions: CGSize) {
         var f = panel.frame
-        let h = max(full.height, PiPLayout.minimum) + 2 * p, w = max(full.width, PiPLayout.minimum) + 2 * p
-        if f.width != w || f.height != h {
-            if corner == .topLeft || corner == .topRight { f.origin.y += f.height - h }  // keep the top edge
-            if corner == .bottomRight || corner == .topRight { f.origin.x += f.width - w }  // keep the right edge
-            f.size = CGSize(width: w, height: h)
+        if dimensions != f.size {
+            if corner == .topLeft || corner == .topRight { f.origin.y += f.height - dimensions.height }
+            if corner == .bottomRight || corner == .topRight { f.origin.x += f.width - dimensions.width }
+            f.size = dimensions
             panel.setFrame(f, display: true)
         }
-        let cf = Self.cardFrame(CGSize(width: max(v.width, PiPLayout.minimum), height: max(v.height, PiPLayout.minimum)),
-                                in: f.size, corner: corner)
+        backdrop.setFrame(panel.frame.insetBy(dx: -Self.pad, dy: -Self.pad), display: true)
+        let cf = CGRect(origin: .zero, size: dimensions)
         CATransaction.begin()
-        CATransaction.setDisableActions(!animated)
-        CATransaction.setAnimationDuration(0.2)
-        CATransaction.setAnimationTimingFunction(CAMediaTimingFunction(controlPoints: 0.23, 1, 0.32, 1))
+        CATransaction.setDisableActions(true)
         card.frame = cf
-        card.shadowPath = CGPath(roundedRect: CGRect(origin: .zero, size: cf.size), cornerWidth: Self.radius,
-                                 cornerHeight: Self.radius, transform: nil)
+        shadow.frame = cf.offsetBy(dx: Self.pad, dy: Self.pad)
+        shadow.shadowPath = CGPath(roundedRect: cf, cornerWidth: Self.radius, cornerHeight: Self.radius, transform: nil)
         clip.frame = card.bounds
         video.frame = card.bounds
         ring.frame = card.bounds
@@ -969,28 +995,26 @@ enum Windows {
             back.isHidden = page.titles.count <= index + 1
             let depth = CGFloat(index + 1)
             let up = corner == .bottomLeft || corner == .bottomRight
-            back.frame = cf.insetBy(dx: 6 * depth, dy: 0).offsetBy(dx: 0, dy: (up ? 6 : -6) * depth)
+            back.frame = shadow.frame.insetBy(dx: 6 * depth, dy: 0).offsetBy(dx: 0, dy: (up ? 6 : -6) * depth)
             back.backgroundColor = CGColor(gray: index == 0 ? 0.64 : 0.81, alpha: 0.96)
         }
         fitTag(width: cf.width - 12)
         tag.position = CGPoint(x: 6 + tag.bounds.width / 2, y: 6 + tag.bounds.height / 2)
         tag.opacity = chip && !expanded ? 1 : 0
         CATransaction.commit()
-        contentView.hoverRect = cf
         input.frame = cf
         let s = PiPLayout(size: cf.size, moveWidth: move.labelWidth, centerWidth: center.labelWidth, multiple: page.multiple)
-        func place(_ r: CGRect) -> CGRect { r.offsetBy(dx: cf.minX, dy: cf.minY) }
-        close.frame = place(s.close)
-        move.frame = place(s.move)
+        close.frame = s.close
+        move.frame = s.move
         move.showsLabel = s.labelled
-        previous.frame = s.previous.map(place) ?? .zero
-        next.frame = s.next.map(place) ?? .zero
-        center.frame = s.center.map(place) ?? .zero
+        previous.frame = s.previous ?? .zero
+        next.frame = s.next ?? .zero
+        center.frame = s.center ?? .zero
         center.showsLabel = center.frame.width >= center.labelWidth
         controls()
         for grip in grips {
             let k = ResizeGrip.side, c = grip.corner
-            grip.frame = CGRect(x: c.left ? cf.minX - 6 : cf.maxX - k + 6, y: c.top ? cf.maxY - k + 6 : cf.minY - 6, width: k, height: k)
+            grip.frame = CGRect(x: c.left ? cf.minX : cf.maxX - k, y: c.top ? cf.maxY - k : cf.minY, width: k, height: k)
             grip.isHidden = !expanded
         }
         showCursor(AgentCursorFeed.shared.state)
@@ -1025,10 +1049,20 @@ enum Windows {
     private func place() {
         let mouse = NSEvent.mouseLocation
         let screen = NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) } ?? NSScreen.main ?? NSScreen.screens[0]
-        let vf = screen.visibleFrame, f = panel.frame, m: CGFloat = 16 - Self.pad
+        let vf = screen.visibleFrame, f = panel.frame, m: CGFloat = 16
         let x = corner == .bottomLeft || corner == .topLeft ? vf.minX + m : vf.maxX - f.width - m
         let y = corner == .bottomLeft || corner == .bottomRight ? vf.minY + m : vf.maxY - f.height - m
         panel.setFrameOrigin(NSPoint(x: x, y: y))
+        backdrop.setFrameOrigin(CGPoint(x: panel.frame.minX - Self.pad, y: panel.frame.minY - Self.pad))
+    }
+
+    /// Offscreen demos render both windows into one image.
+    private func snapshotRoot() -> NSView {
+        let root = backdrop.contentView!
+        panel.contentView = nil
+        root.addSubview(contentView)
+        contentView.frame = shadow.frame
+        return root
     }
 
     /// UI demo: the chip and the expanded viewer over a fake window, offscreen (`glance-chip.png`, `glance-expanded.png`).
@@ -1053,7 +1087,7 @@ enum Windows {
             v.panel.alphaValue = 0.01
             v.video.contents = fake.cgImage(forProposedRect: nil, context: nil, hints: nil)
             if hovered { v.setHovered(true) }
-            let root = v.contentView!
+            let root = v.snapshotRoot()
             // Desk behind it, so the hairline and shadow show.
             root.layer?.backgroundColor = CGColor(srgbRed: 0.9, green: 0.91, blue: 0.93, alpha: 1)
             try? root.layerPNG(scale: 2)?.write(to: out.appendingPathComponent("glance-\(name).png"))
@@ -1108,7 +1142,7 @@ enum Windows {
             CATransaction.begin(); CATransaction.setDisableActions(true)
             for l in [v.ring, v.card, v.video] { l.removeAllAnimations() }
             CATransaction.commit()
-            let root = v.contentView!
+            let root = v.snapshotRoot()
             root.layer?.backgroundColor = (dark ? RGBA(hex: "#2b2d31")! : RGBA(hex: "#e6e8ec")!).cgColor
             root.layoutSubtreeIfNeeded()
             root.display()
@@ -1127,6 +1161,21 @@ enum Windows {
 }
 
 private final class KeylessPanel: NSPanel {
+    static func viewer() -> NSPanel {
+        let panel = KeylessPanel(contentRect: CGRect(x: 0, y: 0, width: 120, height: 120),
+                                 styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = false
+        panel.level = .floating
+        panel.isMovableByWindowBackground = false
+        panel.hidesOnDeactivate = false
+        panel.isReleasedWhenClosed = false
+        panel.animationBehavior = .none
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle, .transient]
+        return panel
+    }
+
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
 }
@@ -1139,25 +1188,19 @@ private final class HoverView: NSView {
         onAppearance?()
     }
     var onHover: ((Bool) -> Void)?
-    var hoverRect: CGRect = .zero { didSet { updateTrackingAreas() } }
-    private var area: NSTrackingArea?
-    override var mouseDownCanMoveWindow: Bool { true }
-    override func updateTrackingAreas() {
-        super.updateTrackingAreas()
-        if let area { removeTrackingArea(area) }
-        let a = NSTrackingArea(rect: hoverRect, options: [.mouseEnteredAndExited, .activeAlways], owner: self)
-        addTrackingArea(a)
-        area = a
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self))
     }
+    required init?(coder: NSCoder) { nil }
+    override var mouseDownCanMoveWindow: Bool { false }
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+    override func mouseDown(with event: NSEvent) { window?.performDrag(with: event) }
     override func mouseEntered(with event: NSEvent) { onHover?(true) }
     override func mouseExited(with event: NSEvent) { onHover?(false) }
-    override func hitTest(_ point: NSPoint) -> NSView? {
-        hoverRect.contains(convert(point, from: superview)) ? super.hitTest(point) : nil  // shadow margin is click-through
-    }
 }
 
-/// An invisible 14 pt square on a corner of the video: dragging it resizes the viewer. It opts out of
-/// window dragging, so the rest of the video still moves the panel.
+/// Keep the grip inside the video, clear of the inset controls.
 private final class ResizeGrip: NSView {
     enum Corner: CaseIterable {
         case topLeft, topRight, bottomLeft, bottomRight
@@ -1165,7 +1208,7 @@ private final class ResizeGrip: NSView {
         var top: Bool { self == .topLeft || self == .topRight }
     }
     enum Phase { case began, moved, ended }
-    static let side: CGFloat = 14
+    static let side: CGFloat = 9
     let corner: Corner
     var onDrag: ((Phase) -> Void)?
 

@@ -75,13 +75,79 @@ func threeSecondRecordingIsAValidWav() async throws {
     #expect(seconds > 2.5 && seconds < 3.6, "recorded \(seconds) s")
 }
 
-@Test @MainActor func glanceChipStaysPinnedToItsCorner() {
-    let panel = CGSize(width: 248, height: 178)
-    let chip = ViewerPanel.cardFrame(CGSize(width: 120, height: 78), in: panel, corner: .bottomRight)
-    let full = ViewerPanel.cardFrame(CGSize(width: 200, height: 130), in: panel, corner: .bottomRight)
-    #expect(chip.maxX == full.maxX && chip.minY == full.minY && chip.maxX == 224 && chip.minY == 24)
-    let tl = ViewerPanel.cardFrame(CGSize(width: 120, height: 78), in: panel, corner: .topLeft)
-    #expect(tl.minX == 24 && tl.maxY == 154)
+@Test @MainActor func viewerWindowOnlyInterceptsTheVisibleCard() throws {
+    _ = NSApplication.shared
+    let viewer = ViewerPanel(onClose: {})
+    viewer.offscreen = true
+    viewer.tracksPointer = false
+    var config = OverlayConfig()
+    config.viewer.size = 551
+    let window = Windows.Entry(id: 7, pid: 42, bounds: CGRect(x: 0, y: 0, width: 900, height: 600), onScreen: true)
+    for corner in OverlayConfig.Corner.allCases {
+        config.viewer.corner = corner
+        config.presence = .menubar
+        viewer.present(title: "Preview", window: window, config: config,
+                       page: .init(titles: ["Preview", "Chrome", "Firefox"], index: 0))
+        let panel = try #require(viewer.probe.input.window)
+        let chip = viewer.cardOnScreen
+        #expect(chip.width == 120)
+        #expect(panel.frame == chip)
+        #expect(!panel.isMovableByWindowBackground)
+        #expect(viewer.backdrop.ignoresMouseEvents)
+        #expect(!panel.frame.contains(CGPoint(x: chip.minX - 100, y: chip.midY)))
+        #expect(!panel.frame.contains(CGPoint(x: chip.midX, y: chip.minY - 1)))
+        viewer.setHovered(true)
+        #expect(viewer.cardOnScreen.width == 551)
+        #expect(panel.frame == viewer.cardOnScreen)
+        #expect(viewer.probe.input.superview?.subviews.allSatisfy {
+            $0.isHidden || viewer.probe.card.contains($0.frame)
+        } == true)
+        let right = corner == .topRight || corner == .bottomRight
+        let top = corner == .topLeft || corner == .topRight
+        #expect(right ? panel.frame.maxX == chip.maxX : panel.frame.minX == chip.minX)
+        #expect(top ? panel.frame.maxY == chip.maxY : panel.frame.minY == chip.minY)
+        #expect(viewer.backdrop.frame == panel.frame.insetBy(dx: -ViewerPanel.pad, dy: -ViewerPanel.pad))
+        config.presence = .banner
+        viewer.setHovered(false)
+        viewer.present(title: "Preview", window: window, config: config)
+        #expect(panel.frame == viewer.cardOnScreen)
+    }
+}
+
+/// Opt-in: briefly shows a nonactivating preview. Query WindowServer without moving the user's pointer.
+@Test @MainActor func liveViewerClickThrough() async throws {
+    guard ProcessInfo.processInfo.environment["TCU_VIEWER_LIVE_TEST"] == "1" else { return }
+    _ = NSApplication.shared
+    let viewer = ViewerPanel(onClose: {})
+    viewer.tracksPointer = false
+    let screen = try #require(NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) })
+    var config = OverlayConfig()
+    config.presence = .menubar
+    config.viewer.size = 260
+    config.viewer.corner = NSEvent.mouseLocation.x >= screen.visibleFrame.midX ? .bottomLeft : .bottomRight
+    let window = Windows.Entry(id: 7, pid: 42, bounds: CGRect(x: 0, y: 0, width: 900, height: 600), onScreen: true)
+    viewer.present(title: "Preview", window: window, config: config, page: .init(titles: ["Preview", "Chrome"], index: 0))
+    defer { viewer.dismiss() }
+    let panel = try #require(viewer.probe.input.window)
+    try await Task.sleep(for: .milliseconds(220))
+    #expect(panel.isVisible && viewer.backdrop.isVisible)
+    let chip = panel.frame
+    func target(_ y: CGFloat) -> Int {
+        NSWindow.windowNumber(at: CGPoint(x: chip.midX, y: y), belowWindowWithWindowNumber: 0)
+    }
+    let viewerWindows = [panel.windowNumber, viewer.backdrop.windowNumber]
+    #expect(target(chip.midY) == panel.windowNumber)
+    #expect(!viewerWindows.contains(target(chip.minY - 4))) // shadow
+    #expect(!viewerWindows.contains(target(chip.maxY + 3))) // stacked edge
+    let outside = chip.maxY + 50
+    #expect(!viewerWindows.contains(target(outside)))
+    viewer.setHovered(true)
+    try await Task.sleep(for: .milliseconds(280))
+    #expect(target(outside) == panel.windowNumber)
+    viewer.setHovered(false)
+    try await Task.sleep(for: .milliseconds(900))
+    #expect(panel.frame == chip)
+    #expect(!viewerWindows.contains(target(outside)))
 }
 
 // MARK: Desk viewer
