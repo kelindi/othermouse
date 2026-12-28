@@ -786,8 +786,51 @@ private final class Recorder: AgentActivityObserver, @unchecked Sendable {
 
 private func alive(_ pid: Int32) -> Bool { true }
 
+@Test func focusGuardLeavesSharedChromeAloneWhenOnlyTheSessionIsOpen() {
+    var g = FocusGuardState(agentPIDs: [20], agentBundleIDs: ["com.google.Chrome"], userApp: 10)
+    // The agent may have only read Chrome. A launcher, Space switch or a missed
+    // keyboard tap gives us an activation without a recognized input event.
+    #expect(g.activated(pid: 20, bundleID: "com.google.Chrome", cause: .unknown, isAlive: alive) == .leave)
+    #expect(g.userApp == 20)
+}
+
+@Test func focusGuardHonoursChromeDockClickAfterDockHidesDuringInput() {
+    let t = Date(timeIntervalSinceReferenceDate: 1000)
+    let chrome = AppRef(pid: 20, bundleIdentifier: "com.google.Chrome")
+    var g = FocusGuardState(agentPIDs: [20, 30], userApp: 10)
+    g.click = .init(pid: 20, time: t)
+    // The pointer moved and the normal 350 ms window expired. An unrelated
+    // activation cannot inherit the switch, even if it arrives first.
+    #expect(g.activationCause(pid: 30, original: .action, now: t + 0.1) == .action)
+    g.recordInput(chrome, now: t + 0.4)
+    for original: FocusGuardState.Cause in [.unknown, .action, .intended] {
+        #expect(g.activationCause(pid: 20, original: original, now: t + 0.5) == .switchApp)
+    }
+    let cause = g.activationCause(pid: 20, original: .unknown, now: t + 0.5)
+    #expect(g.activated(pid: 20, bundleID: chrome.bundleIdentifier, cause: cause, now: t + 0.5, isAlive: alive) == .leave)
+    #expect(g.userApp == 20)
+    #expect(g.activationCause(pid: 20, original: .action, now: t + 0.6) == .action)
+    // Chrome requested focus twice for the same Dock click in the WindowServer trace.
+    #expect(g.activated(pid: 20, bundleID: chrome.bundleIdentifier, cause: .unknown, now: t + 0.55, isAlive: alive) == .leave)
+}
+
+@Test func focusGuardBoundsDockHandoffs() {
+    let t = Date(timeIntervalSinceReferenceDate: 1000)
+    var g = FocusGuardState(agentPIDs: [20], deskPIDs: [30], userApp: 10)
+    g.click = .init(pid: nil, time: t)
+    #expect(g.activationCause(pid: 20, original: .action, now: t + 0.1) == .user)
+    #expect(g.activationCause(pid: 30, original: .unknown, now: t + 0.1) == .unknown)
+    #expect(g.activationCause(pid: 30, original: .action, now: t + 0.1) == .action)
+    g.click = .init(pid: 30, time: t)
+    #expect(g.activationCause(pid: 30, original: .unknown, now: t + 0.1) == .switchApp)
+    #expect(g.activationCause(pid: 30, original: .unknown, now: t + 1.1) == .unknown)
+    g.forgetUser()
+    #expect(g.recentClick(now: t + 0.2) == nil)
+}
+
 @Test func focusGuardSendsAnAgentsSelfActivationBack() {
     var g = FocusGuardState(agentPIDs: [20], userApp: 10)
+    g.recordInput(AppRef(pid: 20, bundleIdentifier: "org.chromium.Chromium"))
     #expect(g.isActive(now: Date()))
     #expect(g.activated(pid: 20, bundleID: "org.chromium.Chromium", cause: .unknown, isAlive: alive) == .bounce(to: 10))
     #expect(g.userApp == 10)
@@ -798,6 +841,8 @@ private func alive(_ pid: Int32) -> Bool { true }
 
 @Test func focusGuardLeavesAnAppTheUserSwitchedTo() {
     var g = FocusGuardState(agentPIDs: [20, 30], userApp: 10)
+    g.recordInput(AppRef(pid: 20, bundleIdentifier: "app.one"))
+    g.recordInput(AppRef(pid: 30, bundleIdentifier: "app.two"))
     #expect(g.activated(pid: 20, bundleID: nil, cause: .user, isAlive: alive) == .leave)
     #expect(g.userApp == 20)
     // Now the user's choice: another agent app taking the front goes back to it.
@@ -837,6 +882,7 @@ private func alive(_ pid: Int32) -> Bool { true }
 
 @Test func focusGuardIgnoresOtherApps() {
     var g = FocusGuardState(agentPIDs: [20], userApp: 10)
+    g.recordInput(AppRef(pid: 20, bundleIdentifier: "app.one"))
     #expect(g.activated(pid: 40, bundleID: "com.apple.Safari", cause: .unknown, isAlive: alive) == .leave)
     #expect(g.userApp == 40)
     #expect(g.activated(pid: 20, bundleID: nil, cause: .unknown, isAlive: alive) == .bounce(to: 40))
@@ -844,6 +890,7 @@ private func alive(_ pid: Int32) -> Bool { true }
 
 @Test func focusGuardWithTheUsersAppGone() {
     var g = FocusGuardState(agentPIDs: [20], userApp: 10)
+    g.recordInput(AppRef(pid: 20, bundleIdentifier: "app.one"))
     #expect(g.activated(pid: 20, bundleID: nil, cause: .unknown, isAlive: { $0 != 10 }) == .leave)
     #expect(g.userApp == nil)
     #expect(g.activated(pid: 20, bundleID: nil, cause: .unknown, isAlive: alive) == .leave)  // nothing to go back to
@@ -861,6 +908,7 @@ private func alive(_ pid: Int32) -> Bool { true }
     #expect(!FocusGuardState(launching: ["x": now + 5]).isActive(now: now + 6))
     g.agentPIDs = [20, 30, 50]
     for pid: Int32 in [20, 30, 50] {
+        g.recordInput(AppRef(pid: pid, bundleIdentifier: "app.\(pid)"), now: now + 10)
         #expect(g.activated(pid: pid, bundleID: nil, cause: .unknown, now: now + 10, isAlive: alive) == .bounce(to: 10))
     }
     #expect(!FocusGuardState().isActive(now: now))
@@ -869,8 +917,9 @@ private func alive(_ pid: Int32) -> Bool { true }
 @Test func focusGuardKeepsBouncingAtMostOncePer50ms() {
     let now = Date(timeIntervalSinceReferenceDate: 1000)
     var g = FocusGuardState(agentPIDs: [20], userApp: 10)
-    // No giving up: an app that fronts itself again and again is sent back every time...
+    // An app that repeatedly fronts itself during input is sent back each time...
     for i in 0..<10 {
+        g.recordInput(AppRef(pid: 20, bundleIdentifier: "app.one"), now: now + Double(i) * 0.06)
         #expect(g.activated(pid: 20, bundleID: nil, cause: .unknown, now: now + Double(i) * 0.06, isAlive: alive) == .bounce(to: 10))
     }
     // ...but not more often than every 50 ms: the guard looks again when the interval is over.
@@ -880,17 +929,33 @@ private func alive(_ pid: Int32) -> Bool { true }
     }
     #expect(abs(after - 0.04) < 0.0001)
     #expect(g.activated(pid: 20, bundleID: nil, cause: .unknown, now: t + after, isAlive: alive) == .bounce(to: 10))
-    // Only the user switching to it stops it.
+    // A user switch takes priority even during input.
+    g.recordInput(AppRef(pid: 20, bundleIdentifier: "app.one"), now: t + 1)
     #expect(g.activated(pid: 20, bundleID: nil, cause: .user, now: t + 1, isAlive: alive) == .leave)
     #expect(g.userApp == 20)
 }
 
 @Test func focusGuardCountsAnAppsOtherProcessesAsTheAgents() {
     var g = FocusGuardState(agentPIDs: [20], agentBundleIDs: ["com.google.Chrome"], userApp: 10)
+    g.recordInput(AppRef(pid: 20, bundleIdentifier: "com.google.Chrome"))
     // A second process with the session app's bundle id (a helper, a relaunched instance).
     #expect(g.activated(pid: 21, bundleID: "com.google.Chrome", cause: .unknown, isAlive: alive) == .bounce(to: 10))
     #expect(g.activated(pid: 22, bundleID: "com.google.Chrome.helper", cause: .unknown, isAlive: alive) == .leave)
     #expect(g.userApp == 22)  // another app: the user's
+}
+
+@Test func focusGuardStopsRepairingSharedAppFocusAfterInput() {
+    let t = Date(timeIntervalSinceReferenceDate: 2000)
+    let chrome = AppRef(pid: 20, bundleIdentifier: "com.google.Chrome")
+    var g = FocusGuardState(agentPIDs: [20, 30], userApp: 10)
+    g.recordInput(chrome, now: t)
+    #expect(g.activated(pid: 20, bundleID: chrome.bundleIdentifier, cause: .unknown, now: t + 0.1, isAlive: alive) == .bounce(to: 10))
+    g.recordInput(AppRef(pid: 30, bundleIdentifier: "org.mozilla.firefox"), now: t + 1)
+    #expect(g.activated(pid: 20, bundleID: chrome.bundleIdentifier, cause: .unknown, now: t + 1, isAlive: alive) == .leave)
+    #expect(g.userApp == 20)
+    g.agentPIDs = [20]
+    g.agentPIDs = [20, 30]
+    #expect(g.activated(pid: 30, bundleID: "org.mozilla.firefox", cause: .unknown, now: t + 1.1, isAlive: alive) == .leave)
 }
 
 @Test func focusGuardBringsADeskAppHereOnlyOnADeliberateSwitch() {

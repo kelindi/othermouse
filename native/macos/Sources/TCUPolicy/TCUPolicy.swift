@@ -69,6 +69,7 @@ public enum TCUPolicyModule {
     @MainActor
     public static func start(engine: PolicyEngine = .shared, setFront: (@Sendable (Int32) -> Bool)? = nil) {
         FocusGuard.shared.setFront = setFront
+        AgentActivityHub.shared.add(FocusGuard.shared)
         engine.onUserStopped = {
             HostNotifier.broadcast("userStopped")
             Task { @MainActor in ConsentPanel.denyAll() }

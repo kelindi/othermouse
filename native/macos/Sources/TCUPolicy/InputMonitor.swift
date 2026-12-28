@@ -2,7 +2,7 @@ import AppKit
 import TCUOverlay
 import TCUProtocol
 
-/// Listen-only session event tap for app-switching keys (FocusGuard). Enabled only while a
+/// Listen-only event tap for app switches (FocusGuard). Enabled only while a
 /// session, launch or desk exists. Needs Accessibility (not Input Monitoring) because it is listen-only.
 public enum InputMonitor {
     nonisolated(unsafe) private static var tap: CFMachPort?
@@ -39,9 +39,10 @@ public enum InputMonitor {
 
     @MainActor
     private static func install() {
-        let types: [CGEventType] = [.keyDown, .flagsChanged]
+        let types: [CGEventType] = [.keyDown, .flagsChanged, .leftMouseDown]
         let mask = types.reduce(CGEventMask(0)) { $0 | (1 << $1.rawValue) }
-        guard let port = CGEvent.tapCreate(tap: .cgSessionEventTap, place: .headInsertEventTap, options: .listenOnly,
+        // The annotated event includes the process receiving the mouse-down, even if the Dock auto-hides.
+        guard let port = CGEvent.tapCreate(tap: .cgAnnotatedSessionEventTap, place: .headInsertEventTap, options: .listenOnly,
                                            eventsOfInterest: mask, callback: callback, userInfo: nil) else { return }
         let source = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, port, 0)
         CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
@@ -56,6 +57,15 @@ public enum InputMonitor {
         }
         // Physical iff not sourced by our own process (HID events carry 0, ours carry getpid()).
         guard event.getIntegerValueField(.eventSourceUnixProcessID) != Int64(getpid()) else { return pass }
+        if type == .leftMouseDown {
+            let target = Int32(truncatingIfNeeded: event.getIntegerValueField(.eventTargetUnixProcessID))
+            let point = event.location
+            let plain = event.flags.intersection([.maskCommand, .maskControl, .maskAlternate]).isEmpty
+            MainActor.assumeIsolated {
+                FocusGuard.shared.mouseDown(target: target, at: point, plain: plain)
+            }
+            return pass
+        }
         if type == .flagsChanged {
             let down = event.flags.contains(.maskCommand)
             if commandDown && !down {
@@ -67,6 +77,7 @@ public enum InputMonitor {
             return pass
         }
         let code = event.getIntegerValueField(.keyboardEventKeycode)
+        if code == 48 || code == 53 { MainActor.assumeIsolated { FocusGuard.shared.cancelClick() } }
         if type == .keyDown, code == 48, event.flags.contains(.maskCommand) {
             switching = true
             commandDown = true

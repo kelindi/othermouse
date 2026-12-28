@@ -2,15 +2,12 @@ import AppKit
 import TCUProtocol
 import TCUDesk
 
-/// Session-wide focus guard. FocusSession only repairs focus during one action; an agent's app that activates itself
-/// between actions (Chromium, seconds after a background launch) would otherwise keep the user's keyboard. While an
-/// agent session is open (or an app is launching for one), an agent's app that comes to the front without the user
-/// causing it is sent back behind the user's app at once. Apps hold the front by fronting themselves again (the
-/// Carbon-era front call, ~1.5 s after a background launch, and repeatedly): the guard keeps bouncing, at most once
-/// per 50 ms per app, until the user switches to it. A deliberate switch to a desk app brings its windows here.
+/// FocusSession repairs focus during each action. The guard covers late activations
+/// from input, background launches and apps parked on a desk. Reading a shared app
+/// must never give Other Mouse ongoing control over which app is in front.
 /// `TCU_FOCUS_GUARD=0` turns it off.
 @MainActor
-final class FocusGuard {
+final class FocusGuard: AgentActivityObserver {
     static let shared = FocusGuard()
     static let enabled = ProcessInfo.processInfo.environment["TCU_FOCUS_GUARD"] != "0"
     /// A physical click or switching key at most this long before the activation means the user caused it.
@@ -26,6 +23,15 @@ final class FocusGuard {
         state.agentPIDs = pids
         state.agentBundleIDs = bundleIDs
         update()
+    }
+
+    func handle(_ event: AgentActivityEvent) async {
+        switch event {
+        case .willAct(let app, _, _, _), .didAct(let app, _, _):
+            state.recordInput(app)
+        default:
+            break
+        }
     }
 
     /// Apps whose windows are on a desk (DeskManager via `onChange`).
@@ -63,15 +69,45 @@ final class FocusGuard {
         }
     }
 
+    func cancelClick() { state.click = nil }
+
+    /// Capture the destination before the Dock hides or the pointer moves. A focus
+    /// session can finish before NSWorkspace tells us that the app came forward.
+    func mouseDown(target: Int32, at point: CGPoint, plain: Bool) {
+        cancelClick()
+        guard plain, observer != nil else { return }
+        guard let owner = target > 0 ? target : Self.windowOwner(at: point), owner != getpid() else { return }
+        let dock = NSRunningApplication(processIdentifier: owner)?.bundleIdentifier == "com.apple.dock"
+        let pid = dock ? Self.dockItemPID(dock: owner, at: point) : owner
+        state.click = .init(pid: pid, time: Date())
+        if let pid { ExpectedActivations.shared.userSelected(pid: pid) }
+    }
+
+    private static func dockItemPID(dock: Int32, at point: CGPoint) -> Int32? {
+        let app = AXUIElementCreateApplication(dock)
+        AXUIElementSetMessagingTimeout(app, 0.03)
+        var item: AXUIElement?
+        guard AXUIElementCopyElementAtPosition(app, Float(point.x), Float(point.y), &item) == .success,
+              let item else { return nil }
+        AXUIElementSetMessagingTimeout(item, 0.03)
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(item, kAXURLAttribute as CFString, &value) == .success,
+              let url = value as? URL, url.isFileURL, url.pathExtension == "app" else { return nil }
+        return NSWorkspace.shared.runningApplications.first {
+            $0.bundleURL?.standardizedFileURL == url.standardizedFileURL
+        }?.processIdentifier
+    }
+
     /// `cause` is read once, when the notification arrives: a wait for `frontmostApplication` must not age the user's
     /// click out of `userWindow`.
     private func activated(_ app: NSRunningApplication?, attempts: Int = 4, cause known: FocusGuardState.Cause? = nil) {
         guard let app else { return }
         let pid = app.processIdentifier, bundleID = app.bundleIdentifier
-        let cause = known ?? Self.activationCause(pid: pid, bundleID: bundleID)
+        guard observer != nil else { return }
+        let cause = state.activationCause(pid: pid, original: known ?? activationCause(pid: pid, bundleID: bundleID))
         // The workspace front pid can lag the notification. Mark the switch before
         // waiting, or an in-flight action can finish and undo it during that gap.
-        if known == nil, cause == .switchApp || (cause == .user && !state.deskPIDs.contains(pid)) {
+        if known != cause, cause == .switchApp || (cause == .user && !state.deskPIDs.contains(pid)) {
             ExpectedActivations.shared.userSelected(pid: pid)
         }
         // Only act on what is in front now (a FocusSession may have re-fronted). `frontmostApplication` can also lag
@@ -110,15 +146,12 @@ final class FocusGuard {
         update()
     }
 
-    /// The user switched to `pid` themselves. Clicks: `.hidSystemState` counts hardware events only (the driver's
-    /// clicks and keys go out with `CGEventPostToPid` straight to the target and never pass the HID system), and the
-    /// pointer, which synthetic input never moves, must be over one of the app's windows or the Dock's (icons, App
-    /// Exposé, Mission Control). Keys: the last app-switching key InputMonitor saw (⌘Tab, launcher hotkeys, Return);
-    /// plain typing is left out, so an app that activates itself while the user types is still sent back.
-    static func activationCause(pid: Int32, bundleID: String?) -> FocusGuardState.Cause {
+    /// Fall back to the hardware click clock and current pointer only if the tap missed the click.
+    /// Our own input goes straight to the target and never passes through HID.
+    private func activationCause(pid: Int32, bundleID: String?) -> FocusGuardState.Cause {
         let click = [CGEventType.leftMouseDown, .rightMouseDown, .otherMouseDown]
             .map { CGEventSource.secondsSinceLastEventType(.hidSystemState, eventType: $0) }.min() ?? .infinity
-        let over = click < userWindow ? windowOwner(at: CGEvent(source: nil)?.location) : nil
+        let over = click < Self.userWindow && state.recentClick() == nil ? Self.windowOwner(at: CGEvent(source: nil)?.location) : nil
         let dock = over.flatMap { NSRunningApplication(processIdentifier: $0)?.bundleIdentifier } == "com.apple.dock"
         // A shortcut such as ⌘C or Return alone must never pull a hidden app onto the user's display.
         return FocusGuardState.classify(sinceClick: click, clickOnApp: over == pid || dock,
@@ -130,7 +163,7 @@ final class FocusGuard {
     /// Owner of the topmost on-screen window under `point` (global, top-left origin), skipping our own overlays.
     private static func windowOwner(at point: CGPoint?) -> Int32? {
         guard let point else { return nil }
-        let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+        let list = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[String: Any]] ?? []
         for w in list {
             guard let owner = w[kCGWindowOwnerPID as String] as? Int32, owner != getpid(),
                   (w[kCGWindowAlpha as String] as? Double ?? 1) > 0,
@@ -146,12 +179,46 @@ final class FocusGuard {
 struct FocusGuardState {
     /// What brought an app to the front, as far as the guard can tell.
     enum Cause { case switchApp, user, intended, action, unknown }
+    struct Click {
+        /// nil means the Dock received the click but did not expose the selected app.
+        let pid: Int32?
+        let time: Date
+    }
+    var click: Click?
+
+    func recentClick(now: Date = Date()) -> Click? {
+        guard let click, now.timeIntervalSince(click.time) < 1 else { return nil }
+        return click
+    }
+
+    func activationCause(pid: Int32, original: Cause, now: Date = Date()) -> Cause {
+        guard let click = recentClick(now: now) else { return original }
+        if let selected = click.pid { return selected == pid ? .switchApp : original }
+        // An unidentified Dock gesture can yield a shared app, never pull a hidden desk app out.
+        return deskPIDs.contains(pid) || original == .switchApp ? original : .user
+    }
+
     /// `bounce(to: nil)`: a desk app must leave the front but there is no user app on record (the caller picks the
     /// app on top of the user's display). `retry`: bounced too recently; check again after the interval.
     enum Verdict: Equatable { case leave, bringHere, bounce(to: Int32?), retry(after: TimeInterval) }
 
     /// Apps agents are driving (session pids).
-    var agentPIDs: Set<Int32> = []
+    var agentPIDs: Set<Int32> = [] {
+        didSet { recentInput = recentInput.filter { agentPIDs.contains($0.key) } }
+    }
+    private var recentInput: [Int32: (bundle: String, until: Date)] = [:]
+
+    /// Allow for a delayed workspace notification after an input event. The
+    /// entire session can last minutes, including stretches of pure observation.
+    mutating func recordInput(_ app: AppRef, now: Date = Date()) {
+        recentInput[app.pid] = (app.bundleIdentifier, now + 0.25)
+    }
+
+    private func followsInput(_ pid: Int32, _ bundleID: String?, now: Date) -> Bool {
+        recentInput.contains { key, input in
+            input.until > now && (pid == key || bundleID == input.bundle)
+        }
+    }
     /// Their bundle ids: another process of the same app (a helper, a relaunched instance) is the agent's too.
     var agentBundleIDs: Set<String> = []
     /// Only an explicit switch or Bring Here can pull a desk app onto the physical display.
@@ -172,7 +239,7 @@ struct FocusGuardState {
     }
 
     /// The guard went idle: who the user had in front, and the bounce times, start over next time.
-    mutating func forgetUser() { userApp = nil; lastBounce = [:] }
+    mutating func forgetUser() { userApp = nil; lastBounce = [:]; recentInput = [:]; click = nil }
 
     func isActive(now: Date) -> Bool { !agentPIDs.isEmpty || !deskPIDs.isEmpty || launching.values.contains { $0 > now } }
 
@@ -184,6 +251,7 @@ struct FocusGuardState {
     /// `pid` came to the front: leave it, put the user's app back, or look again shortly.
     mutating func activated(pid: Int32, bundleID: String?, cause: Cause, now: Date = Date(),
                             isAlive: (Int32) -> Bool) -> Verdict {
+        if click?.pid == nil || click?.pid == pid { click = nil }
         let onDesk = deskPIDs.contains(pid)
         guard onDesk || isAgent(pid, bundleID: bundleID, now: now) else {
             userApp = pid
@@ -197,6 +265,12 @@ struct FocusGuardState {
         case .user where !onDesk, .intended where !onDesk: userApp = pid; return .leave
         case .intended: return .leave  // the product fronted it for a moment (activation fallback) and re-fronts after
         case .action: return .leave    // its FocusSession puts the user's app back when the action ends
+        case .unknown where !onDesk && !(bundleID.flatMap { launching[$0] }.map { $0 > now } ?? false)
+            && !followsInput(pid, bundleID, now: now):
+            // macOS does not identify every user switch (e.g. a launcher, or
+            // secure keyboard entry). A session alone is no reason to undo it.
+            userApp = pid
+            return .leave
         case .user, .unknown: break
         }
         var back = userApp == pid ? nil : userApp
