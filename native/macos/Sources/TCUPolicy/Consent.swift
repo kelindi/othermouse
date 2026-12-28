@@ -16,9 +16,17 @@ public enum HostNotifier {
         }
     }
 
-    /// One framed JSON-RPC call, reply read with a 1 s timeout and ignored.
+    /// Only the host that supplied the frame can resolve its opaque tab ticket.
+    public static func revealTab(pid: Int32, ticket: UUID) async -> Bool {
+        let path = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".tcu/run/\(pid).sock").path
+        return await Task.detached {
+            send("revealPreview", to: path, params: ["ticket": ticket.uuidString.lowercased()])
+        }.value
+    }
+
+    /// One framed JSON-RPC call with a 1 s receive timeout.
     @discardableResult
-    static func send(_ method: String, to path: String) -> Bool {
+    static func send(_ method: String, to path: String, params: [String: String] = [:]) -> Bool {
         let fd = socket(AF_UNIX, SOCK_STREAM, 0)
         guard fd >= 0 else { return false }
         defer { close(fd) }
@@ -35,15 +43,21 @@ public enum HostNotifier {
         let ok = withUnsafePointer(to: &addr) {
             $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { connect(fd, $0, socklen_t(MemoryLayout<sockaddr_un>.size)) }
         } == 0
-        guard ok, let body = try? JSONSerialization.data(withJSONObject: ["jsonrpc": "2.0", "id": 1, "method": method, "params": [:]]) else {
+        guard ok, let body = try? JSONSerialization.data(withJSONObject: ["jsonrpc": "2.0", "id": 1, "method": method, "params": params]) else {
             return false
         }
         var length = UInt32(body.count).littleEndian
         var frame = Data(bytes: &length, count: 4)
         frame.append(body)
         let sent = frame.withUnsafeBytes { write(fd, $0.baseAddress, $0.count) } == frame.count
-        var reply = [UInt8](repeating: 0, count: 256)
-        _ = read(fd, &reply, reply.count)
-        return sent
+        guard sent else { return false }
+        var size: UInt32 = 0
+        guard recv(fd, &size, 4, MSG_WAITALL) == 4 else { return false }
+        let count = Int(UInt32(littleEndian: size))
+        guard (1...65536).contains(count) else { return false }
+        var reply = Data(count: count)
+        guard reply.withUnsafeMutableBytes({ recv(fd, $0.baseAddress, count, MSG_WAITALL) }) == count,
+              let object = try? JSONSerialization.jsonObject(with: reply) as? [String: Any] else { return false }
+        return object["result"] != nil && object["error"] == nil
     }
 }

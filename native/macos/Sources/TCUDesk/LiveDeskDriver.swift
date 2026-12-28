@@ -15,6 +15,8 @@ enum DeskSPI {
     typealias CopyManagedDisplaySpaces = @convention(c) (Int32) -> Unmanaged<CFArray>?
     typealias ProcessAssignToSpace = @convention(c) (Int32, pid_t, UInt64) -> Int32
 
+    typealias AXWindow = @convention(c) (AXUIElement, UnsafeMutablePointer<CGWindowID>) -> AXError
+    static let axWindow = sym("_AXUIElementGetWindow", as: AXWindow.self)
     static let mainConnection = sym("SLSMainConnectionID", as: MainConnection.self)
     /// [{"Display Identifier": uuid, "Current Space": {"id64": n}, …}] per display.
     static let copyManagedDisplaySpaces = sym("SLSCopyManagedDisplaySpaces", as: CopyManagedDisplaySpaces.self)
@@ -183,6 +185,25 @@ enum DeskSPI {
         config.activates = true
         config.addsToRecentItems = false
         NSWorkspace.shared.openApplication(at: url, configuration: config)
+    }
+
+    /// User-requested activation. Unlike focus repair, this also restores a hidden or
+    /// minimized window, preferring the one the user was watching in the viewer.
+    public func reveal(_ pid: Int32, windowID: CGWindowID?) {
+        guard let app = NSRunningApplication(processIdentifier: pid) else { return }
+        if app.isHidden { app.unhide() }
+        let windows = Self.axWindows(pid)
+        let target = windowID.flatMap { id in
+            windows.first { w in
+                var number: CGWindowID = 0
+                return DeskSPI.axWindow?(w, &number) == .success && number == id
+            }
+        } ?? windows.first
+        if let target {
+            AXUIElementSetAttributeValue(target, kAXMinimizedAttribute as CFString, kCFBooleanFalse)
+        }
+        activate(pid)
+        if let target { AXUIElementPerformAction(target, kAXRaiseAction as CFString) }
     }
 
     public func frontOther(than pid: Int32, excluding: Set<Int32>) {

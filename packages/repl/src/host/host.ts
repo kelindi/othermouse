@@ -27,6 +27,7 @@ export interface HostService {
   afterExec?(ctx: ExecContext): Promise<void> | void;
   turnEnded?(turn: Turn): Promise<void> | void;
   classifyError?(err: unknown): string | undefined;
+  revealPreview?(ticket: string): Promise<void>;
   /** Optional, browser only: `tcu mcpapps open` via the control socket. */
   mcpappsOpen?(params: { url: string; title?: string }): Promise<unknown>;
 }
@@ -49,13 +50,33 @@ const defaultServices: Record<string, ServiceFactory> = {
   async browser() {
     const mod: any = await import("@tcu/browser");
     if (typeof mod.createBrowserService !== "function") throw new Error("Trusted RPC service is not configured: browser");
-    return mod.createBrowserService();
+    return mod.createBrowserService({ viewer: process.platform === "darwin" ? browserViewer : undefined });
   },
 };
 
 export function tcuHome(): string {
   return process.env.TCU_HOME ?? path.join(os.homedir(), ".tcu");
 }
+
+// Share only with an already running local viewer.
+const browserViewer = {
+  enabled() {
+    if (!existsSync(driverSocketPath())) return false;
+    try {
+      const config = JSON.parse(readFileSync(path.join(tcuHome(), "config.json"), "utf8"));
+      return config.viewer !== "off" && config.overlay?.viewer?.mode !== "never";
+    } catch { return true; }
+  },
+  async send(request: { ticket: string; name: string; data?: string }, turn: Turn) {
+    await rpcCall(driverSocketPath(), "request", {
+      clientApiVersion: "TCUComputerUseIPC-1",
+      requestType: "TCUBrowserPreviewRequest",
+      request,
+      turnMetadata: { thread_id: turn.sessionId, turn_id: turn.turnId },
+      deadlineUnixMilliseconds: Date.now() + 1000,
+    }, 1000);
+  },
+};
 
 export function driverSocketPath(): string {
   return process.env.TCU_DRIVER_SOCKET ?? path.join(os.homedir(), "Library/Application Support/tcu/ipc/tcu.sock");

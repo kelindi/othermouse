@@ -116,7 +116,7 @@ extension TCUViewerModule {
     private enum HID {
         /// The global (top-left) point that shows video point `v` of the panel's card.
         @MainActor static func screen(_ panel: ViewerPanel, video v: CGPoint) -> CGPoint {
-            let card = panel.cardOnScreen, primaryH = NSScreen.screens.first?.frame.height ?? 0
+            let card = panel.videoOnScreen, primaryH = NSScreen.screens.first?.frame.height ?? 0
             return CGPoint(x: card.minX + v.x, y: primaryH - (card.minY + v.y))
         }
         static func post(_ type: CGEventType, _ p: CGPoint) {

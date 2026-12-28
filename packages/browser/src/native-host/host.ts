@@ -42,7 +42,7 @@ export function infoFromHello(h: Hello): BackendInfo {
   };
 }
 
-export interface CursorColors { type: "config"; cursorColor: string; trailColor?: string }
+export interface CursorColors { type: "config"; cursorColor: string; trailColor?: string; cursorEnabled?: boolean }
 
 const hex = (v: unknown): string | undefined =>
   typeof v === "string" && /^#?([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(v.trim()) ? `#${v.trim().replace(/^#/, "").toLowerCase()}` : undefined;
@@ -53,7 +53,8 @@ const hex = (v: unknown): string | undefined =>
 export function cursorColors(root: any): CursorColors {
   const o = root?.overlay ?? {}, c = o.cursor ?? {};
   const cursorColor = hex(c.color) ?? hex(c.fill) ?? hex(o.accentColor) ?? "#5b2dd6";
-  return c.trail === "fixed" ? { type: "config", cursorColor, trailColor: hex(c.trailColor) ?? "#0a0a0a" } : { type: "config", cursorColor };
+  return { type: "config", cursorColor, ...(c.enabled === false ? { cursorEnabled: false } : {}),
+    ...(c.trail === "fixed" ? { trailColor: hex(c.trailColor) ?? "#0a0a0a" } : {}) };
 }
 
 export function socketDir(env = process.env): string {

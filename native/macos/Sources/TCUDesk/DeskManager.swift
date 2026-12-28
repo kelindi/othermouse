@@ -39,7 +39,7 @@ public final class DeskDisplayHandle: @unchecked Sendable {
     /// The pointer containment: on while `desks` is not empty.
     func setFence(desks: [CGRect], physical: [CGRect])
     func frontmost() -> Int32?
-    func activate(_ pid: Int32)
+    func reveal(_ pid: Int32, windowID: CGWindowID?)
     /// Puts the app the user sees in front (the topmost window on a user display), not `pid` nor a desk app.
     func frontOther(than pid: Int32, excluding: Set<Int32>)
     func appInfo(_ pid: Int32) -> (bundleID: String, name: String)?
@@ -58,6 +58,12 @@ public final class DeskDisplayHandle: @unchecked Sendable {
     /// The desk apps changed (FocusGuard follows `deskPIDs`, the status menu reads `status`).
     public var onChange: (@MainActor () -> Void)?
 
+    public static let placementChanged = Notification.Name("OtherMouseDeskPlacementChanged")
+    public var onMoveFailed: (@MainActor (String) -> Void)?
+    public func reportMoveFailure(pid: Int32) {
+        onMoveFailed?(DeskText.moveFailed(driver.appInfo(pid)?.name ?? "app"))
+    }
+
     let driver: DeskDriver
     private(set) var book = DeskBook()
     private var displays: [Int: DeskDisplayHandle] = [:]
@@ -75,7 +81,8 @@ public final class DeskDisplayHandle: @unchecked Sendable {
         if Self.tracing { FileHandle.standardError.write(Data("desk: \(s())\n".utf8)) }
     }
 
-    public var deskPIDs: Set<Int32> { book.deskPIDs }
+    private var bringingHere: [Int32: UUID] = [:]
+    public var deskPIDs: Set<Int32> { book.deskPIDs.subtracting(bringingHere.keys) }
     public var isEmpty: Bool { book.desks.isEmpty }
     public var available: Bool { driver.available }
 
@@ -133,6 +140,7 @@ public final class DeskDisplayHandle: @unchecked Sendable {
     public func settle(pid: Int32) async {
         guard let area = area(of: pid) else { return }
         await driver.waitForWindows(of: pid)
+        guard deskPIDs.contains(pid) else { return }  // the user switched during launch
         driver.moveWindows(of: pid, into: area)
     }
 
@@ -142,7 +150,7 @@ public final class DeskDisplayHandle: @unchecked Sendable {
     /// restoring a saved frame, the app moving itself, a window opened before its Space took) goes back to its desk, and
     /// the app leaves the front. Fast for `DeskBook.launchWatch` seconds after a launch, then a slower check.
     public func keep() {
-        let pids = book.deskPIDs
+        let pids = deskPIDs
         guard !pids.isEmpty else { return }
         let frames = driver.windowFrames(of: pids)
         var areas: [Int: CGRect] = [:]
@@ -179,34 +187,69 @@ public final class DeskDisplayHandle: @unchecked Sendable {
 
     // MARK: The user's controls
 
-    /// Its windows come to the main display and it is activated; it stops counting as a desk app.
-    public func bringHere(pid: Int32) {
-        trace("bringHere \(pid)")
-        guard book.slot(of: pid) != nil, let main = driver.physicalDisplays().first else { return }
-        if let space = mainSpace { driver.assign(pid: pid, space: space) }
-        driver.moveWindows(of: pid, into: main)
-        book.setHere(pid, true)
+    /// A shared app keeps its existing Space and window positions. For a desk app, suspend
+    /// the keeper immediately but only offer Send Back once a real window reaches the screen.
+    @discardableResult
+    public func bringHere(pid: Int32, windowID: CGWindowID? = nil) async -> Bool {
+        guard driver.isAlive(pid), let main = driver.physicalDisplays().first else { return false }
+        let expected = ExpectedActivations.shared
+        expected.userSelected(pid: pid)
+        expected.expect(pid: pid, for: 2)
+        guard let slot = book.slot(of: pid), book.app(pid)?.here == false else {
+            driver.reveal(pid, windowID: windowID)
+            return true
+        }
+        let request = UUID()
+        bringingHere[pid] = request
         onChange?()
-        ExpectedActivations.shared.expect(pid: pid, for: 2)  // the user asked: the focus guard leaves it in front
-        driver.activate(pid)
+        defer {
+            if bringingHere[pid] == request {
+                bringingHere[pid] = nil
+                onChange?()
+                armKeeper()
+                NotificationCenter.default.post(name: Self.placementChanged, object: self)
+            }
+        }
+        // Space assignment and unminimizing can finish after AX reports success. Retry
+        // placement without repeatedly activating the app over a later user switch.
+        for delay in [0, 80, 160, 320, 500] {
+            if delay > 0 { try? await Task.sleep(for: .milliseconds(delay)) }
+            guard bringingHere[pid] == request, book.slot(of: pid) == slot, driver.isAlive(pid) else { return false }
+            if let space = mainSpace { driver.assign(pid: pid, space: space) }
+            driver.moveWindows(of: pid, into: main)
+            if delay == 0 { driver.reveal(pid, windowID: windowID) }
+            let windows = driver.windowFrames(of: [pid])[pid] ?? []
+            if !windows.isEmpty, windows.allSatisfy({ main.contains(CGPoint(x: $0.midX, y: $0.midY)) }) {
+                book.setHere(pid, true)
+                return true
+            }
+        }
+        // Undo the failed assignment too. An invisible front app would otherwise
+        // continue receiving the user's keystrokes after the failure message.
+        await sendBack(pid: pid)
+        trace("bringHere failed for \(pid)")
+        return false
     }
 
     /// Back onto its desk; the user's previous app comes to the front if it was in front.
     public func sendBack(pid: Int32) async {
         guard let slot = book.slot(of: pid), let handle = displays[slot], let area = driver.bounds(of: handle.id) else { return }
+        bringingHere[pid] = nil
         book.setHere(pid, false)
         onChange?()
         if driver.frontmost() == pid { driver.frontOther(than: pid, excluding: deskPIDs) }
         if let space = driver.currentSpace(of: handle.id) { driver.assign(pid: pid, space: space) }
         driver.moveWindows(of: pid, into: area)
         armKeeper()
+        NotificationCenter.default.post(name: Self.placementChanged, object: self)
     }
 
     /// `TCUDeskMoveAppRequest`: `query` is a pid, bundle id or name among the desk apps.
     public func move(_ query: String, to destination: TCUDeskMoveAppRequest.Destination) async throws -> TCUDeskStatus {
         guard let app = book.find(query) else { throw ServiceError(.invalidApp, DeskText.notOnDesk(query)) }
         switch destination {
-        case .here: bringHere(pid: app.pid)
+        case .here:
+            guard await bringHere(pid: app.pid) else { throw ServiceError(.unknownError, DeskText.moveFailed(app.name)) }
         case .back: await sendBack(pid: app.pid)
         }
         return status()
@@ -217,6 +260,7 @@ public final class DeskDisplayHandle: @unchecked Sendable {
     /// NSWorkspace: an app quit.
     public func appTerminated(pid: Int32) {
         guard book.slot(of: pid) != nil else { return }
+        bringingHere[pid] = nil
         book.remove(pid, now: now())
         onChange?()
         armGraceTimer()
@@ -256,6 +300,7 @@ public final class DeskDisplayHandle: @unchecked Sendable {
         }
         creating[slot]?.cancel()
         creating[slot] = nil
+        for app in book.desks[slot]?.apps ?? [] { bringingHere[app.pid] = nil }
         book.drop(slot)
         onChange?()
         updateFence()
@@ -326,7 +371,7 @@ public final class DeskDisplayHandle: @unchecked Sendable {
             displays[slot] = nil
             driver.release(handle)
             guard await display(for: slot) != nil else { teardown(slot); continue }
-            for app in book.desks[slot]?.apps ?? [] where !app.here {
+            for app in book.desks[slot]?.apps ?? [] where deskPIDs.contains(app.pid) {
                 guard let area = area(of: app.pid), let id = displays[slot]?.id else { continue }
                 if let space = driver.currentSpace(of: id) { driver.assign(pid: app.pid, space: space) }
                 driver.moveWindows(of: app.pid, into: area)

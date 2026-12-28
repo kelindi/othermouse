@@ -146,6 +146,7 @@ export function installFirefox(opts: InstallChromeOptions = {}): InstallChromeRe
     const engine = injected();
     mkdirSync(extensionDir, { recursive: true });
     for (const file of ["manifest.json", "background.js", "content.js"]) cpSync(join(source, file), join(extensionDir, file));
+    cpSync(join(EXTENSION_DIR, "cursor.js"), join(extensionDir, "cursor.js"));
     // Static selector engine, loaded in Firefox's isolated world. No dynamic code from the agent.
     writeFileSync(join(extensionDir, "selectors.js"), `(() => { const module = {}; ${engine}\n globalThis.OtherMouseInjected = module.exports.InjectedScript(); })();`);
     mkdirSync(dirname(wrapperPath), { recursive: true });

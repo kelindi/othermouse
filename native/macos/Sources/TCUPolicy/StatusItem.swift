@@ -65,8 +65,7 @@ public final class StatusItemController: NSObject, NSMenuDelegate {
             none.isEnabled = false
             menu.addItem(none)
         }
-        // Desk apps (TCUDesk) sit under the app they belong to: "Bring <App> Here" / "Send <App> to Its Desk",
-        // indented under "Stop Using <App>", or under the app's name once its session is over. Nothing when desks are off.
+        // Active apps always offer Bring Here. A desk app keeps its move item after its session ends.
         let deskApps = DeskManager.shared.isEnabled() ? DeskManager.shared.status().desks.flatMap(\.apps) : []
         var listed = Set<Int32>()
         for app in apps {
@@ -78,6 +77,9 @@ public final class StatusItemController: NSObject, NSMenuDelegate {
             if let d = deskApps.first(where: { $0.pid == app.pid }) ?? deskApps.first(where: { $0.bundleIdentifier == app.bundleIdentifier }) {
                 menu.addItem(deskItem(d, target: target))
                 listed.insert(d.pid)
+            } else {
+                menu.addItem(deskItem(TCUDeskApp(pid: app.pid, bundleIdentifier: app.bundleIdentifier,
+                                                 name: app.displayName, here: false), target: target))
             }
         }
         for d in deskApps where !listed.contains(d.pid) {
@@ -143,7 +145,12 @@ public final class StatusItemController: NSObject, NSMenuDelegate {
     @objc private func moveDeskApp(_ sender: NSMenuItem) {
         guard let v = sender.representedObject as? [Int], v.count == 2 else { return }
         let pid = Int32(v[0])
-        if v[1] == 1 { DeskManager.shared.bringHere(pid: pid) } else { Task { await DeskManager.shared.sendBack(pid: pid) } }
+        Task {
+            if v[1] == 0 { await DeskManager.shared.sendBack(pid: pid) }
+            else if !(await DeskManager.shared.bringHere(pid: pid)) {
+                DeskManager.shared.reportMoveFailure(pid: pid)
+            }
+        }
     }
     @objc private func showSetup() { OnboardingWindowController.shared.show() }
     @objc private func showAgents() { SettingsWindowController.shared.show(page: .agents) }

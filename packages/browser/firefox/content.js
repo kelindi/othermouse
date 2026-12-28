@@ -4,7 +4,8 @@ if (!globalThis.otherMouseReady) {
     isUnderTest: false, sdkLanguage: "javascript", frameSeq: 0, testIdAttributeName: "data-testid",
     stableRafCount: 1, browserName: "firefox", shouldPrependErrorPrefix: false, isUtilityWorld: true, customEngines: [],
   });
-  async function run(command, p) {
+  const pointer = globalThis.otherMousePointer;
+  async function run(command, p, colors) {
     const end = Date.now() + Math.min(15000, p.timeout_ms ?? 5000);
     const op = command.replace(/^playwright_locator_/, "");
     do {
@@ -27,14 +28,21 @@ if (!globalThis.otherMouseReady) {
         if (op === "text_content") return { value: el.textContent };
         if (op === "get_attribute") return { value: el.getAttribute(p.name) };
         if (visible && enabled) {
-          el.scrollIntoView({ block: "nearest" });
+          el.scrollIntoView({ block: "nearest", behavior: "instant" });
+          if (["click", "set_checked", "fill", "select_option", "press"].includes(op)) {
+            const r = el.getBoundingClientRect();
+            const x = (Math.max(0, r.left) + Math.min(innerWidth, r.right)) / 2;
+            const y = (Math.max(0, r.top) + Math.min(innerHeight, r.bottom)) / 2;
+            await pointer.move(x, y, colors);
+            if (location.href !== p.expectedURL || !el.isConnected) throw new Error("Firefox page changed. Read it again.");
+          }
           switch (op) {
             case "click":
               if ((p.button && p.button !== "left") || p.modifiers?.length) throw new Error("Firefox supports plain clicks only.");
-              el.click(); break;
+              pointer.press(); el.click(); break;
             case "set_checked":
               if (!el.matches('input[type=checkbox],input[type=radio]')) throw new Error("Expected a checkbox or radio button.");
-              if (el.checked !== p.checked) el.click();
+              if (el.checked !== p.checked) { pointer.press(); el.click(); }
               if (el.checked !== p.checked) throw new Error("Checked state did not change.");
               break;
             case "fill": {
@@ -63,9 +71,10 @@ if (!globalThis.otherMouseReady) {
     } while (Date.now() < end);
     throw new Error("Firefox locator timed out.");
   }
-  browser.runtime.onMessage.addListener(({ command, p }, sender) => {
+  browser.runtime.onMessage.addListener(({ command, p, colors }, sender) => {
     if (sender.id !== browser.runtime.id) return;
-    return run(command, p).then(result => ({ result }), e => ({ error: e.message }));
+    if (command === "clearPointer") { pointer.cleanup(); return; }
+    return run(command, p, colors).then(result => ({ result }), e => ({ error: e.message }));
   });
   globalThis.otherMouseReady = true;
 }

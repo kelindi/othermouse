@@ -25,6 +25,44 @@ run("managed Chromium (iab)", () => {
   }, 60_000);
   afterAll(async () => { await h?.close(); await site?.close(); });
 
+  test("locator actions draw one click-through pointer and reinstall it after navigation", async () => {
+    const tab = await browser.tabs.new();
+    try {
+      for (let i = 0; i < 2; i++) {
+        await tab.goto(site.url + "/form?visit=" + i);
+        await tab.playwright.locator("#name").fill("Ada");
+        await tab.playwright.getByRole("button", { name: "Submit" }).click();
+        expect(await tab.playwright.locator("tcu-agent-cursor").count()).toBe(1);
+        expect(await tab.playwright.locator("#out").textContent({})).toBe("Hello Ada");
+      }
+    } finally { await tab.close(); }
+  });
+
+  test("viewer keeps separate cards, reuses a ticket and retires it on close or turn end", async () => {
+    const frames: { ticket: string; name: string; data?: string }[] = [];
+    const local = await startHarness({ enabled: () => true, send: async (frame) => { frames.push(frame); } });
+    try {
+      const b = await local.agent.browsers.get("iab");
+      const a = await b.tabs.new(), other = await b.tabs.new();
+      await a.goto(site.url + "/form");
+      await other.goto(site.url + "/form");
+      await local.service.afterExec(local.ctx);
+      expect(frames).toHaveLength(2);
+      expect(frames[0]!.ticket).not.toEqual(frames[1]!.ticket);
+      expect(frames.every((f) => f.data?.startsWith("/9j/"))).toBe(true);
+      await a.playwright.locator("#name").fill("Ada");
+      await local.service.afterExec(local.ctx);
+      expect(frames[2]!.ticket).toEqual(frames[0]!.ticket);
+      await a.close();
+      expect(frames[3]).toMatchObject({ ticket: frames[0]!.ticket });
+      expect(frames[3]!.data).toBeUndefined();
+      await expect(local.service.revealPreview(frames[0]!.ticket)).rejects.toThrow(/ended/);
+      await local.service.revealPreview(frames[1]!.ticket);
+      await local.service.turnEnded(local.turn);
+      await expect(local.service.revealPreview(frames[1]!.ticket)).rejects.toThrow(/ended/);
+    } finally { await local.close(); }
+  }, 30_000);
+
   test("list browsers and docs", async () => {
     const list = await h.agent.browsers.list();
     expect(list).toEqual([{ id: "iab", name: "Other Mouse Browser", type: "iab", metadata: { sessionId: "e2e-session" } }]);

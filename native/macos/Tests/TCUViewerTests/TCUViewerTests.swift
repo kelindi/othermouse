@@ -2,6 +2,7 @@ import AppKit
 import CoreGraphics
 import Foundation
 import TCUProtocol
+import TCUOverlay
 import Testing
 @testable import TCUViewer
 
@@ -36,7 +37,7 @@ import Testing
 @Test func registersViewerAndAudioRequests() {
     let router = RequestRouter()
     TCUViewerModule.register(into: router)
-    #expect(Set(router.registeredTypeNames) == [TCUViewerRequest.typeName, ComputerUseIPCStartAudioRecordingRequest.typeName,
+    #expect(Set(router.registeredTypeNames) == [TCUBrowserPreviewRequest.typeName, TCUViewerRequest.typeName, ComputerUseIPCStartAudioRecordingRequest.typeName,
                                                ComputerUseIPCStopAudioRecordingRequest.typeName])
 }
 
@@ -156,22 +157,45 @@ func threeSecondRecordingIsAValidWav() async throws {
     #expect(c.phase == .off && !c.available)
 }
 
-@Test func stripKeepsTargetsAndNeverTruncatesTheName() {
-    let name: CGFloat = 66, label: CGFloat = 92  // "Calculator" in mono 11; the "Bring here" pill
-    let wide = StripLayout.compute(width: 320, height: 200, titleWidth: name, labelWidth: label)
-    #expect(wide.title?.width == name && wide.moveShowsLabel)
-    #expect(wide.close.width == 24 && wide.close.height == 24 && wide.close.maxX == 316)
-    #expect(wide.move!.maxX <= wide.close.minX && wide.title!.maxX <= wide.move!.minX)
-    // The Calculator card at 320: the pill fits, the name does not (it is hidden, not cut).
-    let calc = StripLayout.compute(width: 182, height: 320, titleWidth: name, labelWidth: label)
-    #expect(calc.title == nil && calc.moveShowsLabel)
-    // The smallest viewer: icon-only buttons, both 24 pt, side by side inside the card.
-    let small = StripLayout.compute(width: 68, height: 120, titleWidth: name, labelWidth: label)
-    #expect(small.title == nil && !small.moveShowsLabel && small.move!.width == 24 && small.move!.minX >= 0)
-    #expect(small.move!.maxX <= small.close.minX)
-    // Not a desk app: the name and close only, as before.
-    let plain = StripLayout.compute(width: 320, height: 200, titleWidth: name, labelWidth: nil)
-    #expect(plain.move == nil && plain.title != nil)
+@Test func compactControlsNeverOverlap() {
+    for width in [PiPLayout.minimum, 90, 120, 182, 320] {
+        let size = CGSize(width: width, height: 90)
+        let layout = PiPLayout(size: size, moveWidth: 112, centerWidth: 180, multiple: true)
+        var seen = [CGRect]()
+        for frame in [layout.close, layout.move, layout.center, layout.previous, layout.next].compactMap({ $0 }) {
+            #expect(CGRect(origin: .zero, size: size).contains(frame))
+            #expect(!seen.contains { $0.intersects(frame) })
+            seen.append(frame)
+        }
+    }
+}
+
+@Test func deckTracksOwnersAndKeepsManualSelection() {
+    var deck = ViewerDeck()
+    let a = AppRef(pid: 10, bundleIdentifier: "A", windowID: 1, session: "a")
+    let b = AppRef(pid: 20, bundleIdentifier: "B", session: "b")
+    let tab = UUID()
+    deck.update(a)
+    deck.update(b)
+    deck.update(tab: tab, session: "a")
+    deck.update(AppRef(pid: 10, bundleIdentifier: "A", session: "b"))
+    let ids = deck.cards.map(\.id)
+    #expect(ids == [.app(10), .app(20), .tab(tab)])
+    #expect(deck.cards.first?.app?.windowID == 1)
+    #expect(deck.selection(in: ids, holding: nil) == .app(10))
+    deck.select(.app(20))
+    deck.update(a)
+    #expect(deck.selection(in: ids, holding: nil) == .app(20))
+    #expect(deck.selection(in: ids, holding: .tab(tab)) == .tab(tab))
+    deck.dismiss(.app(20))
+    #expect(deck.hidden.contains(.app(20)))
+    deck.end(session: "a")
+    #expect(deck.cards.map(\.id) == [.app(10), .app(20)])
+    deck.end(session: "b", app: 20)
+    #expect(deck.hidden.isEmpty)
+    #expect(deck.cards.map(\.id) == [.app(10)])
+    deck.end(session: "b")
+    #expect(deck.cards.isEmpty)
 }
 
 @Test func keysWhileControllingGoToTheAppEscReleases() {
@@ -185,22 +209,75 @@ func threeSecondRecordingIsAValidWav() async throws {
     #expect(KeyCapture.route(type: .flagsChanged, keyCode: 55, flags: .maskCommand) == .pass)
 }
 
-@Test func footerShowsTheLongestWordingThatFits() {
-    let widths: [CGFloat] = [190, 130, 60]
-    #expect(FooterLayout.choose(width: 320, widths: widths) == 0)
-    #expect(FooterLayout.choose(width: 182, widths: widths) == 1)
-    #expect(FooterLayout.choose(width: 194, widths: widths) == 0)
-    #expect(FooterLayout.choose(width: 68, widths: widths) == 2)
-    #expect(FooterLayout.choose(width: 40, widths: widths) == nil)  // the caller shows the shortest anyway
-    #expect(DeskText.useIt.count == 3 && DeskText.inControl.count == 3)
-    #expect(DeskText.inControl[0].contains("Esc") && DeskText.inControl[2] == "Esc")
-}
-
 @Test func aClickTakesControlEvenWhenNoHoverWasSeen() {
     // The card appeared under a resting pointer: no hover-enter ever came. The first click still takes control.
     var c = DeskControl(available: true)
     #expect(c.phase == .off)
     #expect(c.handle(.click) == .swallow && c.isControlling)
+}
+
+@Test @MainActor func viewerShowsBringHereOnHoverAndLeavesTheVideoClickable() throws {
+    _ = NSApplication.shared
+    let panel = ViewerPanel(onClose: {})
+    panel.tracksPointer = false
+    panel.offscreen = true
+    var moves = 0
+    panel.onMove = { moves += 1 }
+    panel.onInput = { _, _ in }
+    var config = OverlayConfig()
+    config.presence = .banner
+    let window = Windows.Entry(id: 7, pid: 42, bounds: CGRect(x: 0, y: 0, width: 900, height: 600), onScreen: true)
+    for desk: ViewerPanel.DeskChrome? in [nil, .init(app: "Chrome", here: false, interactive: false),
+                                         .init(app: "Chrome", here: false), .init(app: "Chrome", here: true)] {
+        panel.present(title: "Chrome", window: window, config: config, desk: desk)
+        let input = panel.probe.input
+        let root = try #require(input.superview)
+        let label = desk?.here == true ? DeskText.sendBackShort : DeskText.bringHereShort
+        let button = try #require(root.subviews.compactMap { $0 as? StripButton }.first { $0.accessibilityLabel() == label })
+        panel.setHovered(false)
+        #expect(button.isHidden)
+        panel.setHovered(true)
+        #expect(!button.isHidden && button.alphaValue == 1 && button.showsLabel)
+        #expect(input.frame.contains(button.frame))
+        #expect(root.hitTest(CGPoint(x: button.frame.midX, y: button.frame.midY)) === button)
+        #expect(button.accessibilityPerformPress())
+        let interactive = desk?.here == false && desk?.interactive == true
+        #expect(panel.canControl == interactive)
+        if interactive {
+            panel.videoClicked()
+            #expect(button.isHidden)
+            #expect(root.hitTest(CGPoint(x: input.frame.midX, y: input.frame.maxY - 2)) === input)
+            panel.releaseControl()
+        }
+    }
+    #expect(moves == 4)
+}
+
+@Test @MainActor func pagingWrapsAndDoesNotForwardClicksToBrowserCards() throws {
+    _ = NSApplication.shared
+    let panel = ViewerPanel(onClose: {})
+    panel.offscreen = true
+    panel.tracksPointer = false
+    panel.onInput = { _, _ in Issue.record("Unexpected input to browser card") }
+    var selections: [Int] = []
+    panel.onSelect = { selections.append($0) }
+    var config = OverlayConfig()
+    config.presence = .banner
+    let window = Windows.Entry(id: 0, pid: 0, bounds: CGRect(x: 0, y: 0, width: 1100, height: 730), onScreen: false)
+    let titles = ["Firefox · A long title for a browser tab", "Chrome", "Dictionary"]
+    panel.present(title: titles[0], window: window, config: config, page: .init(titles: titles, index: 0))
+    panel.setHovered(true)
+    let root = try #require(panel.probe.input.superview)
+    let buttons = root.subviews.compactMap { $0 as? StripButton }
+    for label in ["Previous preview", "Next preview"] {
+        let button = try #require(buttons.first { $0.accessibilityLabel() == label })
+        #expect(!button.isHidden)
+        #expect(button.accessibilityPerformPress())
+    }
+    #expect(selections == [2, 1])
+    #expect(buttons.contains { $0.showsLabel && $0.accessibilityLabel() == "Firefox  1/3" })
+    panel.videoClicked()
+    #expect(!panel.isControlling)
 }
 
 /// Offscreen snapshots of the desk viewer (`desk-*.png`), only with `TCU_UI_DEMO_OUT` set. Nothing is put on screen.

@@ -7,8 +7,8 @@ import TCUDesk
 /// agent session is open (or an app is launching for one), an agent's app that comes to the front without the user
 /// causing it is sent back behind the user's app at once. Apps hold the front by fronting themselves again (the
 /// Carbon-era front call, ~1.5 s after a background launch, and repeatedly): the guard keeps bouncing, at most once
-/// per 50 ms per app, until the user switches to it. A desk app (TCUDesk) is never left in front, whoever fronted it:
-/// its windows are not on the user's display. `TCU_FOCUS_GUARD=0` turns it off.
+/// per 50 ms per app, until the user switches to it. A deliberate switch to a desk app brings its windows here.
+/// `TCU_FOCUS_GUARD=0` turns it off.
 @MainActor
 final class FocusGuard {
     static let shared = FocusGuard()
@@ -48,6 +48,7 @@ final class FocusGuard {
 
     private func update(now: Date = Date()) {
         let active = Self.enabled && setFront != nil && state.isActive(now: now)
+        if active != (observer != nil) { InputMonitor.setActive(active) }
         if active, observer == nil {
             state.userApp = NSWorkspace.shared.frontmostApplication?.processIdentifier  // in front before the agent came
             observer = NSWorkspace.shared.notificationCenter.addObserver(
@@ -67,8 +68,12 @@ final class FocusGuard {
     private func activated(_ app: NSRunningApplication?, attempts: Int = 4, cause known: FocusGuardState.Cause? = nil) {
         guard let app else { return }
         let pid = app.processIdentifier, bundleID = app.bundleIdentifier
-        let cause = known ?? FocusGuardState.cause(userCaused: Self.userCaused(pid: pid),
-                                                   expected: ExpectedActivations.shared.kind(pid: pid, bundleID: bundleID))
+        let cause = known ?? Self.activationCause(pid: pid, bundleID: bundleID)
+        // The workspace front pid can lag the notification. Mark the switch before
+        // waiting, or an in-flight action can finish and undo it during that gap.
+        if known == nil, cause == .switchApp || (cause == .user && !state.deskPIDs.contains(pid)) {
+            ExpectedActivations.shared.userSelected(pid: pid)
+        }
         // Only act on what is in front now (a FocusSession may have re-fronted). `frontmostApplication` can also lag
         // the notification (seen with a SkyLight front call from this process): look again a few times.
         guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else {
@@ -84,6 +89,15 @@ final class FocusGuard {
         }
         switch verdict {
         case .leave: break
+        case .bringHere:
+            Task { @MainActor in
+                guard self.state.deskPIDs.contains(pid), NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else { return }
+                if await DeskManager.shared.bringHere(pid: pid) {
+                    if NSWorkspace.shared.frontmostApplication?.processIdentifier == pid { self.state.userApp = pid }
+                } else {
+                    DeskManager.shared.reportMoveFailure(pid: pid)
+                }
+            }
         case .bounce(let back):
             // nil: a desk app with no user app on record; the app on top of the user's display instead.
             if let back = back ?? LiveDeskDriver.topApp(excluding: state.deskPIDs.union([pid])) { _ = setFront?(back) }
@@ -101,13 +115,16 @@ final class FocusGuard {
     /// pointer, which synthetic input never moves, must be over one of the app's windows or the Dock's (icons, App
     /// Exposé, Mission Control). Keys: the last app-switching key InputMonitor saw (⌘Tab, launcher hotkeys, Return);
     /// plain typing is left out, so an app that activates itself while the user types is still sent back.
-    static func userCaused(pid: Int32) -> Bool {
+    static func activationCause(pid: Int32, bundleID: String?) -> FocusGuardState.Cause {
         let click = [CGEventType.leftMouseDown, .rightMouseDown, .otherMouseDown]
             .map { CGEventSource.secondsSinceLastEventType(.hidSystemState, eventType: $0) }.min() ?? .infinity
         let over = click < userWindow ? windowOwner(at: CGEvent(source: nil)?.location) : nil
         let dock = over.flatMap { NSRunningApplication(processIdentifier: $0)?.bundleIdentifier } == "com.apple.dock"
-        return FocusGuardState.userCaused(sinceClick: click, clickOnApp: over == pid || dock,
-                                          sinceSwitchKey: InputMonitor.secondsSinceSwitchKey, window: userWindow)
+        // A shortcut such as ⌘C or Return alone must never pull a hidden app onto the user's display.
+        return FocusGuardState.classify(sinceClick: click, clickOnApp: over == pid || dock,
+                                        sinceAppSwitch: InputMonitor.takeAppSwitch(),
+                                        sinceSwitchKey: InputMonitor.secondsSinceSwitchKey,
+                                        expected: ExpectedActivations.shared.kind(pid: pid, bundleID: bundleID))
     }
 
     /// Owner of the topmost on-screen window under `point` (global, top-left origin), skipping our own overlays.
@@ -128,16 +145,16 @@ final class FocusGuard {
 /// The guard's decisions, without AppKit (unit-tested).
 struct FocusGuardState {
     /// What brought an app to the front, as far as the guard can tell.
-    enum Cause { case user, intended, action, unknown }
+    enum Cause { case switchApp, user, intended, action, unknown }
     /// `bounce(to: nil)`: a desk app must leave the front but there is no user app on record (the caller picks the
     /// app on top of the user's display). `retry`: bounced too recently; check again after the interval.
-    enum Verdict: Equatable { case leave, bounce(to: Int32?), retry(after: TimeInterval) }
+    enum Verdict: Equatable { case leave, bringHere, bounce(to: Int32?), retry(after: TimeInterval) }
 
     /// Apps agents are driving (session pids).
     var agentPIDs: Set<Int32> = []
     /// Their bundle ids: another process of the same app (a helper, a relaunched instance) is the agent's too.
     var agentBundleIDs: Set<String> = []
-    /// Apps whose windows are on a desk: never left in front, even when the user seems to have switched to them.
+    /// Only an explicit switch or Bring Here can pull a desk app onto the physical display.
     var deskPIDs: Set<Int32> = []
     /// Bundle ids launching for an agent → until when they count as the agent's.
     var launching: [String: Date] = [:]
@@ -173,6 +190,10 @@ struct FocusGuardState {
             return .leave
         }
         switch cause {
+        case .switchApp:
+            if onDesk { return .bringHere }
+            userApp = pid
+            return .leave
         case .user where !onDesk, .intended where !onDesk: userApp = pid; return .leave
         case .intended: return .leave  // the product fronted it for a moment (activation fallback) and re-fronts after
         case .action: return .leave    // its FocusSession puts the user's app back when the action ends
@@ -188,6 +209,12 @@ struct FocusGuardState {
         return .bounce(to: back)
     }
 
+    static func classify(sinceClick: TimeInterval, clickOnApp: Bool, sinceAppSwitch: TimeInterval,
+                         sinceSwitchKey: TimeInterval, expected: ExpectedActivations.Kind?) -> Cause {
+        if sinceAppSwitch < 0.65 || (sinceClick < FocusGuard.userWindow && clickOnApp) { return .switchApp }
+        return cause(userCaused: sinceSwitchKey < FocusGuard.userWindow, expected: expected)
+    }
+
     /// The user's own switch wins over the product's scopes (a click during an action is still the user's).
     static func cause(userCaused: Bool, expected: ExpectedActivations.Kind?) -> Cause {
         if userCaused { return .user }
@@ -196,10 +223,5 @@ struct FocusGuardState {
         case .action: return .action
         case nil: return .unknown
         }
-    }
-
-    static func userCaused(sinceClick: TimeInterval, clickOnApp: Bool, sinceSwitchKey: TimeInterval,
-                           window: TimeInterval) -> Bool {
-        (sinceClick < window && clickOnApp) || sinceSwitchKey < window
     }
 }

@@ -219,6 +219,14 @@ public struct TCUPermissionsStatus: Codable, Sendable, Equatable {
     }
 }
 
+/// Local, turn-scoped browser card. A nil frame retires a closed tab.
+public struct TCUBrowserPreviewRequest: TCURequest {
+    public typealias Response = ComputerUseIPCEmptyResponse
+    public let ticket: UUID
+    public let name: String
+    public let data: Data?
+}
+
 public struct TCUViewerRequest: TCURequest {
     public typealias Response = ComputerUseIPCEmptyResponse
     public enum Mode: String, Codable, Sendable { case show, hide, auto }

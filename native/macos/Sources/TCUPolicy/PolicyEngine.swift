@@ -98,6 +98,14 @@ public final class PolicyEngine: @unchecked Sendable {
     // MARK: Gate
 
     public func gate(typeName: String, request: Data, context: RequestContext) async throws -> RequestContext {
+        if typeName == TCUBrowserPreviewRequest.typeName {
+            guard !PauseState.isPaused, !env.screenLocked(), let session = context.turn?.conversationID,
+                  let turn = context.turn?.turnID else { throw Self.userStopped }
+            try lock.withLock {
+                if let c = conversations[session], c.stopped || c.endedTurns.contains(turn) { throw Self.userStopped }
+            }
+            return context
+        }
         guard Self.gatedTypes.contains(typeName) else { return context }
         if PauseState.isPaused { throw ServiceError(.userStoppedSession, PauseState.message) }  // status menu → Pause
         let conversation = context.turn?.conversationID ?? "default"

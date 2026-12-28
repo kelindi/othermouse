@@ -2,7 +2,7 @@ import CoreGraphics
 import Foundation
 
 // The desk viewer's pure parts (unit-tested): what it shows, where a point in the video lands on the desk, the control
-// mode, and how the hover strip fits the card. The AppKit side is ViewerPanel / ViewerController (Viewer.swift).
+// mode, and how the controls fit the card. The AppKit side is ViewerPanel / ViewerController (Viewer.swift).
 
 /// What the viewer streams for an app on a desk. One window: that window, cropped tight (what the viewer shows for any
 /// app). More than one window on the desk: all of them together, cropped to their union. Either way only the desk
@@ -19,7 +19,7 @@ public enum DeskViewContent: Equatable, Sendable {
     }
 
     public static let margin: CGFloat = 16
-    /// Above the windows: space for the hover strip, so the name and buttons sit on the card, not on a title bar.
+    /// Above the windows, leave room for menus and sheets.
     public static let topMargin: CGFloat = 48
     /// The desk's menu bar band (a virtual display at 1x), never part of the crop.
     public static let menuBar: CGFloat = 25
@@ -133,42 +133,31 @@ public struct DeskControl: Equatable, Sendable {
     }
 }
 
-/// The hover strip across the top of the card: the app name on the left, then (desk apps) the move button and the
-/// close button on the right. Buttons keep 24 pt hit targets; on a narrow card the name goes first, then the move
-/// button's label, so nothing is ever squeezed into a truncation.
-public struct StripLayout: Equatable, Sendable {
-    public static let height: CGFloat = 30, button: CGFloat = 24, inset: CGFloat = 4, gap: CGFloat = 2
+/// Floating controls, y up. At minimum width only the symbols are shown.
+struct PiPLayout {
+    static let minimum: CGFloat = 72
+    let close: CGRect
+    let move: CGRect
+    let labelled: Bool
+    let previous: CGRect?
+    let next: CGRect?
+    let center: CGRect?
 
-    public var title: CGRect?
-    public var move: CGRect?
-    public var moveShowsLabel = false
-    public var close: CGRect
-
-    /// `width`, `height`: the card's; `titleWidth`: the name's full width; `labelWidth`: the move pill with its label
-    /// (nil: not a desk app). Frames are card-local, y up. The name shows whole or not at all, and the move button
-    /// keeps its label whenever it fits (the label says more than the name, which the video shows anyway).
-    public static func compute(width: CGFloat, height: CGFloat, titleWidth: CGFloat, labelWidth: CGFloat?) -> StripLayout {
-        let mid = height - Self.height / 2
-        let close = CGRect(x: width - inset - button, y: mid - button / 2, width: button, height: button)
-        var right = close.minX - gap
-        var out = StripLayout(close: close)
-        if let labelWidth {
-            let withLabel = right - labelWidth >= inset
-            let w = withLabel ? labelWidth : button
-            out.move = CGRect(x: right - w, y: mid - button / 2, width: w, height: button)
-            out.moveShowsLabel = withLabel
-            right = out.move!.minX - 8
-        }
-        let t = ceil(titleWidth)
-        if t > 0, 10 + t <= right { out.title = CGRect(x: 10, y: mid - 8, width: t, height: 16) }
-        return out
-    }
-}
-
-/// Which wording the desk footer shows: the longest of `widths` (longest first) that fits `width`. nil: none fits (the
-/// caller shows the last, shortest one).
-public enum FooterLayout {
-    public static func choose(width: CGFloat, widths: [CGFloat]) -> Int? {
-        widths.firstIndex { $0 <= width - 4 }
+    init(size: CGSize, moveWidth: CGFloat, centerWidth: CGFloat, multiple: Bool) {
+        let w = size.width, h = size.height
+        let side: CGFloat = w < 130 || h < 90 ? 24 : 28
+        let gap: CGFloat = 5, inset: CGFloat = 9
+        let top = h - inset - side
+        close = CGRect(x: inset, y: top, width: side, height: side)
+        labelled = w >= 2 * inset + side + gap + moveWidth
+        let width = labelled ? moveWidth : side
+        move = CGRect(x: w - inset - width, y: top, width: width, height: side)
+        let arrows = multiple && w >= 2 * inset + 3 * side + 2 * gap
+        let maxCenter = w - 2 * inset - (arrows ? 2 * (side + gap) : 0)
+        let midWidth = centerWidth <= maxCenter ? centerWidth : side
+        let mid = CGRect(x: ((w - midWidth) / 2).rounded(), y: inset, width: midWidth, height: side)
+        center = mid.maxY + gap <= top ? mid : nil
+        previous = arrows && center != nil ? CGRect(x: mid.minX - gap - side, y: inset, width: side, height: side) : nil
+        next = arrows && center != nil ? CGRect(x: mid.maxX + gap, y: inset, width: side, height: side) : nil
     }
 }

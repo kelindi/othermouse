@@ -1,5 +1,6 @@
 import AppKit
 import CoreMedia
+import ImageIO
 import TCUActions
 import TCUDesk
 import TCUOverlay
@@ -36,6 +37,15 @@ public final class ViewerController: AgentActivityObserver, @unchecked Sendable 
     public static let shared = ViewerController()
 
     @MainActor private var policy = ViewerPolicy()
+    @MainActor private var deck = ViewerDeck()
+    private struct BrowserPreview {
+        let host: Int32
+        let name: String
+        let image: CGImage
+        let reveal: @Sendable (Int32, UUID) async -> Bool
+    }
+    @MainActor private var previews: [UUID: BrowserPreview] = [:]
+    @MainActor private var displayed: ViewerDeck.ID?
     @MainActor private var current: AppRef?
     @MainActor private(set) var panel: ViewerPanel?
     @MainActor private var stream: WindowStream?
@@ -44,6 +54,7 @@ public final class ViewerController: AgentActivityObserver, @unchecked Sendable 
     /// While a desk is on view: windows opening, closing or moving there are picked up without an agent event.
     @MainActor private var deskTimer: Timer?
     @MainActor private var desk: DeskPlacement?
+    @MainActor private var moving = false
     @MainActor private let keys = KeyCapture()
     @MainActor var keysCaptured: Bool { keys.isInstalled }
     @MainActor private var focus: UserInput.Focus?
@@ -56,61 +67,130 @@ public final class ViewerController: AgentActivityObserver, @unchecked Sendable 
     @MainActor public func handle(_ event: AgentActivityEvent) async {
         switch event {
         case .sessionStarted(let app), .observed(let app), .willAct(let app, _, _, _), .didAct(let app, _, _):
-            if current?.pid != app.pid || app.windowID != nil { current = app }
-            evaluate()
+            deck.update(app)
         case .sessionEnded(let app):
-            if current?.pid == app.pid { current = nil; evaluate() }
-        case .stoppedByUser, .turnEnded:
-            current = nil
+            deck.end(session: app.session, app: app.pid)
+        case .turnEnded(let session):
+            if let session { deck.end(session: session) } else { deck = ViewerDeck() }
+            if deck.cards.isEmpty { policy.endTurn() }
+        case .stoppedByUser:
+            deck = ViewerDeck()
             policy.endTurn()
-            evaluate()
         case .actionFailed:
-            break
+            return
         }
+        previews = previews.filter { ticket, _ in deck.cards.contains { $0.id == .tab(ticket) } }
+        evaluate()
+    }
+
+    /// Keep a bounded thumbnail per tab, in memory for the owning turn only.
+    @MainActor func preview(_ request: TCUBrowserPreviewRequest, host: Int32, session: String,
+                            reveal: @escaping @Sendable (Int32, UUID) async -> Bool) {
+        let ticket = request.ticket
+        if let previous = previews[ticket], previous.host != host { return }
+        guard let data = request.data else {
+            previews[ticket] = nil
+            deck.remove(.tab(ticket))
+            evaluate()
+            return
+        }
+        policy.configMode = OverlayConfig.current().viewer.mode
+        guard !deck.hidden.contains(.tab(ticket)),
+              policy.shouldShow(hasSession: true, appVisibleToUser: false, canCapture: true),
+              data.count <= 5_000_000, data.starts(with: [0xff, 0xd8]),
+              let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
+                  kCGImageSourceCreateThumbnailFromImageAlways: true,
+                  kCGImageSourceThumbnailMaxPixelSize: 1200
+              ] as CFDictionary) else { return }
+        if previews[ticket] == nil, previews.count >= 12,
+           let oldest = deck.cards.first(where: { $0.app == nil && $0.id != displayed }),
+           case .tab(let old) = oldest.id {
+            deck.remove(oldest.id)
+            previews[old] = nil
+        }
+        previews[ticket] = BrowserPreview(host: host, name: String(request.name.prefix(80)), image: image, reveal: reveal)
+        deck.update(tab: ticket, session: session)
+        evaluate()
     }
 
     /// `TCUViewerRequest`: force show/hide (or back to auto) for the rest of the turn.
     @MainActor public func request(mode: TCUViewerRequest.Mode, app: AppRef?) {
         policy.forced = mode
-        if mode == .show { policy.closedForTurn = false }
-        if let app { current = app }
-        evaluate()
+        if mode == .show { policy.closedForTurn = false; deck.resetSelection() }
+        if let app { deck.update(app); deck.select(.app(app.pid)) }
+        evaluate(ignoreHold: app != nil)
     }
 
-    /// Settings changed mode, size, corner or cursor: re-evaluate now if a session is live.
-    @MainActor func configChanged() { if current != nil { evaluate() } }
+    @MainActor func configChanged() { if !deck.cards.isEmpty { evaluate() } }
 
-    @MainActor func evaluate() {
+    private struct Candidate {
+        let id: ViewerDeck.ID
+        let name: String
+        let app: AppRef?
+        let window: Windows.Entry
+    }
+
+    @MainActor func evaluate(ignoreHold: Bool = false) {
         startObservingWorkspace()
         let config = OverlayConfig.current()
         policy.configMode = config.viewer.mode
-        var window = current.flatMap { app in
-            app.windowID.flatMap { Windows.entry($0) } ?? Windows.mainWindow(of: app.pid)
+        guard !deck.cards.isEmpty else { hide(); return }
+        let capture = deck.cards.contains { $0.app != nil } && CGPreflightScreenCaptureAccess()
+        let windows = capture ? Windows.list(.optionAll) : []
+        let visible = deck.cards.compactMap { card -> Candidate? in
+            guard !deck.hidden.contains(card.id) else { return nil }
+            if case .tab(let ticket) = card.id, let preview = previews[ticket],
+               policy.shouldShow(hasSession: true, appVisibleToUser: false, canCapture: true) {
+                let size = CGSize(width: preview.image.width, height: preview.image.height)
+                let window = Windows.Entry(id: 0, pid: 0, bounds: CGRect(origin: .zero, size: size), onScreen: false)
+                return Candidate(id: card.id, name: preview.name, app: nil, window: window)
+            }
+            guard let app = card.app else { return nil }
+            let mine = windows.filter { $0.pid == app.pid }
+            guard let window = mine.first(where: { $0.id == app.windowID }) ?? mine.first(where: \.onScreen) ?? mine.first,
+                  policy.shouldShow(hasSession: true, appVisibleToUser: visibleToUser(window), canCapture: capture)
+            else { return nil }
+            let name = NSRunningApplication(processIdentifier: app.pid)?.localizedName ?? app.bundleIdentifier
+            return Candidate(id: card.id, name: name, app: app, window: window)
         }
-        // On its desk: the agent's windows there, one tight or several together (DeskViewContent).
+        let ids = visible.map(\.id)
+        let hold = !ignoreHold && (moving || panel?.isBrowsing == true)
+        guard let id = deck.selection(in: ids, holding: hold ? displayed : nil),
+              let index = ids.firstIndex(of: id) else { hide(); return }
+        let candidate = visible[index]
+        if displayed != id {
+            panel?.releaseControl()
+            stopCapture()
+            displayed = id
+        }
+        current = candidate.app
+        var window = candidate.window
         let placement = current.flatMap { DeskPlacement.of($0.pid) }
         var content: DeskViewContent?
         if let placement, !placement.here, let app = current {
-            let mine = Windows.list(.optionOnScreenOnly).filter { placement.pids.contains($0.pid) && placement.bounds.intersects($0.bounds) }
-            let ordered = mine.filter { $0.id == window?.id } + mine.filter { $0.id != window?.id }
-            content = DeskViewContent.choose(focus: window?.id, windows: ordered.map { .init(id: $0.id, bounds: $0.bounds) },
+            let mine = windows.filter { $0.onScreen && $0.pid == app.pid && placement.bounds.intersects($0.bounds) }
+            let ordered = mine.filter { $0.id == window.id } + mine.filter { $0.id != window.id }
+            content = DeskViewContent.choose(focus: window.id, windows: ordered.map { .init(id: $0.id, bounds: $0.bounds) },
                                              desk: placement.bounds)
             switch content {
             case .window(let id, _)?: window = mine.first { $0.id == id } ?? window
-            case .desk(let r)?: window = Windows.Entry(id: window?.id ?? 0, pid: app.pid, bounds: r, onScreen: true)
+            case .desk(let r)?: window = Windows.Entry(id: window.id, pid: app.pid, bounds: r, onScreen: true)
             case nil: break
             }
         }
         desk = content == nil ? nil : placement
-        let show = policy.shouldShow(hasSession: current != nil && window != nil,
-                                     appVisibleToUser: content == nil && (window.map { visibleToUser($0) } ?? false),
-                                     canCapture: CGPreflightScreenCaptureAccess())
-        guard show, let app = current, let window else { hide(); return }
         let panel = self.panel ?? ViewerPanel { [weak self] in
             MainActor.assumeIsolated {
-                self?.policy.closedForTurn = true
-                self?.hide()
+                guard let self, let id = self.displayed else { return }
+                self.deck.dismiss(id)
+                self.evaluate()
             }
+        }
+        panel.onSelect = { [weak self] index in
+            guard let self, ids.indices.contains(index), self.deck.cards.contains(where: { $0.id == ids[index] }) else { return }
+            self.deck.select(ids[index])
+            self.evaluate(ignoreHold: true)
         }
         // The user dragged it to a new size: capture at that size (the old stream would be upscaled).
         panel.onResized = { [weak self] in
@@ -122,10 +202,13 @@ public final class ViewerController: AgentActivityObserver, @unchecked Sendable 
         panel.onControl = { [weak self] on in self?.setControlling(on) }
         panel.onInput = { [weak self] event, point in self?.forward(event, at: point) }
         self.panel = panel
-        let name = NSRunningApplication(processIdentifier: app.pid)?.localizedName ?? app.bundleIdentifier
-        panel.present(title: name, icon: NSRunningApplication(processIdentifier: app.pid)?.icon,
-                      window: window, config: config,
-                      desk: chrome(placement, content, name: name))
+        panel.present(title: candidate.name, window: window, config: config,
+                      desk: chrome(placement, content, name: candidate.name),
+                      page: .init(titles: visible.map(\.name), index: index))
+        if case .tab(let ticket) = id {
+            panel.showPreview(previews[ticket]?.image)
+            return
+        }
         if let content, let placement {
             stream?.stop(); stream = nil
             let crop = content.source.offsetBy(dx: -placement.bounds.minX, dy: -placement.bounds.minY)
@@ -134,7 +217,10 @@ public final class ViewerController: AgentActivityObserver, @unchecked Sendable 
             } else {
                 deskStream?.stop()
                 deskStream = DeskStream(displayID: placement.displayID, pids: placement.pids, crop: crop,
-                                        size: panel.videoPixelSize) { [weak panel] surface in panel?.show(frame: surface) }
+                                        size: panel.videoPixelSize) { [weak self] surface in
+                    guard let self, self.displayed == id, self.deskStream != nil else { return }
+                    self.panel?.show(frame: surface)
+                }
             }
             if deskTimer == nil {
                 deskTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
@@ -146,38 +232,71 @@ public final class ViewerController: AgentActivityObserver, @unchecked Sendable 
             deskTimer?.invalidate(); deskTimer = nil
             if stream?.windowID != window.id {
                 stream?.stop()
-                stream = WindowStream(windowID: window.id, size: panel.videoPixelSize) { [weak panel] surface in
-                    panel?.show(frame: surface)
+                let windowID = window.id
+                stream = WindowStream(windowID: windowID, size: panel.videoPixelSize) { [weak self] surface in
+                    guard let self, self.displayed == id, self.stream?.windowID == windowID else { return }
+                    self.panel?.show(frame: surface)
                 }
             }
         }
     }
 
-    /// The strip's desk controls: for an app on its desk (shown from there) or brought here; none otherwise.
+    /// Placement determines the move action. Forwarding also needs a usable desk capture.
     @MainActor private func chrome(_ p: DeskPlacement?, _ content: DeskViewContent?, name: String) -> ViewerPanel.DeskChrome? {
-        guard let p, p.here || content != nil else { return nil }
+        guard let p else { return nil }
         let whole = if case .desk? = content { true } else { false }
-        return ViewerPanel.DeskChrome(app: name, here: p.here, whole: whole)
+        return ViewerPanel.DeskChrome(app: name, here: p.here, whole: whole, interactive: content != nil)
     }
 
     @MainActor private func hide() {
+        guard displayed != nil else { return }
         panel?.releaseControl()
+        stopCapture()
+        displayed = nil
+        current = nil
+        panel?.dismiss()
+    }
+
+    @MainActor private func stopCapture() {
         stream?.stop(); stream = nil
         deskStream?.stop(); deskStream = nil
         deskTimer?.invalidate(); deskTimer = nil
         desk = nil
-        panel?.dismiss()
+        panel?.showPreview(nil)
     }
 
     // MARK: Desk controls
 
-    /// The strip's move button: bring the app here, or send it back to its desk.
+    /// A shared window can be brought forward, too. Only a desk app has a Send Back destination.
     @MainActor private func moveCurrent() {
-        guard let pid = current?.pid, let placement = DeskPlacement.of(pid) else { return }
-        panel?.releaseControl()
-        if placement.here { Task { await DeskManager.shared.sendBack(pid: pid); self.evaluate() } } else {
-            DeskManager.shared.bringHere(pid: pid)
-            evaluate()
+        guard !moving else { return }
+        if case .tab(let ticket) = displayed, let preview = previews[ticket] {
+            moving = true
+            Task { @MainActor in
+                let success = await preview.reveal(preview.host, ticket)
+                self.moving = false
+                guard self.previews[ticket] != nil else { return }
+                if success {
+                    self.deck.dismiss(.tab(ticket))
+                    self.evaluate()
+                } else if self.displayed == .tab(ticket) {
+                    self.panel?.showRetry()
+                }
+            }
+            return
+        }
+        guard let app = current, let panel, panel.pid == app.pid else { return }
+        let sendBack = panel.desk?.here == true
+        let windowID = panel.windowID
+        panel.releaseControl()
+        moving = true
+        Task { @MainActor in
+            defer { self.moving = false; self.evaluate() }
+            if sendBack {
+                await DeskManager.shared.sendBack(pid: app.pid)
+            } else if !(await DeskManager.shared.bringHere(pid: app.pid, windowID: windowID)) {
+                DeskManager.shared.reportMoveFailure(pid: app.pid)
+            }
         }
     }
 
@@ -261,10 +380,13 @@ public final class ViewerController: AgentActivityObserver, @unchecked Sendable 
     @MainActor private func startObservingWorkspace() {
         guard !observing else { return }
         observing = true
+        NotificationCenter.default.addObserver(forName: DeskManager.placementChanged, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.configChanged() }
+        }
         let nc = NSWorkspace.shared.notificationCenter
         for name in [NSWorkspace.didActivateApplicationNotification, NSWorkspace.activeSpaceDidChangeNotification] {
             nc.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { if self?.current != nil { self?.evaluate() } }
+                MainActor.assumeIsolated { self?.configChanged() }
             }
         }
     }
@@ -275,7 +397,7 @@ struct DeskPlacement: Equatable {
     var displayID: CGDirectDisplayID
     /// Global top-left points.
     var bounds: CGRect
-    /// The apps whose windows are on that desk now (not brought here).
+    /// Restrict capture and input to the selected app, even on a shared desk.
     var pids: Set<Int32>
     /// This app was brought to the user's display.
     var here: Bool
@@ -285,7 +407,7 @@ struct DeskPlacement: Equatable {
         for d in DeskManager.shared.status().desks {
             guard let app = d.apps.first(where: { $0.pid == pid }) else { continue }
             return DeskPlacement(displayID: d.displayID, bounds: d.bounds,
-                                 pids: Set(d.apps.filter { !$0.here }.map(\.pid)), here: app.here)
+                                 pids: [pid], here: app.here)
         }
         return nil
     }
@@ -316,51 +438,44 @@ enum Windows {
         }
     }
 
-    /// Frontmost normal window of `pid`, on-screen first (CGWindowList is front-to-back).
-    static func mainWindow(of pid: Int32) -> Entry? {
-        let mine = list(.optionAll).filter { $0.pid == pid }
-        return mine.first(where: \.onScreen) ?? mine.first
-    }
 }
 
 // MARK: - Panel
 
-/// Non-activating floating PiP: the live video alone, aspect-fit
-/// into a square of side `viewer.size` (default 320, ≤ 1000), corner radius 8 (continuous), a hairline and
-/// a soft layer shadow. On hover the frame darkens 6 % and a fogged top strip fades in (0.15 s) with the app name (mono),
-/// for a desk app the move button ("Bring here" / "Send back", `pip.exit` / `pip.enter`), and the close button.
-/// It springs in from scale 0.72 with an 18 pt blur and out the same way in 0.22 s (a plain fade with Reduce Motion).
-/// `menubar` presence (glance): it rests as a ~120 pt chip in its corner with a "<app> · live" tag, expands to
-/// the full size on hover (0.2 s ease-out) and collapses 0.6 s after the pointer leaves.
-/// The agent cursor is drawn into the video where it is in the target window.
-/// Dragging any corner of the expanded video resizes it (the opposite corner stays put); the size is saved to
-/// `overlay.viewer.size`.
-/// A desk app gets a footer under the video ("Click to use it yourself"): a click on the video or the footer takes
-/// control (a violet ring with a soft glow, the footer violet with "You’re in control · Esc to hand back" for as long as
-/// it lasts) and from then on the user's clicks, drags, scrolls and keys go to the app. Esc, the footer, or the pointer
-/// leaving gives it back. The strip stays the panel's: it is never forwarded.
+/// Non-activating, edge-to-edge PiP. Paging and window actions float above the preview
+/// on hover and get out of the way completely while forwarding input.
 @MainActor final class ViewerPanel: NSObject {
-    static let radius: CGFloat = 8, pad: CGFloat = 24, strip: CGFloat = StripLayout.height, chipSide: CGFloat = 120
+    static let radius: CGFloat = 15, pad: CGFloat = 24, chipSide: CGFloat = 120
     /// A desk app's chrome: `here` once brought to the user's display; `whole` when the video shows several of the
     /// agent's windows together.
-    struct DeskChrome: Equatable { var app: String; var here: Bool; var whole = false }
+    struct DeskChrome: Equatable { var app: String; var here: Bool; var whole = false; var interactive = true }
 
     private let panel: NSPanel
     private let card = CALayer()        // shadow + rounded clip host
     private let clip = CALayer()
     private let video = CALayer()
-    private let hoverDim = CALayer()
-    private let fog = CAGradientLayer()
+    private let backs = [CALayer(), CALayer()]
+    struct Page: Equatable {
+        var titles: [String] = []
+        var index = 0
+        var multiple: Bool { titles.count > 1 }
+    }
+    private var page = Page()
+    var onSelect: ((Int) -> Void)?
+    private var menuSelection: ((Int) -> Void)?
+    var isBrowsing: Bool { hovered || resizing || isControlling }
+    private let previous = StripButton(symbol: "chevron.left", label: nil, help: "Previous preview")
+    private let next = StripButton(symbol: "chevron.right", label: nil, help: "Next preview")
+    private let center = StripButton(symbol: "square.stack", label: nil, help: "Choose preview")
     private let cursor = CursorLayer()
     private let tag = CALayer(), tagText = CATextLayer()
     private var tagTitle = ""
-    private let ring = CALayer()        // controlling: a focus ring just inside the card's edge
-    private let title = StripTitle()
+    private let ring = CALayer()        // controlling: a focus ring just inside the card’s edge
     private var size: CGFloat = 320
     /// The user is dragging a corner: the config's size is ignored until they let go.
     private var resizing = false
     var onResized: (() -> Void)?
-    /// The move button: bring the desk app here, or send it back.
+    /// The move button brings a window forward or returns it to its desk.
     var onMove: (() -> Void)?
     /// Control taken (true) or given back (false).
     var onControl: ((Bool) -> Void)?
@@ -385,14 +500,12 @@ enum Windows {
     var tracksPointer = true
     /// Offscreen snapshots: never ordered on screen.
     var offscreen = false
-    private var contentView: HoverView!, close: StripButton!, move: StripButton!, input: VideoInputView!, footer: DeskFooter!
+    private var contentView: HoverView!, close: StripButton!, move: StripButton!, input: VideoInputView!
 
     var isControlling: Bool { control.isControlling }
     /// The app can be stepped into now (on its desk, viewer shown and expanded).
     var canControl: Bool { control.available }
-    /// The footer under the video: whenever the app is on its desk (expanded or not, so the panel's size never changes
-    /// with hover).
-    private var showsFooter: Bool { desk.map { !$0.here } ?? false }
+    private var interactive: Bool { desk.map { !$0.here && $0.interactive } ?? false }
     var isVisible: Bool { visible }
     /// The live desk check drives the real input path: the input view, and where the video sits in the panel's window.
     var probe: (input: VideoInputView, videoBox: CGRect, card: CGRect, windowNumber: Int) {
@@ -404,7 +517,6 @@ enum Windows {
         panel = KeylessPanel(contentRect: CGRect(x: 0, y: 0, width: 248, height: 200),
                              styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         super.init()
-        panel.appearance = NSAppearance(named: .darkAqua)  // white controls over the fog
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = false                            // the shadow is a layer
@@ -417,22 +529,36 @@ enum Windows {
 
         let root = HoverView()
         root.wantsLayer = true
-        root.layerUsesCoreImageFilters = true
         root.autoresizingMask = [.width, .height]
+        root.onAppearance = { [weak self] in
+            guard let self, self.visible else { return }
+            self.setDesk(self.desk)
+            self.layout()
+        }
         root.onHover = { [weak self] in self?.setHovered($0) }
         panel.contentView = root
         contentView = root
 
         card.shadowColor = CGColor(gray: 0, alpha: 1)
-        card.shadowOpacity = 0.14
+        card.shadowOpacity = 0.21
         card.shadowOffset = CGSize(width: 0, height: -4)
-        card.shadowRadius = 10
+        card.shadowRadius = 12
+        for back in backs.reversed() {
+            back.cornerCurve = .continuous
+            back.cornerRadius = Self.radius
+            back.borderColor = CGColor(gray: 1, alpha: 0.36)
+            back.borderWidth = 0.5
+            back.shadowOpacity = 0.18
+            back.shadowRadius = 4
+            back.shadowOffset = CGSize(width: 0, height: -2)
+            root.layer!.addSublayer(back)
+        }
         root.layer!.addSublayer(card)
 
         video.contentsGravity = .resizeAspect
         video.backgroundColor = Self.videoBackground(desk: false)
         video.masksToBounds = true
-        // The rounded clip holds the video and (desk apps) the footer, with one hairline around both.
+        // One hairline around the picture.
         clip.cornerRadius = Self.radius
         clip.cornerCurve = .continuous
         clip.masksToBounds = true
@@ -443,21 +569,9 @@ enum Windows {
         video.addSublayer(cursor)
         cursor.isHidden = true
 
-        hoverDim.backgroundColor = CGColor(gray: 0, alpha: 0.06)
-        hoverDim.opacity = 0
-        video.addSublayer(hoverDim)
-        // Darkest at the top edge (behind the title and buttons), easing out to clear with no hard edge.
-        // Layer space is y-up, so the gradient runs from y = 1 (top) to y = 0.
-        fog.startPoint = CGPoint(x: 0.5, y: 1)
-        fog.endPoint = CGPoint(x: 0.5, y: 0)
-        fog.colors = [0.4, 0.3, 0.16, 0.06, 0].map { CGColor(gray: 0, alpha: $0) }
-        fog.locations = [0, 0.35, 0.6, 0.8, 1]
-        fog.opacity = 0
-        video.addSublayer(fog)
 
-        // The chip's "<app> · live" tag: mono on a small ink plate, bottom-left.
         tag.backgroundColor = CGColor(gray: 0.04, alpha: 0.64)
-        tag.cornerRadius = 4
+        tag.cornerRadius = 8
         tag.opacity = 0
         tagText.contentsScale = 2
         tag.addSublayer(tagText)
@@ -465,11 +579,7 @@ enum Windows {
 
         ring.cornerRadius = Self.radius
         ring.cornerCurve = .continuous
-        ring.borderWidth = 2.5
-        ring.shadowColor = Self.ringColor  // a soft violet glow outside the card: you have the mouse
-        ring.shadowOpacity = 0.55
-        ring.shadowRadius = 7
-        ring.shadowOffset = .zero
+        ring.borderWidth = 2
         ring.borderColor = Self.ringColor
         ring.opacity = 0
         card.addSublayer(ring)
@@ -479,29 +589,18 @@ enum Windows {
         root.addSubview(input)
         self.input = input
 
-        let footer = DeskFooter()
-        footer.isHidden = true
-        footer.onPress = { [weak self] in
-            guard let self else { return }
-            if self.control.isControlling { self.releaseControl() } else { self.videoClicked() }
-        }
-        root.addSubview(footer)
-        self.footer = footer
-        clip.insertSublayer(footer.content, below: video)
+        previous.onPress = { [weak self] in self?.pageBy(-1) }
+        next.onPress = { [weak self] in self?.pageBy(1) }
+        center.onPress = { [weak self] in self?.chooseCard() }
+        for button in [previous, center, next] { root.addSubview(button) }
 
-        title.alphaValue = 0
-        root.addSubview(title)
-
-        let move = StripButton(symbol: "pip.exit", label: DeskText.bringHereShort, help: "")
+        let move = StripButton(symbol: "pip.exit", label: DeskText.bringHereShort, help: "Bring window here")
         move.onPress = { [weak self] in self?.onMove?() }
-        move.alphaValue = 0
-        move.isHidden = true
         root.addSubview(move)
         self.move = move
 
-        let close = StripButton(symbol: "xmark", label: nil, help: "Hide until the next turn")
+        let close = StripButton(symbol: "xmark", label: nil, help: "Hide preview for this turn")
         close.onPress = onClose
-        close.alphaValue = 0
         root.addSubview(close)
         self.close = close
 
@@ -522,16 +621,44 @@ enum Windows {
         return (NSApp?.effectiveAppearance.isDark ?? false) ? RGBA(hex: "#222222")!.cgColor : RGBA(hex: "#f6f6f4")!.cgColor
     }
 
-    /// The controlling ring: the brand's focus violet, lifted in Dark Mode so it holds against dark windows.
-    static var ringColor: CGColor {
-        Brand.violet.legible(on: (NSApp?.effectiveAppearance.isDark ?? false) ? .darkBar : .lightBar).cgColor
+    static var ringColor: CGColor { NSColor.systemBlue.cgColor }
+
+    private func pageBy(_ delta: Int) {
+        guard page.multiple else { return }
+        onSelect?((page.index + delta + page.titles.count) % page.titles.count)
+    }
+
+    private func chooseCard() {
+        guard page.multiple else { videoClicked(); return }
+        // The menu can run a nested event loop while cards are added or retired.
+        menuSelection = onSelect
+        defer { menuSelection = nil }
+        let menu = NSMenu()
+        for (i, name) in page.titles.enumerated() {
+            let item = menu.addItem(withTitle: name, action: #selector(pickCard(_:)), keyEquivalent: "")
+            item.target = self
+            item.tag = i
+            item.state = page.index == i ? .on : .off
+        }
+        menu.popUp(positioning: nil, at: CGPoint(x: 0, y: center.bounds.maxY), in: center)
+    }
+    @objc private func pickCard(_ item: NSMenuItem) { menuSelection?(item.tag) }
+
+    private func controls() {
+        let show = expanded && hovered && !isControlling
+        close.isHidden = !show
+        move.isHidden = !show
+        previous.isHidden = !show || !page.multiple || previous.frame.isEmpty
+        next.isHidden = previous.isHidden
+        center.isHidden = !show || (!page.multiple && !interactive) || center.frame.isEmpty
     }
 
     /// The largest side that still fits the screen the panel is on.
-    private var maxSide: CGFloat {
+    private func maxSide(for aspect: CGFloat) -> CGFloat {
         let vf = (panel.screen ?? NSScreen.main)?.visibleFrame.size ?? CGSize(width: 1440, height: 900)
         let a = max(aspect, 0.01)
-        let fit = a <= 1 ? min(vf.width, vf.height / a) : min(vf.height, vf.width * a)
+        let height = vf.height
+        let fit = a <= 1 ? min(vf.width, height / a) : min(height, vf.width * a)
         return max(120, min(CGFloat(OverlayConfig.Viewer.sizeRange.upperBound), fit - 32))
     }
 
@@ -549,7 +676,7 @@ enum Windows {
             let p = NSEvent.mouseLocation, a = max(aspect, 0.01)
             let dx = abs(p.x - resizeAnchor.x), dy = abs(p.y - resizeAnchor.y)
             let wanted = a <= 1 ? max(dx, dy / a) : max(dy, dx * a)
-            let s = max(CGFloat(OverlayConfig.Viewer.sizeRange.lowerBound), min(maxSide, wanted.rounded()))
+            let s = max(CGFloat(OverlayConfig.Viewer.sizeRange.lowerBound), min(maxSide(for: a), wanted.rounded()))
             guard s != size else { return }
             size = s
             layout()
@@ -579,28 +706,32 @@ enum Windows {
         return CGSize(width: max(2, v.width * s), height: max(2, v.height * s))
     }
 
-    func present(title text: String, icon image: NSImage?, window: Windows.Entry, config: OverlayConfig,
-                 desk newDesk: DeskChrome? = nil) {
-        let renamed = title.string != text
-        title.string = text
+    func present(title text: String, window: Windows.Entry, config: OverlayConfig,
+                 desk newDesk: DeskChrome? = nil, page newPage: Page = Page()) {
+        let renamed = tagTitle != text || page != newPage
+        page = newPage
         tagTitle = text
         windowBounds = window.bounds
         windowID = window.id
         pid = window.pid
         let deskChanged = newDesk != desk
-        if deskChanged { setDesk(newDesk) }
+        if deskChanged || renamed {
+            setDesk(newDesk)
+            let label = page.multiple ? "\(shortTitle)  \(page.index + 1)/\(page.titles.count)" : "Control"
+            center.configure(symbol: page.multiple ? "square.stack" : "cursorarrow.click", label: label,
+                             help: page.multiple ? "Choose preview" : DeskText.useItHelp(text), animated: false)
+        }
         let a = window.bounds.height / max(1, window.bounds.width)
-        let s = resizing ? size : min(CGFloat(config.viewer.size), max(maxSide, 120))
+        if config.viewer.corner != corner { corner = config.viewer.corner; placed = false; aspect = 0 }
+        let s = resizing ? size : min(CGFloat(config.viewer.size), max(maxSide(for: a), 120))
         let wantsChip = config.surfaces.viewerChip
         if wantsChip != chip { chip = wantsChip; expanded = !chip || hovered; aspect = 0 }
         if abs(a - aspect) > 0.01 || s != size || deskChanged || renamed { aspect = a; size = s; layout() }
-        if config.viewer.corner != corner { corner = config.viewer.corner; placed = false }
         if !placed { place(); placed = true }
         showCursor(AgentCursorFeed.shared.state)
         guard !visible else { syncControl(); refreshHover(); return }
         visible = true
-        if !offscreen { panel.orderFrontRegardless() }
-        appearance(in: true)
+        if !offscreen { panel.alphaValue = 0; panel.orderFrontRegardless(); appearance(in: true) }
         syncControl()
         refreshHover()
     }
@@ -617,18 +748,20 @@ enum Windows {
     /// The input view saw the pointer move over the video: hovering, whatever the tracking area said.
     func pointerIsOver() { if !hovered { setHovered(true) } }
 
-    /// The move button and background for a desk app (or none). A here ↔ desk change crossfades the button (0.18 s).
+    func showRetry() {
+        move.configure(symbol: "arrow.clockwise", label: "Try again", help: "Couldn’t bring this tab here", animated: false)
+        layout()
+    }
+
+    /// A here ↔ desk change crossfades the button.
     private func setDesk(_ d: DeskChrome?) {
         let flipped = desk != nil && d != nil && desk?.here != d?.here
         desk = d
-        if let d {
-            move.configure(symbol: d.here ? "pip.enter" : "pip.exit",
-                           label: d.here ? DeskText.sendBackShort : DeskText.bringHereShort,
-                           help: d.here ? DeskText.sendBackHelp(d.app) : DeskText.bringHereHelp(d.app),
-                           animated: flipped && visible && !reduceMotion)
-        }
-        move.isHidden = d == nil
-        footer.isHidden = !showsFooter
+        let back = d?.here == true
+        move.configure(symbol: back ? "pip.enter" : "pip.exit",
+                       label: back ? DeskText.sendBackShort : DeskText.bringHereShort,
+                       help: back ? DeskText.sendBackHelp(tagTitle) : DeskText.bringHereHelp(tagTitle),
+                       animated: flipped && visible && !reduceMotion)
         CATransaction.begin(); CATransaction.setDisableActions(true)
         video.backgroundColor = Self.videoBackground(desk: d.map { !$0.here } ?? false)
         ring.borderColor = Self.ringColor
@@ -652,40 +785,22 @@ enum Windows {
                 // A chip comes back collapsed even if it was hovered when the turn ended (no mouseExited then).
                 self.hovered = false
                 self.collapseWork?.cancel(); self.collapseWork = nil
-                if self.chip && self.expanded { self.expanded = false; self.setStrip(false); self.layout() }
+                if self.chip && self.expanded { self.expanded = false; self.layout() }
             }
         }
     }
 
-    /// Show / hide: scale 0.72 ↔ 1 (spring 185/18), opacity 0 ↔ 1 (0.2 s in,
-    /// 0.22 s out), Gaussian blur 18 ↔ 0; group capped at 0.28 s in / 0.24 s out. Reduce Motion: the fade alone.
+    /// Fade the whole panel together, including the AppKit controls. Disable hit testing
+    /// immediately on dismissal so the fading window cannot intercept a second click.
     private func appearance(in entering: Bool) {
-        let scale = CASpringAnimation(keyPath: "transform.scale")
-        scale.mass = 1; scale.stiffness = 185; scale.damping = 18
-        scale.fromValue = entering ? 0.72 : 1; scale.toValue = entering ? 1 : 0.72
-        scale.duration = min(scale.settlingDuration, entering ? 0.28 : 0.24)
-        let fade = CABasicAnimation(keyPath: "opacity")
-        fade.fromValue = entering ? 0 : 1; fade.toValue = entering ? 1 : 0
-        fade.duration = entering ? 0.2 : 0.22
-        fade.timingFunction = CAMediaTimingFunction(name: entering ? .easeOut : .easeIn)
-        let blurFilter = CIFilter(name: "CIGaussianBlur")!
-        blurFilter.name = "blur"
-        blurFilter.setValue(0, forKey: kCIInputRadiusKey)
-        card.filters = [blurFilter]
-        let blur = CABasicAnimation(keyPath: "filters.blur.inputRadius")
-        blur.fromValue = entering ? 18 : 0; blur.toValue = entering ? 0 : 18
-        blur.duration = entering ? 0.28 : 0.24
-        blur.timingFunction = fade.timingFunction
-        let group = CAAnimationGroup()
-        group.animations = reduceMotion ? [fade] : [scale, fade, blur]
-        group.duration = entering ? 0.28 : 0.24
-        group.fillMode = .forwards
-        group.isRemovedOnCompletion = entering
-        card.opacity = entering ? 1 : 0
-        card.add(group, forKey: "appearance")
+        panel.ignoresMouseEvents = !entering
+        NSAnimationContext.runAnimationGroup { ctx in
+            ctx.duration = reduceMotion ? 0 : entering ? 0.16 : 0.12
+            ctx.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            panel.animator().alphaValue = entering ? 1 : 0
+        }
     }
 
-    /// Hover: the strip (title + buttons) on an expanded viewer; a chip expands now and collapses 0.6 s after leaving.
     func setHovered(_ on: Bool) {
         if resizing, !on { return }  // the pointer runs ahead of the card during a corner drag
         // A drag that started inside keeps control until the button comes up (VideoInputView calls back then).
@@ -708,23 +823,7 @@ enum Windows {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.6, execute: work)
             }
         }
-        setStrip(on && expanded)
         syncControl(hover: on)
-    }
-
-    private func setStrip(_ on: Bool) {
-        NSAnimationContext.runAnimationGroup { ctx in
-            ctx.duration = 0.15
-            title.animator().alphaValue = on ? 1 : 0
-            close.animator().alphaValue = on ? 1 : 0
-            move.animator().alphaValue = on ? 1 : 0
-        }
-        let a = CABasicAnimation(keyPath: "opacity")
-        a.fromValue = fog.presentation()?.opacity ?? fog.opacity
-        fog.opacity = on ? 1 : 0
-        a.duration = 0.15
-        fog.add(a, forKey: "opacity")
-        applyControlVisuals(animated: true)
     }
 
     // MARK: Stepping in
@@ -732,7 +831,7 @@ enum Windows {
     /// Re-derives whether the app can be controlled now and reports a change of who has it.
     private func syncControl(hover: Bool? = nil) {
         let was = control.isControlling
-        control.available = visible && expanded && desk?.here == false && onInput != nil
+        control.available = visible && expanded && interactive && onInput != nil
         if let hover { control.handle(.hover(hover)) } else if control.available, hovered, control.phase == .off {
             control.handle(.hover(true))
         }
@@ -744,7 +843,7 @@ enum Windows {
         if was != now {
             onControl?(now)
             if now { NSAccessibility.post(element: panel, notification: .announcementRequested,
-                                          userInfo: [.announcement: DeskText.controlling(desk?.app ?? title.string),
+                                          userInfo: [.announcement: DeskText.controlling(desk?.app ?? tagTitle),
                                                      .priority: NSAccessibilityPriorityLevel.high.rawValue]) }
         }
         applyControlVisuals(animated: visible)
@@ -753,12 +852,12 @@ enum Windows {
     /// A click in the video that is not forwarded (not controlling yet): it takes control.
     func videoClicked() {
         let was = control.isControlling
-        if !hovered { hovered = true; setStrip(expanded) }
+        if !hovered { hovered = true }
         control.handle(.click)
         finishControlChange(was)
     }
 
-    /// Esc, the footer, the move button, the viewer hiding: give the app back.
+    /// Esc, leaving the preview or hiding the viewer gives control back.
     func releaseControl() {
         guard control.isControlling else { return }
         control.handle(.escape)
@@ -771,6 +870,7 @@ enum Windows {
         if !panel.convertToScreen(card.frame).contains(NSEvent.mouseLocation) { setHovered(false) }
     }
     var cardOnScreen: CGRect { panel.convertToScreen(card.frame) }
+    var videoOnScreen: CGRect { panel.convertToScreen(input.frame) }
 
     /// Forwards a pointer event over the video (only while controlling), at the global point it shows.
     func videoEvent(_ e: NSEvent, at p: CGPoint) {
@@ -779,10 +879,7 @@ enum Windows {
     }
 
     var controlPhase: DeskControl.Phase { control.phase }
-    /// Where forwarding never happens: the strip (title, buttons) is the panel's.
-    var stripHeight: CGFloat { expanded ? Self.strip : 0 }
 
-    /// Ring, dim, footer and cursor for the control phase: ≤ 0.15 s ease-out.
     func applyControlVisuals(animated: Bool) {
         let phase = control.phase
         CATransaction.begin()
@@ -790,10 +887,8 @@ enum Windows {
         CATransaction.setAnimationDuration(0.15)
         CATransaction.setAnimationTimingFunction(CAMediaTimingFunction(name: .easeOut))
         ring.opacity = phase == .controlling ? 1 : 0
-        hoverDim.opacity = hovered && expanded && phase != .controlling ? 1 : 0
         CATransaction.commit()
-        footer.set(phase == .controlling ? .controlling : hovered && canControl ? .hover : .rest, app: desk?.app ?? "",
-                   animated: animated)
+        controls()
         input.updateCursor()
         showCursor(AgentCursorFeed.shared.state)
     }
@@ -802,6 +897,13 @@ enum Windows {
     private(set) var frameCount = 0
 
     private(set) var lastFrame: IOSurface?
+
+    func showPreview(_ image: CGImage?) {
+        CATransaction.begin(); CATransaction.setDisableActions(true)
+        video.contents = image
+        lastFrame = nil
+        CATransaction.commit()
+    }
 
     func show(frame surface: IOSurface) {
         frameCount += 1
@@ -843,17 +945,16 @@ enum Windows {
     private func layout(animated: Bool = false) {
         let full = Self.displaySize(aspect: aspect, size: size), p = Self.pad
         let v = expanded ? full : Self.displaySize(aspect: aspect, size: min(Self.chipSide, size))
-        // The footer is part of the expanded card for an app on its desk; the chip has none.
-        let foot = showsFooter ? DeskFooter.height : 0, cardFoot = expanded ? foot : 0
         var f = panel.frame
-        let h = full.height + foot + 2 * p, w = full.width + 2 * p
+        let h = max(full.height, PiPLayout.minimum) + 2 * p, w = max(full.width, PiPLayout.minimum) + 2 * p
         if f.width != w || f.height != h {
             if corner == .topLeft || corner == .topRight { f.origin.y += f.height - h }  // keep the top edge
             if corner == .bottomRight || corner == .topRight { f.origin.x += f.width - w }  // keep the right edge
             f.size = CGSize(width: w, height: h)
             panel.setFrame(f, display: true)
         }
-        let cf = Self.cardFrame(CGSize(width: v.width, height: v.height + cardFoot), in: f.size, corner: corner)
+        let cf = Self.cardFrame(CGSize(width: max(v.width, PiPLayout.minimum), height: max(v.height, PiPLayout.minimum)),
+                                in: f.size, corner: corner)
         CATransaction.begin()
         CATransaction.setDisableActions(!animated)
         CATransaction.setAnimationDuration(0.2)
@@ -862,39 +963,56 @@ enum Windows {
         card.shadowPath = CGPath(roundedRect: CGRect(origin: .zero, size: cf.size), cornerWidth: Self.radius,
                                  cornerHeight: Self.radius, transform: nil)
         clip.frame = card.bounds
-        video.frame = CGRect(x: 0, y: cardFoot, width: cf.width, height: v.height)
-        footer.content.frame = CGRect(x: 0, y: 0, width: cf.width, height: cardFoot)
+        video.frame = card.bounds
         ring.frame = card.bounds
-        hoverDim.frame = video.bounds
-        fog.frame = CGRect(x: 0, y: v.height - Self.strip - 14, width: v.width, height: Self.strip + 14)
-        fitTag(width: v.width - 12)
+        for (index, back) in backs.enumerated() {
+            back.isHidden = page.titles.count <= index + 1
+            let depth = CGFloat(index + 1)
+            let up = corner == .bottomLeft || corner == .bottomRight
+            back.frame = cf.insetBy(dx: 6 * depth, dy: 0).offsetBy(dx: 0, dy: (up ? 6 : -6) * depth)
+            back.backgroundColor = CGColor(gray: index == 0 ? 0.64 : 0.81, alpha: 0.96)
+        }
+        fitTag(width: cf.width - 12)
         tag.position = CGPoint(x: 6 + tag.bounds.width / 2, y: 6 + tag.bounds.height / 2)
         tag.opacity = chip && !expanded ? 1 : 0
         CATransaction.commit()
         contentView.hoverRect = cf
-        input.frame = CGRect(x: cf.minX, y: cf.minY + cardFoot, width: cf.width, height: v.height)
-        footer.frame = CGRect(x: cf.minX, y: cf.minY, width: cf.width, height: cardFoot)
-        footer.isHidden = cardFoot == 0
-        // The strip: name, move (desk apps), close; buttons keep 24 pt targets, the label and then the name give way.
-        let s = StripLayout.compute(width: v.width, height: cf.height, titleWidth: title.fullWidth,
-                                    labelWidth: desk == nil ? nil : move.labelWidth)
+        input.frame = cf
+        let s = PiPLayout(size: cf.size, moveWidth: move.labelWidth, centerWidth: center.labelWidth, multiple: page.multiple)
         func place(_ r: CGRect) -> CGRect { r.offsetBy(dx: cf.minX, dy: cf.minY) }
         close.frame = place(s.close)
-        if let m = s.move { move.frame = place(m); move.showsLabel = s.moveShowsLabel }
-        title.isHidden = s.title == nil
-        if let t = s.title { title.frame = place(t) }
+        move.frame = place(s.move)
+        move.showsLabel = s.labelled
+        previous.frame = s.previous.map(place) ?? .zero
+        next.frame = s.next.map(place) ?? .zero
+        center.frame = s.center.map(place) ?? .zero
+        center.showsLabel = center.frame.width >= center.labelWidth
+        controls()
         for grip in grips {
             let k = ResizeGrip.side, c = grip.corner
-            grip.frame = CGRect(x: c.left ? cf.minX : cf.maxX - k, y: c.top ? cf.maxY - k : cf.minY, width: k, height: k)
+            grip.frame = CGRect(x: c.left ? cf.minX - 6 : cf.maxX - k + 6, y: c.top ? cf.maxY - k + 6 : cf.minY - 6, width: k, height: k)
             grip.isHidden = !expanded
         }
         showCursor(AgentCursorFeed.shared.state)
     }
 
+    private var shortTitle: String {
+        tagTitle.components(separatedBy: " · ").first ?? tagTitle
+    }
+
     /// The chip's tag: "<app> · live", else "<app>", else "live", whichever fits the chip whole.
     private func fitTag(width: CGFloat) {
-        let attrs: [NSAttributedString.Key: Any] = [.font: Brand.mono(9), .foregroundColor: NSColor(white: 1, alpha: 0.9)]
-        let options = [tagTitle + " · live", tagTitle, "live"].map { NSAttributedString(string: $0, attributes: attrs) }
+        let attrs: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 10, weight: .medium), .foregroundColor: NSColor(white: 1, alpha: 0.9)]
+        let labels: [String]
+        if page.multiple {
+            let count = String(page.titles.count)
+            labels = [shortTitle + " · " + count, count + " cards", count]
+        } else if windowID == 0 {
+            labels = [shortTitle, "Tab", "Tab"]
+        } else {
+            labels = [shortTitle + " · live", shortTitle, "live"]
+        }
+        let options = labels.map { NSAttributedString(string: $0, attributes: attrs) }
         let tagString = options.first { ceil($0.size().width) + 9 <= width } ?? options[2]
         let ts = tagString.size()
         tagText.string = tagString
@@ -930,15 +1048,11 @@ enum Windows {
             v.tracksPointer = false
             var config = OverlayConfig()
             config.presence = .menubar
-            v.present(title: "TextEdit", icon: nil, window: Windows.Entry(id: 0, pid: 0, bounds: CGRect(x: 0, y: 0, width: 800, height: 520),
+            v.present(title: "TextEdit", window: Windows.Entry(id: 0, pid: 0, bounds: CGRect(x: 0, y: 0, width: 800, height: 520),
                                                                        onScreen: true), config: config)
             v.panel.alphaValue = 0.01
-            v.card.removeAllAnimations()
-            v.card.opacity = 1
             v.video.contents = fake.cgImage(forProposedRect: nil, context: nil, hints: nil)
-            if hovered { v.expanded = true; v.layout(); v.setStrip(true); v.fog.removeAllAnimations() }
-            v.title.alphaValue = hovered ? 1 : 0
-            v.close.alphaValue = hovered ? 1 : 0
+            if hovered { v.setHovered(true) }
             let root = v.contentView!
             // Desk behind it, so the hairline and shadow show.
             root.layer?.backgroundColor = CGColor(srgbRed: 0.9, green: 0.91, blue: 0.93, alpha: 1)
@@ -961,6 +1075,10 @@ enum Windows {
             Shot(name: "hover", desk: calc, hovered: true, control: false, size: 320, art: .calculator),
             Shot(name: "controlling", desk: calc, hovered: true, control: true, size: 320, art: .calculator),
             Shot(name: "here", desk: .init(app: "Calculator", here: true), hovered: true, control: false, size: 320, art: .calculator),
+            Shot(name: "stack", desk: .init(app: "Dictionary", here: false), hovered: true, control: false,
+                 size: 360, art: .dictionary),
+            Shot(name: "stack-idle", desk: .init(app: "Dictionary", here: false), hovered: false, control: false,
+                 size: 360, art: .dictionary),
             Shot(name: "whole-desk", desk: .init(app: "Dictionary", here: false, whole: true), hovered: true, control: false,
                  size: 360, art: .twoWindows),
             Shot(name: "smallest", desk: calc, hovered: true, control: false, size: 120, art: .calculator),
@@ -978,22 +1096,17 @@ enum Windows {
             var config = OverlayConfig()
             config.presence = s.chip ? .menubar : .banner
             config.viewer.size = s.size
-            v.present(title: s.desk?.app ?? "", icon: nil,
+            v.present(title: s.desk?.app ?? "",
                       window: Windows.Entry(id: 1, pid: 0, bounds: CGRect(origin: .zero, size: image.size), onScreen: true),
-                      config: config, desk: s.desk)
+                      config: config, desk: s.desk, page: s.name.hasPrefix("stack")
+                          ? Page(titles: ["Dictionary", "Chrome", "Firefox"], index: 0) : Page())
             v.panel.alphaValue = 0.01
-            v.card.removeAllAnimations()
-            v.card.opacity = 1
             v.video.contents = image.cgImage(forProposedRect: nil, context: nil, hints: nil)
             if s.hovered { v.setHovered(true) }
             if s.control { v.videoClicked() }
             v.applyControlVisuals(animated: false)
             CATransaction.begin(); CATransaction.setDisableActions(true)
-            for b in [v.title, v.close, v.move] as [NSView] {
-                b.alphaValue = s.hovered ? 1 : 0
-                b.layer?.opacity = s.hovered ? 1 : 0
-            }
-            for l in [v.fog, v.ring, v.hoverDim, v.card, v.video] as [CALayer] { l.removeAllAnimations() }
+            for l in [v.ring, v.card, v.video] { l.removeAllAnimations() }
             CATransaction.commit()
             let root = v.contentView!
             root.layer?.backgroundColor = (dark ? RGBA(hex: "#2b2d31")! : RGBA(hex: "#e6e8ec")!).cgColor
@@ -1020,6 +1133,11 @@ private final class KeylessPanel: NSPanel {
 
 /// Draggable content view that reports hover over the video card.
 private final class HoverView: NSView {
+    var onAppearance: (() -> Void)?
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        onAppearance?()
+    }
     var onHover: ((Bool) -> Void)?
     var hoverRect: CGRect = .zero { didSet { updateTrackingAreas() } }
     private var area: NSTrackingArea?

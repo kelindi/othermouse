@@ -1,5 +1,5 @@
 // Length-prefixed JSON frames: 4-byte little-endian length + UTF-8 JSON, 8 MiB cap.
-// Used for the host control socket and the one driver request this package sends (TurnEnded).
+// Used for the host control socket and driver requests for turn completion and browser previews.
 import net from "node:net";
 
 export const MAX_FRAME = 8_388_608;

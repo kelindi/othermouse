@@ -27,17 +27,18 @@ public enum DeskText {
     public static func displayName(slot: Int) -> String { "Other Mouse \(noun) \(slot)" }
     public static func bringHere(_ app: String) -> String { "Bring \(app) Here" }
     public static func sendBack(_ app: String) -> String { "Send \(app) to Its \(noun)" }
+    public static func moveFailed(_ app: String) -> String { "Couldn’t bring \(app) here. Try again from the menu bar." }
     public static func notOnDesk(_ app: String) -> String { "\(app) is not on a \(noun.lowercased())." }
 
-    // The viewer (TCUViewer): short labels in its hover strip, full sentences in tooltips and for VoiceOver.
+    // The viewer (TCUViewer): short labels in its toolbar, full sentences in tooltips and for VoiceOver.
     public static let bringHereShort = "Bring here"
     public static let sendBackShort = "Send back"
     public static func bringHereHelp(_ app: String) -> String { "Bring \(app) to your screen" }
     public static func sendBackHelp(_ app: String) -> String { "Send \(app) back to its \(noun.lowercased())" }
     /// The viewer's footer: stepping in to use the app from the viewer, without moving it to the user's screen. Longest
     /// first; the footer shows the longest that fits.
-    public static let useIt = ["Click to use it yourself", "Use it yourself", "Use"]
-    public static let inControl = ["You’re in control · Esc to hand back", "You’re in control · Esc", "Esc"]
+    public static let useIt = ["Click to control", "Control", "Use"]
+    public static let inControl = ["You’re in control · Esc to release", "Esc to release", "Esc"]
     public static func useItHelp(_ app: String) -> String {
         "Your clicks and typing go to \(app) on its \(noun.lowercased()), without moving it to your screen. Esc to give it back."
     }

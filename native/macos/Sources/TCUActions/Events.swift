@@ -295,11 +295,14 @@ final class FocusSession {
         if let source { CFRunLoopRemoveSource(TapThread.runLoop, source, .commonModes) }
         if let tap { CGEvent.tapEnable(tap: tap, enable: false); CFMachPortInvalidate(tap) }  // invalidated: a disabled tap stays registered
         tap = nil; source = nil
+        let handedOff = expected.map(ExpectedActivations.shared.handedOff) ?? false
         if let expected { ExpectedActivations.shared.end(expected) }
         expected = nil
         guard active else { return }
+        let front = NSWorkspace.shared.frontmostApplication?.processIdentifier
+        if handedOff && front == pid { return }
         Synth.notifyDeactivated(pid: pid)
-        if let prev = previousFront, NSWorkspace.shared.frontmostApplication?.processIdentifier == pid {
+        if let prev = previousFront, front == pid {
             SPI.setFront(pid: prev.processIdentifier, options: 0x200 /* causedByUser */)
         }
     }

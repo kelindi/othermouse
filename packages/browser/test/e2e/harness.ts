@@ -2,7 +2,7 @@
 import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import { createBrowserService, type ExecContext } from "../../src/service.js";
+import { createBrowserService, type ExecContext, type BrowserServiceOptions } from "../../src/service.js";
 import { setupBrowserRuntime } from "../../src/client/index.js";
 
 /** $TCU_CHROMIUM, else the newest Chrome for Testing in the Playwright cache. */
@@ -19,9 +19,9 @@ export function chromiumPath(): string | undefined {
   return undefined;
 }
 
-export async function startHarness() {
+export async function startHarness(viewer?: BrowserServiceOptions["viewer"]) {
   const home = mkdtempSync(join(tmpdir(), "tcu-browser-e2e-"));
-  const service = createBrowserService({ homeDir: home, discoverSockets: false, mcpapps: false, chromium: { executable: chromiumPath(), headless: true } });
+  const service = createBrowserService({ viewer, homeDir: home, discoverSockets: false, mcpapps: false, chromium: { executable: chromiumPath(), headless: true } });
   const writes: string[] = [];
   const turn = { sessionId: "e2e-session", turnId: "t1" };
   const ctx: ExecContext = {

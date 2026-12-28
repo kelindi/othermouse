@@ -155,6 +155,8 @@ private func app(_ pid: Int32, _ name: String = "App") -> DeskBook.App { .init(p
     var alive: Set<Int32> = []
     var nextID: CGDirectDisplayID = 100
     var failCreate = false
+    var ignoredMoves = 0
+    var revealedWindow: CGWindowID?
 
     func createDisplay(slot: Int, size: CGSize, onTerminate: @escaping @MainActor () -> Void) async -> DeskDisplayHandle? {
         guard !failCreate else { return nil }
@@ -173,6 +175,7 @@ private func app(_ pid: Int32, _ name: String = "App") -> DeskBook.App { .init(p
     func assign(pid: Int32, space: UInt64) { log.append("assign \(pid) \(space)") }
     func moveWindows(of pid: Int32, into area: CGRect) -> Int {
         guard windows[pid] != nil else { return 0 }
+        if ignoredMoves > 0 { ignoredMoves -= 1; return 1 } // AX accepted, window server hasn't moved it
         windows[pid]!.origin = DeskGeometry.cascade(windows[pid]!.size, index: 0, in: area)
         log.append("move \(pid) \(area == main ? "main" : "desk")")
         return 1
@@ -184,7 +187,7 @@ private func app(_ pid: Int32, _ name: String = "App") -> DeskBook.App { .init(p
     func windowOwners(in area: CGRect) -> Set<Int32> { Set(windows.filter { area.intersects($0.value) }.keys) }
     func setFence(desks: [CGRect], physical: [CGRect]) { log.append("fence \(desks.count)") }
     func frontmost() -> Int32? { front }
-    func activate(_ pid: Int32) { front = pid; log.append("activate \(pid)") }
+    func reveal(_ pid: Int32, windowID: CGWindowID?) { revealedWindow = windowID; front = pid; log.append("activate \(pid)") }
     func frontOther(than pid: Int32, excluding: Set<Int32>) { front = 1; log.append("front other") }
     func appInfo(_ pid: Int32) -> (bundleID: String, name: String)? { ("com.example.\(pid)", "App\(pid)") }
     func isAlive(_ pid: Int32) -> Bool { alive.contains(pid) }
@@ -269,13 +272,46 @@ private func app(_ pid: Int32, _ name: String = "App") -> DeskBook.App { .init(p
     m.appTerminated(pid: 999)  // not a desk app: nothing happens
 }
 
+@Test @MainActor func bringingASharedWindowForwardPreservesItsPosition() async {
+    let d = FakeDriver(), m = manager(d, enabled: false)
+    d.alive.insert(42)
+    let frame = CGRect(x: 120, y: 200, width: 600, height: 500)
+    d.windows[42] = frame
+    #expect(await m.bringHere(pid: 42, windowID: 7))
+    #expect(d.log == ["activate 42"] && d.revealedWindow == 7)
+    #expect(d.windows[42] == frame && m.isEmpty)
+}
+
+@Test @MainActor func bringHereVerifiesPlacementAndRetriesWithoutStealingFocus() async {
+    let d = FakeDriver(), m = manager(d)
+    _ = await launch(m, d, pid: 42)
+    d.ignoredMoves = 1
+    let move = Task { await m.bringHere(pid: 42) }
+    for _ in 0..<100 where d.front != 42 { await Task.yield() }
+    #expect(!m.deskPIDs.contains(42) && !m.status().desks[0].apps[0].here)
+    d.front = 55
+    #expect(await move.value)
+    #expect(d.main.contains(d.windows[42]!) && m.status().desks[0].apps[0].here)
+    #expect(d.front == 55)
+}
+
+@Test @MainActor func bringHereKeepsARetryAvailableWhenAXMovesFail() async {
+    let d = FakeDriver(), m = manager(d)
+    _ = await launch(m, d, pid: 42)
+    d.ignoredMoves = 10
+    #expect(await m.bringHere(pid: 42) == false)
+    #expect(m.deskPIDs == [42] && !m.status().desks[0].apps[0].here && d.front != 42)
+    d.ignoredMoves = 0
+    #expect(await m.bringHere(pid: 42))
+}
+
 @Test @MainActor func bringHereAndSendBack() async throws {
     let d = FakeDriver(), m = manager(d)
     var changes = 0
     m.onChange = { changes += 1 }
     _ = await launch(m, d, pid: 50)
     d.log = []
-    m.bringHere(pid: 50)
+    await m.bringHere(pid: 50)
     #expect(d.log == ["assign 50 1", "move 50 main", "activate 50"])
     #expect(m.deskPIDs.isEmpty && d.front == 50)
     #expect(m.status().desks[0].apps[0].here)
@@ -284,7 +320,7 @@ private func app(_ pid: Int32, _ name: String = "App") -> DeskBook.App { .init(p
     #expect(d.log == ["front other", "assign 50 1010", "move 50 desk"])  // the user's app in front before it goes
     #expect(m.deskPIDs == [50])
     #expect(changes >= 3)
-    m.bringHere(pid: 12345)  // not a desk app
+    await m.bringHere(pid: 12345)  // not a desk app
     await #expect(throws: ServiceError.self) { try await m.move("Notes", to: .here) }
     #expect(try await m.move("50", to: .here).desks[0].apps[0].here)
 }
@@ -400,7 +436,7 @@ private func app(_ pid: Int32, _ name: String = "App") -> DeskBook.App { .init(p
     #expect(desk.contains(CGPoint(x: d.windows[50]!.midX, y: d.windows[50]!.midY)))
     #expect(d.log.contains("move 50 desk") && d.front != 50)
     // Brought here on purpose: left alone.
-    m.bringHere(pid: 50)
+    await m.bringHere(pid: 50)
     d.log = []
     m.keep()
     #expect(!d.log.contains { $0.hasPrefix("move") } && d.front == 50)

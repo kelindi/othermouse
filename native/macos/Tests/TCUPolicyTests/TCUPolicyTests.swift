@@ -633,6 +633,40 @@ private final class Recorder: AgentActivityObserver, @unchecked Sendable {
     #expect((root["onboarding"] as? [String: Any])?["completed"] as? Int == Onboarding.version)
 }
 
+@Test func upgradeOnlyPreviouslyInstalledBrowserScripts() throws {
+    let fm = FileManager.default
+    let home = fm.temporaryDirectory.appendingPathComponent("tcu-upgrade-\(UUID())")
+    defer { try? fm.removeItem(at: home) }
+    let resources = home.appendingPathComponent("Resources")
+    let folder = home.appendingPathComponent(BrowserBridge.copiedExtension).deletingLastPathComponent()
+    let chrome = resources.appendingPathComponent("extension")
+    let firefox = resources.appendingPathComponent("cli/node_modules/@tcu/browser/firefox")
+    for dir in [chrome, firefox] {
+        try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        try Data("manifest".utf8).write(to: dir.appendingPathComponent("manifest.json"))
+        try Data("new".utf8).write(to: dir.appendingPathComponent("content.js"))
+        try Data("load(\"cursor.js\")".utf8).write(to: dir.appendingPathComponent("background.js"))
+    }
+    try Data("pointer".utf8).write(to: chrome.appendingPathComponent("cursor.js"))
+    BrowserBridge.upgradeBrowserScripts(home: home, resources: resources)
+    #expect(!fm.fileExists(atPath: folder.path))
+    for name in ["extension", "firefox"] {
+        let dir = folder.appendingPathComponent(name)
+        try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        try Data("different".utf8).write(to: dir.appendingPathComponent("manifest.json"))
+        try Data("old".utf8).write(to: dir.appendingPathComponent("background.js"))
+        try Data("engine".utf8).write(to: dir.appendingPathComponent("selectors.js"))
+        BrowserBridge.upgradeBrowserScripts(home: home, resources: resources)
+        #expect(!fm.fileExists(atPath: dir.appendingPathComponent("cursor.js").path))
+        try Data("manifest".utf8).write(to: dir.appendingPathComponent("manifest.json"))
+        BrowserBridge.upgradeBrowserScripts(home: home, resources: resources)
+        #expect(try Data(contentsOf: dir.appendingPathComponent("cursor.js")) == Data("pointer".utf8))
+        #expect(try Data(contentsOf: dir.appendingPathComponent("content.js")) == Data("new".utf8))
+        #expect(try Data(contentsOf: dir.appendingPathComponent("selectors.js")) == Data("engine".utf8))
+        #expect(try Data(contentsOf: dir.appendingPathComponent("background.js")) == Data("load(\"cursor.js\")".utf8))
+    }
+}
+
 @Test func browserBridgeDetectionInAFakeHome() throws {
     let home = FileManager.default.temporaryDirectory.appendingPathComponent("tcu-home-\(UUID())")
     defer { try? FileManager.default.removeItem(at: home) }
@@ -859,7 +893,26 @@ private func alive(_ pid: Int32) -> Bool { true }
     #expect(g.userApp == 22)  // another app: the user's
 }
 
-@Test func focusGuardNeverLeavesADeskAppInFront() {
+@Test func focusGuardBringsADeskAppHereOnlyOnADeliberateSwitch() {
+    var g = FocusGuardState(agentPIDs: [20], deskPIDs: [20], userApp: 10)
+    #expect(g.activated(pid: 20, bundleID: "com.google.Chrome", cause: .switchApp, isAlive: alive) == .bringHere)
+    g.deskPIDs = []
+    #expect(g.activated(pid: 20, bundleID: "com.google.Chrome", cause: .switchApp, isAlive: alive) == .leave)
+    #expect(g.userApp == 20)
+}
+
+@Test func focusGuardUserSwitchSupersedesOnlyPendingFocusRepairs() {
+    let scopes = ExpectedActivations()
+    let active = scopes.begin(pid: 20, .action)
+    let fallback = scopes.begin(pid: 20, .intended)
+    let unrelated = scopes.begin(pid: 30, .action)
+    scopes.userSelected(pid: 20)
+    #expect(scopes.handedOff(active) && scopes.handedOff(fallback))
+    #expect(!scopes.handedOff(unrelated))
+    #expect(!scopes.handedOff(scopes.begin(pid: 20, .action)))
+}
+
+@Test func focusGuardKeepsUnrequestedDeskActivationsInTheBackground() {
     let now = Date(timeIntervalSinceReferenceDate: 1000)
     var g = FocusGuardState(deskPIDs: [30], userApp: 10)
     #expect(g.isActive(now: now))  // no session needed: desk apps outlive turns
@@ -882,12 +935,17 @@ private func alive(_ pid: Int32) -> Bool { true }
 }
 
 @Test func focusGuardUserCausedHeuristic() {
-    let w = FocusGuard.userWindow
-    #expect(FocusGuardState.userCaused(sinceClick: 0.1, clickOnApp: true, sinceSwitchKey: 9, window: w))
-    #expect(!FocusGuardState.userCaused(sinceClick: 0.1, clickOnApp: false, sinceSwitchKey: 9, window: w))  // clicked elsewhere
-    #expect(!FocusGuardState.userCaused(sinceClick: 2, clickOnApp: true, sinceSwitchKey: 9, window: w))
-    #expect(FocusGuardState.userCaused(sinceClick: 9, clickOnApp: false, sinceSwitchKey: 0.2, window: w))  // ⌘Tab
-    #expect(!FocusGuardState.userCaused(sinceClick: .infinity, clickOnApp: false, sinceSwitchKey: .infinity, window: w))
+    func cause(click: Double = 9, onApp: Bool = false, key: Double = 9, tab: Double = 9) -> FocusGuardState.Cause {
+        FocusGuardState.classify(sinceClick: click, clickOnApp: onApp, sinceAppSwitch: tab,
+                                 sinceSwitchKey: key, expected: nil)
+    }
+    #expect(cause(click: 0.1, onApp: true) == .switchApp)
+    #expect(cause(click: 0.1) == .unknown)
+    #expect(cause(click: 2, onApp: true) == .unknown)
+    #expect(cause(key: 0.2) == .user)  // ambiguous shortcut, insufficient to pull a desk window
+    #expect(cause(tab: 0.5) == .switchApp)
+    #expect(cause(tab: 1.0) == .unknown)
+    #expect(cause() == .unknown)
 }
 
 // MARK: Desks

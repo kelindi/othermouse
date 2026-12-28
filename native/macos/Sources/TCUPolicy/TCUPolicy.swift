@@ -76,13 +76,13 @@ public enum TCUPolicyModule {
         engine.onUserResumed = { HostNotifier.broadcast("userResumed") }
         engine.onSessionsChanged = { count in
             Task { @MainActor in
-                InputMonitor.setActive(count > 0)
                 StatusItemController.shared.setActive(count > 0)
                 let apps = engine.activeSessions.map(\.app)
                 FocusGuard.shared.setSessionApps(Set(apps.map(\.pid)), bundleIDs: Set(apps.map(\.bundleIdentifier)))
             }
         }
         PauseHotKey.register()
+        DeskManager.shared.onMoveFailed = { TitleCard.shared.show($0) }
         TCUDeskModule.start(isEnabled: { DeskPolicy.enabled(config: TCUConfig.load().desksEnabled) }, setFront: setFront) {
             FocusGuard.shared.setDeskApps(DeskManager.shared.deskPIDs)
         }
@@ -97,6 +97,9 @@ public enum TCUPolicyModule {
         }
         Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { _ in Task { await engine.expireIdleSessions() } }
         StatusItemController.shared.install()
+        if let resources = Bundle.main.resourceURL {
+            BrowserBridge.upgradeBrowserScripts(home: FileManager.default.homeDirectoryForCurrentUser, resources: resources)
+        }
         OnboardingWindowController.shared.start()
         FirefoxReconnect.shared.start()
         _ = Support.updater

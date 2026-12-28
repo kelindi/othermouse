@@ -1,5 +1,6 @@
 // Browser service: runs in the trusted host, answers the kernel client's
 // `setup` / `execute` RPCs, owns backends, tabs, permissions, docs gating, after-code hooks and turn end.
+import { randomUUID } from "node:crypto";
 import { readFileSync, mkdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -31,7 +32,19 @@ export interface HostService {
   classifyError?(err: unknown): string | undefined;
 }
 
+interface PreviewTab {
+  ticket: string;
+  browser: BrowserEntry;
+  tabId: string;
+  turn: ExecContext["turn"];
+}
+
 export interface BrowserServiceOptions {
+  /** Local viewer only. Tickets never enter the kernel or tool response. */
+  viewer?: {
+    enabled(): boolean;
+    send(frame: { ticket: string; name: string; data?: string }, turn: ExecContext["turn"]): Promise<void>;
+  };
   /** Base for ~/.tcu/browser (tests pass a temp dir). */
   homeDir?: string;
   /** Managed Chromium (`iab`); false disables it. */
@@ -90,6 +103,8 @@ export class BrowserService implements HostService {
   private clipboard: { entries: { mimeType: string; text?: string; base64?: string }[]; presentationStyle?: string }[] = [];
   private notifications: string[] = [];
   private lastMutated?: string;
+  private previews = new Map<string, PreviewTab>();
+  private dirtyPreviews = new Set<string>();
   private lastUsedBrowser?: string;
   private playwright = new Map<string, Playwright>();
 
@@ -138,15 +153,99 @@ export class BrowserService implements HostService {
     const key = this.lastMutated;
     this.lastMutated = undefined;
     const tab = key ? this.tabs.get(key) : undefined;
-    if (!tab || tab.closed) return;
-    try {
-      const shot = await Promise.race([tab.viewportScreenshot(), new Promise<never>((_, r) => setTimeout(() => r(new Error("timeout")), 10_000))]);
-      const tabs = [...this.tabs.entries()].filter(([, t]) => !t.closed).map(([k, t]) => ({ browserId: k.split("|")[0], id: t.ctx.tabId, title: t.title, url: t.url }));
-      ctx.setResponseMeta({ "tcu/browser": { tabs, screenshot: { tabId: tab.ctx.tabId, mimeType: "image/jpeg", data: shot } } });
-    } catch { /* UI-only; never fails the call */ }
+    const pending = [...this.dirtyPreviews].slice(-12);
+    this.dirtyPreviews.clear();
+    const viewer = this.opts.viewer;
+    const enabled = pending.length > 0 && !ctx.signal.aborted && viewer?.enabled();
+    let shot: string | undefined;
+    let shotURL: string | undefined;
+    if (tab && !tab.closed) {
+      try {
+        const preview = enabled && key ? this.previews.get(key) : undefined;
+        if (preview) {
+          const { browser, turn, tabId } = preview;
+          const committed = await browser.backend.getCommittedTabUrl({ ...this.params(turn), tabId }).catch(() => undefined);
+          shotURL = committed?.url;
+        }
+        shot = await Promise.race([tab.viewportScreenshot(), new Promise<never>((_, r) => setTimeout(() => r(new Error("timeout")), 10_000))]);
+        const tabs = [...this.tabs.entries()].filter(([, t]) => !t.closed).map(([k, t]) => ({ browserId: k.split("|")[0], id: t.ctx.tabId, title: t.title, url: t.url }));
+        ctx.setResponseMeta({ "tcu/browser": { tabs, screenshot: { tabId: tab.ctx.tabId, mimeType: "image/jpeg", data: shot } } });
+      } catch { /* UI-only; never fails the call */ }
+    }
+    if (!enabled || !viewer) return;
+    // Keep action order so the most recently used tab appears on top.
+    for (const id of pending) {
+      const preview = this.previews.get(id);
+      if (!preview || preview.turn.turnId !== ctx.turn.turnId || preview.turn.sessionId !== ctx.turn.sessionId) continue;
+      try {
+        const { browser: b, tabId, ticket, turn } = preview;
+        const params = this.params(turn);
+        const { tabs } = await b.backend.getTabs(params);
+        const target = tabs.find((t) => t.id === tabId);
+        if (!target?.url || !/^https?:/i.test(target.url)) continue;
+        this.permissions.check(target.url);
+        let data = id === key && target.url === shotURL ? shot : undefined;
+        if (b.info.family === "firefox") {
+          const result = await b.backend.executeUnhandledCommand({ ...params, capability: "firefox", command: "tab_screenshot",
+            args: { tab_id: tabId, expectedURL: target.url, denied: this.permissions.config().origins.denied } }) as { data: string };
+          data = result.data;
+        } else if (id !== key) {
+          data = await this.tabs.get(id)?.viewportScreenshot();
+        }
+        if (!data || data.length > 6_500_000 || ctx.signal.aborted || this.previews.get(id) !== preview) continue;
+        const { url } = await b.backend.getCommittedTabUrl({ ...params, tabId });
+        if (url !== target.url || this.previews.get(id) !== preview || ctx.signal.aborted) continue;
+        this.permissions.check(url);
+        const browserName = b.info.name.replace(/ \(Default\)$/, "");
+        const name = browserName + " · " + (target.title || new URL(url).hostname);
+        await viewer.send({ ticket, name, data }, turn);
+      } catch { /* A closed tab or unavailable viewer must never fail an action. */ }
+    }
+  }
+
+  private async retirePreview(key: string) {
+    const previous = this.previews.get(key);
+    this.dirtyPreviews.delete(key);
+    this.previews.delete(key);
+    if (!previous || !this.opts.viewer) return;
+    await this.opts.viewer.send({ ticket: previous.ticket, name: previous.browser.info.name }, previous.turn).catch(() => {});
+  }
+
+  private async trackPreview(b: BrowserEntry, tabId: string, turn: ExecContext["turn"], closed: boolean) {
+    const viewer = this.opts.viewer;
+    if (!viewer || !["iab", "extension", "dot"].includes(b.info.type)) return;
+    const key = this.tabKey(b.id, tabId);
+    if (closed) return this.retirePreview(key);
+    const previous = this.previews.get(key);
+    this.dirtyPreviews.delete(key);
+    if (viewer.enabled()) {
+      const ticket = previous?.turn.sessionId === turn.sessionId && previous.turn.turnId === turn.turnId ? previous.ticket : randomUUID();
+      this.previews.set(key, { ticket, browser: b, tabId, turn });
+      this.dirtyPreviews.add(key);
+    }
+  }
+
+  /** Only the host control socket exposes this action. */
+  async revealPreview(ticket: string) {
+    const entry = [...this.previews.values()].find((p) => p.ticket === ticket);
+    if (!entry) throw new Error("This preview has ended.");
+    const { browser: b, tabId, turn } = entry;
+    const params = this.params(turn);
+    const { tabs } = await b.backend.getTabs(params);
+    if (!tabs.some((t) => t.id === tabId) || this.previews.get(this.tabKey(b.id, tabId)) !== entry)
+      throw new Error("This tab is no longer available.");
+    await b.backend.executeUnhandledCommand({ ...params, capability: "viewer", command: "reveal", args: { tabId } });
+    // Preserve a tab the user brought forward through end-of-turn cleanup.
+    await b.backend.markTab({ ...params, tabId, status: "deliverable" });
   }
 
   async turnEnded(t: { sessionId: string; turnId: string }) {
+    for (const [id, p] of this.previews) {
+      if (p.turn.sessionId === t.sessionId && p.turn.turnId === t.turnId) {
+        this.previews.delete(id);
+        this.dirtyPreviews.delete(id);
+      }
+    }
     const key = `${t.sessionId}|${t.turnId}`;
     const browsers = this.touched.get(key) ?? new Set();
     this.touched.delete(key);
@@ -247,6 +346,7 @@ export class BrowserService implements HostService {
   private wire(b: BrowserEntry): BrowserEntry {
     b.backend.onEvent((e) => this.onBackendEvent(b, e));
     b.backend.onClose(() => {
+      for (const [key, entry] of this.previews) if (entry.browser === b) void this.retirePreview(key);
       for (const [k, t] of this.tabs) if (k.startsWith(`${b.id}|`)) { t.closed = true; this.tabs.delete(k); }
       if (!this.inProcess.includes(b.backend)) this.browsers.delete(b.id);
     });
@@ -263,6 +363,7 @@ export class BrowserService implements HostService {
       case "onCDPDetach": {
         const k = `${b.id}|${e.params.tabId}`;
         const t = this.tabs.get(k);
+        if (e.params.reason === "target_closed") void this.retirePreview(k);
         if (t && e.params.reason === "target_closed") { t.closed = true; this.tabs.delete(k); }
         break;
       }
@@ -284,6 +385,7 @@ export class BrowserService implements HostService {
         break;
       }
       case "onPageEvent": {
+        if (e.params.type === "closed") void this.retirePreview(this.tabKey(b.id, e.params.tabId));
         const m = /^popup:(.*)$/.exec(e.params.type);
         if (m) this.notifications.push(`Tab ${e.params.tabId} was opened by tab ${m[1]} and is now controlled by you (browser ${b.id}).`);
         break;
@@ -379,7 +481,11 @@ export class BrowserService implements HostService {
     this.assertDocsRead(type);
     if (UNSUPPORTED.has(type)) throw new Error(`${type} is not supported by Other Mouse.`);
     const result = await this.run(type, p, ctx);
-    if (MUTATING.test(type) && p.browser_id && p.tab_id && type !== "close_tab") this.lastMutated = this.tabKey(this.resolveBrowser(p.browser_id)?.id ?? p.browser_id, p.tab_id);
+    if (MUTATING.test(type) && p.browser_id && p.tab_id) {
+      const b = this.resolveBrowser(p.browser_id);
+      if (type !== "close_tab") this.lastMutated = this.tabKey(b?.id ?? p.browser_id, p.tab_id);
+      if (b && this.opts.viewer) await this.trackPreview(b, p.tab_id, ctx.turn, type === "close_tab");
+    }
     return result ?? {};
   }
 

@@ -54,7 +54,12 @@ enum ActivationFallback {
         let previous = NSWorkspace.shared.frontmostApplication?.processIdentifier
         let expected = ExpectedActivations.shared.begin(pid: pid, .intended)  // not undone by the focus guard
         defer { ExpectedActivations.shared.end(expected) }  // runs after the re-front below
-        defer { if let previous, previous != pid { SPI.setFront(pid: previous, options: 0x200 /* causedByUser */) } }
+        defer {
+            if let previous, previous != pid, NSWorkspace.shared.frontmostApplication?.processIdentifier == pid,
+               !ExpectedActivations.shared.handedOff(expected) {
+                SPI.setFront(pid: previous, options: 0x200 /* causedByUser */)
+            }
+        }
         guard SPI.setFront(pid: pid, windowID: window.windowID, options: 0x200) else { return }
         let app = AXUIElementCreateApplication(pid)
         func ready() -> Bool {

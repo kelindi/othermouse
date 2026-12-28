@@ -5,14 +5,22 @@ import TCUProtocol
 /// PiP viewer (`TCUViewerRequest`) and system-audio recording.
 public enum TCUViewerModule {
     /// Registers this target's request handlers. Called once by TCUService at startup.
-    public static func register(into router: RequestRouter) {
+    public static func register(into router: RequestRouter, revealTab: @escaping @Sendable (Int32, UUID) async -> Bool = { _, _ in false }) {
         AgentActivityHub.shared.add(ViewerController.shared)
         NotificationCenter.default.addObserver(forName: ConfigFile.didChange, object: nil, queue: .main) { _ in
             MainActor.assumeIsolated { ViewerController.shared.configChanged() }
         }
+        router.register(TCUBrowserPreviewRequest.self) { req, ctx in
+            if let session = ctx.turn?.conversationID {
+                await ViewerController.shared.preview(req, host: ctx.senderPID, session: session, reveal: revealTab)
+            }
+            return ComputerUseIPCEmptyResponse()
+        }
         router.register(TCUViewerRequest.self) { req, ctx in
             let app = ctx.app?.ref ?? req.app.flatMap(runningApp)
-            await ViewerController.shared.request(mode: req.mode, app: app)
+            var target = app
+            if target?.session == nil { target?.session = ctx.turn?.conversationID }
+            await ViewerController.shared.request(mode: req.mode, app: target)
             return ComputerUseIPCEmptyResponse()
         }
         router.register(ComputerUseIPCStartAudioRecordingRequest.self) { req, _ in

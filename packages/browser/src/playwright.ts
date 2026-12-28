@@ -163,7 +163,10 @@ export class Playwright {
         for (let w = window; w.frameElement; w = w.parent) { const fr = w.frameElement.getBoundingClientRect(); x += fr.left + w.frameElement.clientLeft; y += fr.top + w.frameElement.clientTop; }
         if (!force) { const hit = i.expectHitTarget({ x: r2.left + r2.width / 2, y: r2.top + r2.height / 2 }, this); if (hit !== "done") return { ok: false, reason: "intercepted:" + hit.hitTargetDescription }; }
         return { ok: true, x, y }; }`, [force, needEnabled]);
-      if (state.ok) return { frame, objectId, x: state.x!, y: state.y! };
+      if (state.ok) {
+        this.tab.ctx.moveMouse?.(state.x!, state.y!);
+        return { frame, objectId, x: state.x!, y: state.y! };
+      }
       if (Date.now() > deadline) {
         const m = await this.matches(frame, (await this.resolveFrames(selector)).selector);
         const kind = state.reason?.startsWith("intercepted") ? "intercepted" : "action_failed";

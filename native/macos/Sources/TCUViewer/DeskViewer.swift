@@ -6,14 +6,12 @@ import TCUActions
 import TCUOverlay
 import TCUProtocol
 
-// The desk viewer's AppKit pieces: the strip buttons, the footer, the input view over the video, the desk stream,
+// The desk viewer's AppKit pieces: the floating controls, the input view over the video, the desk stream,
 // the key capture while the user controls a desk app, and the demo art.
 
 // MARK: - Strip button
 
-/// A quiet button for the fogged strip (white on the fog): an SF symbol, optionally with a short label as a hairline
-/// capsule. 24 pt tall (the hit target), glyph 70 % white at rest and full on hover, a faint capsule fill on hover and a
-/// stronger one while pressed. Layer-drawn, so offscreen snapshots show it.
+/// A floating PiP control. The dark plate keeps the symbol legible over either appearance.
 final class StripButton: NSView {
     var onPress: (() -> Void)?
     var showsLabel = false { didSet { if showsLabel != oldValue { relayout() } } }
@@ -23,7 +21,7 @@ final class StripButton: NSView {
     private var hovering = false, pressed = false
 
     static let height: CGFloat = 24
-    private static let font = Brand.text(11.5, .medium)
+    private static let font = NSFont.systemFont(ofSize: 12, weight: .medium)
 
     init(symbol: String, label: String?, help: String) {
         self.symbol = symbol
@@ -67,6 +65,7 @@ final class StripButton: NSView {
 
     override func setFrameSize(_ newSize: NSSize) { super.setFrameSize(newSize); relayout() }
     override func viewDidChangeBackingProperties() { super.viewDidChangeBackingProperties(); relayout() }
+    override func viewDidChangeEffectiveAppearance() { super.viewDidChangeEffectiveAppearance(); relayout() }
 
     private func relayout() {
         CATransaction.begin(); CATransaction.setDisableActions(true); defer { CATransaction.commit() }
@@ -74,10 +73,9 @@ final class StripButton: NSView {
         let labelled = showsLabel && label != nil
         plate.frame = bounds
         plate.cornerRadius = bounds.height / 2
-        plate.borderWidth = labelled ? 0.5 : 0
-        plate.borderColor = CGColor(gray: 1, alpha: 0.28)
+        let fg = NSColor.white
         let config = NSImage.SymbolConfiguration(pointSize: labelled ? 11 : 12.5, weight: .regular)
-            .applying(.init(paletteColors: [.white]))
+            .applying(.init(paletteColors: [fg]))
         let image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?.withSymbolConfiguration(config)
         let gs = image?.size ?? .zero
         glyph.contents = image?.layerContents(forContentsScale: scale)
@@ -86,7 +84,7 @@ final class StripButton: NSView {
         glyph.frame = CGRect(x: gx.rounded(), y: ((bounds.height - gs.height) / 2).rounded(), width: gs.width, height: gs.height)
         text.isHidden = !labelled
         if labelled, let label {
-            let s = NSAttributedString(string: label, attributes: [.font: Self.font, .foregroundColor: NSColor.white])
+            let s = NSAttributedString(string: label, attributes: [.font: Self.font, .foregroundColor: fg])
             let ts = s.size()
             text.string = s
             text.contentsScale = scale
@@ -97,10 +95,9 @@ final class StripButton: NSView {
 
     private func restyle() {
         CATransaction.begin(); CATransaction.setAnimationDuration(0.12)
-        let labelled = showsLabel && label != nil
-        plate.backgroundColor = CGColor(gray: 1, alpha: pressed ? 0.26 : hovering ? 0.16 : labelled ? 0.08 : 0)
-        glyph.opacity = hovering || pressed ? 1 : 0.78
-        text.opacity = hovering || pressed ? 1 : 0.9
+        plate.backgroundColor = CGColor(gray: 0.055, alpha: pressed ? 0.94 : hovering ? 0.83 : 0.68)
+        plate.borderWidth = 0.5
+        plate.borderColor = CGColor(gray: 1, alpha: 0.28)
         CATransaction.commit()
     }
 
@@ -122,145 +119,11 @@ final class StripButton: NSView {
     override func accessibilityPerformPress() -> Bool { onPress?(); return true }
 }
 
-/// The app name in the strip: mono 11, white, one line, cut with an ellipsis only when the strip is narrow (the strip
-/// layout hides it before it gets shorter than a few characters). Layer-drawn like the buttons.
-final class StripTitle: NSView {
-    private let text = CATextLayer()
-    var string = "" { didSet { if string != oldValue { relayout(); setAccessibilityLabel(string) } } }
-
-    override init(frame: NSRect) {
-        super.init(frame: frame)
-        wantsLayer = true
-        layer?.addSublayer(text)
-        text.truncationMode = .end
-        text.isWrapped = false
-        setAccessibilityElement(true)
-        setAccessibilityRole(.staticText)
-    }
-    required init?(coder: NSCoder) { nil }
-
-    override var mouseDownCanMoveWindow: Bool { true }
-    override func hitTest(_ point: NSPoint) -> NSView? { nil }  // the strip drags the panel
-    override func setFrameSize(_ newSize: NSSize) { super.setFrameSize(newSize); relayout() }
-    override func viewDidChangeBackingProperties() { super.viewDidChangeBackingProperties(); relayout() }
-
-    private var attributed: NSAttributedString {
-        NSAttributedString(string: string, attributes: [.font: Brand.mono(11), .foregroundColor: NSColor.white])
-    }
-    /// The whole name's width (the strip shows it whole or not at all).
-    var fullWidth: CGFloat { string.isEmpty ? 0 : attributed.size().width }
-
-    private func relayout() {
-        CATransaction.begin(); CATransaction.setDisableActions(true); defer { CATransaction.commit() }
-        let s = attributed
-        let h = ceil(s.size().height)
-        text.string = s
-        text.contentsScale = window?.backingScaleFactor ?? 2
-        text.frame = CGRect(x: 0, y: ((bounds.height - h) / 2).rounded(), width: bounds.width, height: h)
-    }
-}
-
-// MARK: - Footer
-
-/// The desk footer: a slim bar under the video, part of the card whenever the app is on its desk (so hovering never
-/// shifts the video). It says what stepping in does and who has the mouse, and is itself the button: at rest a quiet
-/// "Click to use it yourself"; on hover it firms up; while the user controls the app it turns violet with "You’re in
-/// control · Esc to hand back" for as long as that lasts. The longest wording that fits is shown, down to a glyph and
-/// one word on the smallest card.
-final class DeskFooter: NSView {
-    static let height: CGFloat = 26
-    enum Look: Equatable { case rest, hover, controlling }
-    var onPress: (() -> Void)?
-    private(set) var look = Look.rest
-    private var app = ""
-    /// What it draws, hosted in the card's rounded clip (so the card keeps one outline); the view itself only takes
-    /// the clicks, the tooltip and VoiceOver.
-    let content = CALayer()
-    private let plate = CALayer(), rule = CALayer(), glyph = CALayer(), text = CATextLayer()
-
-    override init(frame: NSRect) {
-        super.init(frame: frame)
-        content.addSublayer(plate)
-        content.addSublayer(rule)
-        content.addSublayer(glyph)
-        content.addSublayer(text)
-        text.truncationMode = .none
-        setAccessibilityElement(true)
-        setAccessibilityRole(.button)
-        addTrackingArea(NSTrackingArea(rect: .zero, options: [.cursorUpdate, .activeAlways, .inVisibleRect], owner: self))
-    }
-    required init?(coder: NSCoder) { nil }
-
-    override var mouseDownCanMoveWindow: Bool { false }
-    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-    override func cursorUpdate(with event: NSEvent) { NSCursor.pointingHand.set() }
-    override func mouseUp(with event: NSEvent) {
-        if bounds.contains(convert(event.locationInWindow, from: nil)) { onPress?() }
-    }
-    override func accessibilityPerformPress() -> Bool { onPress?(); return true }
-    override func setFrameSize(_ newSize: NSSize) { super.setFrameSize(newSize); relayout(animated: false) }
-    override func viewDidChangeBackingProperties() { super.viewDidChangeBackingProperties(); relayout(animated: false) }
-    override var isHidden: Bool { didSet { content.isHidden = isHidden } }
-
-    func set(_ look: Look, app: String, animated: Bool) {
-        guard look != self.look || app != self.app else { return }
-        self.look = look
-        self.app = app
-        toolTip = look == .controlling ? DeskText.inControlHelp(app) : DeskText.useItHelp(app)
-        setAccessibilityLabel(look == .controlling ? DeskText.inControl[0] : DeskText.useIt[0])
-        setAccessibilityHelp(toolTip)
-        relayout(animated: animated)
-    }
-
-    private var dark: Bool { NSApp?.effectiveAppearance.isDark ?? false }
-
-    private static let font = Brand.mono(10, .medium)
-    static func words(_ look: Look) -> [String] { look == .controlling ? DeskText.inControl : DeskText.useIt }
-    static func widths(_ look: Look) -> [CGFloat] {
-        words(look).map { ceil(NSAttributedString(string: $0, attributes: [.font: font]).size().width) + 7 + 13 + 5 + 7 }
-    }
-
-    private func relayout(animated: Bool) {
-        CATransaction.begin()
-        CATransaction.setDisableActions(!animated)
-        CATransaction.setAnimationDuration(0.15)
-        CATransaction.setAnimationTimingFunction(CAMediaTimingFunction(name: .easeOut))
-        defer { CATransaction.commit() }
-        let scale = window?.backingScaleFactor ?? 2
-        let violet = ViewerPanel.ringColor
-        let bounds = CGRect(origin: .zero, size: self.bounds.size)
-        let paper = dark ? Brand.paperDark : Brand.paper
-        plate.frame = bounds
-        plate.backgroundColor = look == .controlling ? violet : paper.cgColor
-        rule.frame = CGRect(x: 0, y: bounds.height - 0.5, width: bounds.width, height: 0.5)
-        rule.backgroundColor = look == .controlling ? CGColor(gray: 1, alpha: 0) : (dark ? Brand.ruleDark : Brand.rule).cgColor
-        let fg: NSColor = look == .controlling ? .white
-            : look == .hover ? (dark ? Brand.lightFG : Brand.inkFG).nsColor : (dark ? Brand.muted : Brand.soft).nsColor
-        let words = Self.words(look)
-        let pick = FooterLayout.choose(width: bounds.width, widths: Self.widths(look)) ?? words.count - 1
-        let symbol = look == .controlling ? "escape" : "cursorarrow.click"
-        let image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
-            .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 11, weight: .medium).applying(.init(paletteColors: [fg])))
-        let gs = image?.size ?? CGSize(width: 12, height: 12)
-        let s = NSAttributedString(string: words[pick], attributes: [.font: Self.font, .foregroundColor: fg])
-        let ts = s.size()
-        let total = gs.width + 5 + ceil(ts.width)
-        let x0 = ((bounds.width - total) / 2).rounded()
-        glyph.contents = image?.layerContents(forContentsScale: scale)
-        glyph.contentsScale = scale
-        glyph.frame = CGRect(x: x0, y: ((bounds.height - gs.height) / 2).rounded(), width: gs.width, height: gs.height)
-        text.string = s
-        text.contentsScale = scale
-        text.frame = CGRect(x: x0 + gs.width + 5, y: ((bounds.height - ts.height) / 2).rounded() - 0.5, width: ceil(ts.width) + 1,
-                            height: ceil(ts.height))
-    }
-}
-
 // MARK: - Input over the video
 
 /// Sits over the video card. Not controlling: a click (no drag) takes control and a drag moves the panel, as dragging
 /// the video always did. Controlling: clicks, drags, scrolls and moves go to the app (ViewerPanel.videoEvent). The
-/// strip band at the top and the non-desk viewer pass straight through to the panel.
+/// controls float over the input view until control starts. A shared window passes clicks through to the panel.
 final class VideoInputView: NSView {
     weak var panel: ViewerPanel?
     private var down: NSEvent?
@@ -275,9 +138,9 @@ final class VideoInputView: NSView {
     private var active: Bool { panel?.canControl == true }
 
     override func hitTest(_ point: NSPoint) -> NSView? {
-        guard active, let panel else { return nil }
+        guard active else { return nil }
         let p = convert(point, from: superview)
-        guard bounds.contains(p), p.y < bounds.height - panel.stripHeight else { return nil }
+        guard bounds.contains(p) else { return nil }
         return self
     }
 

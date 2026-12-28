@@ -1,7 +1,9 @@
 // Managed Chromium backend (`iab`): an in-process Backend that launches Chrome for Testing
 // (or Chrome) with --remote-debugging-pipe and exposes its tabs through the backend method set.
 import { spawn, type ChildProcess } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync } from "node:fs";
+import { EXTENSION_DIR } from "../native-host/install.js";
+import { cursorColors } from "../native-host/host.js";
+import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import type { Readable, Writable } from "node:stream";
@@ -115,6 +117,8 @@ interface TabRecord {
   targetId: string;
   sessionId: string;
   ownerSession: string;
+  pointer?: Promise<void>;
+  pointerContext?: number;
   mark?: "handoff" | "deliverable";
   claimedBy?: string; // holder session
   url?: string;
@@ -236,6 +240,7 @@ export class ManagedChromium implements Backend {
       const tabId = this.bySession.get(sessionId);
       if (!tabId) return;
       const rec = this.tabs.get(tabId);
+      if (rec?.sessionId === sessionId && method === "Runtime.executionContextsCleared") rec.pointerContext = undefined;
       this.emit({ method: "onCDPEvent", params: { source: rec && rec.sessionId === sessionId ? { tabId } : { tabId, sessionId }, method, params } });
     }
   }
@@ -353,6 +358,10 @@ export class ManagedChromium implements Backend {
   async executeCdp(p: SessionParams & { target: CdpTarget; method: string; commandParams?: Record<string, unknown> }) {
     const cdp = await this.launch();
     const rec = this.tab(p.target.tabId);
+    if (p.method === "Input.dispatchMouseEvent") {
+      await rec.pointer;
+      if (p.commandParams?.type === "mousePressed") void this.pointerCommand(rec, "press()");
+    }
     if (p.method.startsWith("Input.")) await cdp.send("Emulation.setFocusEmulationEnabled", { enabled: true }, p.target.sessionId ?? rec.sessionId).catch(() => {});
     if (p.method === "Target.closeTarget" || p.method === "Page.close") {
       await cdp.send("Target.closeTarget", { targetId: rec.targetId });
@@ -370,6 +379,12 @@ export class ManagedChromium implements Backend {
 
   async executeUnhandledCommand(p: SessionParams & { capability: string; command: string; args: any }) {
     const cdp = await this.launch();
+    if (p.capability === "viewer" && p.command === "reveal") {
+      const tab = this.visibleTabs(p).find((t) => t.id === p.args.tabId);
+      if (!tab) throw new Error("This tab is no longer available.");
+      await this.setVisible(true, tab);
+      return {};
+    }
     if (p.capability === "visibility") {
       if (p.command === "get") return { visible: this.opts.headless ? false : this.visible };
       if (p.command === "set") { await this.setVisible(Boolean(p.args?.visible)); return {}; }
@@ -394,10 +409,10 @@ export class ManagedChromium implements Backend {
   }
   viewport?: { width: number; height: number };
 
-  private async setVisible(visible: boolean) {
+  private async setVisible(visible: boolean, selected?: TabRecord) {
     const cdp = this.cdp ?? (await this.launch());
     if (this.opts.headless) return;
-    const anyTab = [...this.tabs.values()][0];
+    const anyTab = selected ?? [...this.tabs.values()][0];
     const { targetInfos } = await cdp.send("Target.getTargets");
     const targetId = anyTab?.targetId ?? targetInfos.find((t: any) => t.type === "page")?.targetId;
     if (!targetId) return;
@@ -407,8 +422,32 @@ export class ManagedChromium implements Backend {
     this.visible = visible;
   }
 
-  moveMouse() {
-    // No in-page cursor overlay for the managed browser yet; the extension draws one.
+  private pointerSource?: string;
+
+  private async pointerCommand(rec: TabRecord, command: string) {
+    if (!rec.pointerContext || !this.cdp) return;
+    await this.cdp.send("Runtime.evaluate", { contextId: rec.pointerContext,
+      expression: "globalThis.otherMousePointer?." + command }, rec.sessionId).catch(() => {});
+  }
+
+  moveMouse(p: SessionParams & { tabId: string; x: number; y: number }) {
+    const rec = this.tab(p.tabId), cdp = this.cdp;
+    if (!cdp || !Number.isFinite(p.x) || !Number.isFinite(p.y)) return;
+    // Keep the drawing code in a separate world. A navigation destroys the old context.
+    rec.pointer = (async () => {
+      if (!rec.pointerContext) {
+        this.pointerSource ??= readFileSync(join(EXTENSION_DIR, "cursor.js"), "utf8");
+        const { executionContextId } = await cdp.send("Page.createIsolatedWorld",
+          { frameId: rec.targetId, worldName: "__othermouse_cursor__" }, rec.sessionId);
+        await cdp.send("Runtime.evaluate", { contextId: executionContextId, expression: this.pointerSource }, rec.sessionId);
+        rec.pointerContext = executionContextId;
+      }
+      let config = {};
+      try { config = JSON.parse(readFileSync(join(homedir(), ".tcu/config.json"), "utf8")); } catch {}
+      const colors = cursorColors(config);
+      const paint = { front: colors.cursorColor, trail: colors.trailColor, enabled: colors.cursorEnabled };
+      await this.pointerCommand(rec, 'move(' + p.x + ',' + p.y + ',' + JSON.stringify(paint) + ',' + this.visible + ')');
+    })().catch(() => { rec.pointerContext = undefined; });
   }
 
   async allowDownload(p: SessionParams & { tabId: string }) {
@@ -419,6 +458,10 @@ export class ManagedChromium implements Backend {
   async turnEnded(p: { session_id: string; turn_id: string }) {
     if (!this.cdp) return {};
     for (const rec of [...this.tabs.values()]) {
+      if (rec.ownerSession === p.session_id || rec.claimedBy === p.session_id) {
+        await rec.pointer;
+        await this.pointerCommand(rec, "cleanup()");
+      }
       if (this.key === "dot") {
         if (rec.claimedBy === p.session_id) rec.claimedBy = undefined;
         continue;

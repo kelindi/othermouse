@@ -59,7 +59,7 @@ public final class ExpectedActivations: @unchecked Sendable {
 
     public static let shared = ExpectedActivations()
 
-    private struct Entry { var pid: Int32?; var bundleID: String?; var kind: Kind; var until = Date.distantFuture }
+    private struct Entry { var pid: Int32?; var bundleID: String?; var kind: Kind; var handedOff = false; var until = Date.distantFuture }
     private let lock = NSLock()
     private var entries: [Int: Entry] = [:]
     private var next = 0
@@ -73,6 +73,16 @@ public final class ExpectedActivations: @unchecked Sendable {
             return Token(id: next)
         }
     }
+
+    /// A real switch or Bring Here supersedes any temporary focus acquired *before* it.
+    /// Only mark open scopes for this process, so the next background action still cleans up.
+    public func userSelected(pid: Int32) {
+        lock.withLock {
+            for id in entries.keys where entries[id]?.pid == pid { entries[id]?.handedOff = true }
+        }
+    }
+
+    public func handedOff(_ token: Token) -> Bool { lock.withLock { entries[token.id]?.handedOff == true } }
 
     /// An `.intended` scope still matches for `grace` seconds: the activation notification trails the call.
     public func end(_ token: Token, grace: TimeInterval = 1, now: Date = Date()) {

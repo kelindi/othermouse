@@ -81,6 +81,12 @@ export async function startControl(host: Host, dir = runDir()): Promise<{ record
       case "userResumed":
         host.userResumed();
         return {};
+      case "revealPreview": {
+        const browser = await host.getService("browser");
+        if (!browser.revealPreview || typeof params.ticket !== "string") throw new Error("Unknown preview");
+        await browser.revealPreview(params.ticket);
+        return {};
+      }
       case "mcpappsOpen": {
         const browser = await host.getService("browser");
         if (!browser.mcpappsOpen) throw new Error("mcpapps is not available in this build");

@@ -47,16 +47,22 @@ cards via `ui.titleCards`, …) lives in `~/.tcu/config.json` (only values you c
 
 Desks (macOS; the last onboarding step and Settings → Desks turn them on or off): `"desks": {"enabled": true}` in `~/.tcu/config.json` (or `TCU_DESKS=1` for the
 driver) gives each conversation its own desk, a headless Retina (2x) virtual display that holds the windows of the apps
-its agent launches ("Calculator is on Claude's desk"; `Sources/TCUDesk`, user-visible strings in `DeskText`). A keeper
-holds every window of a desk app on its desk (closely for 10 s after a launch, then every 0.5 s) unless the user
-brought it here, the only thing that does. While the agent works, the viewer shows the app from its desk (one window
-cropped tight; several of the agent's windows together; never the desk's wallpaper or menu bar) with "Bring here" /
-"Send back" in its hover strip and a footer, "Click to use it yourself": a click on the video or footer takes control
-(violet ring and footer, "You’re in control · Esc to hand back"), clicks, scrolls and keys then go to the app (a session
-key tap keeps them from the user's front app), agents' actions on it wait in the gate, and Esc (swallowed: it neither
-reaches the app nor stops agents), the footer or the pointer leaving gives it back. The status menu lists
-"Bring <App> Here" / "Send <App> to Its Desk" under the app; `TCUClient desks [list | here <app> | back <app>]` does
-the same from a terminal. `TCU_DESK_TRACE=1` logs what the desk manager does.
+its agent launches ("Calculator is on Claude's desk"; `Sources/TCUDesk`, user-visible strings in `DeskText`). The keeper checks for stray
+windows every 0.1 s for the first 10 s, then every second. A ⌘Tab or Dock switch brings a desk app onto the main
+display. The expanded viewer and status menu also offer **Bring here** for both desk and shared apps. For shared
+apps this raises the existing window in place. Desk moves are checked against the on-screen window list before
+**Send back** replaces **Bring here**.
+
+Hover over the preview to see its controls. Use the arrows to switch cards or click the name to pick an app or tab.
+The selected card stays in front as other apps update. Closing a card hides it for this turn.
+Click a desk preview to control it. A blue ring appears and the agent's native actions on that app wait.
+Press Esc or move the pointer away to give control back.
+
+On a Mac with the viewer running, browser cards show the latest viewport after each batch of actions. **Bring here**
+opens that tab in its browser and keeps it open after the turn. The local viewer holds thumbnails in memory.
+Chrome, Firefox and managed Chromium draw the agent pointer on the page without moving your Mac pointer.
+The command `TCUClient desks [list | here <app> | back <app>]` manages desk placement from a terminal.
+`TCU_DESK_TRACE=1` logs what the desk manager does.
 
 ## Platforms
 

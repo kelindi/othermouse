@@ -3,7 +3,7 @@ import TCUOverlay
 import TCUProtocol
 
 /// Listen-only session event tap for app-switching keys (FocusGuard). Enabled only while a
-/// session exists. Needs Accessibility (not Input Monitoring) because it is listen-only.
+/// session, launch or desk exists. Needs Accessibility (not Input Monitoring) because it is listen-only.
 public enum InputMonitor {
     nonisolated(unsafe) private static var tap: CFMachPort?
     /// Uptime of the user's last app-switching key: a ⌘/⌃/⌥ shortcut (⌘Tab's Tab, launcher hotkeys), Return/Enter
@@ -11,11 +11,28 @@ public enum InputMonitor {
     nonisolated(unsafe) private static var lastSwitchKey: TimeInterval = -.infinity
     nonisolated(unsafe) private static var commandDown = false
 
+    nonisolated(unsafe) private static var switching = false
+    nonisolated(unsafe) private static var lastAppSwitch: TimeInterval = -.infinity
+    nonisolated(unsafe) private static var enabled = false
+    /// A single switch can select one app. Do not let another app that activates itself
+    /// immediately afterwards inherit the user's gesture.
+    static func takeAppSwitch() -> TimeInterval {
+        defer { lastAppSwitch = -.infinity; switching = false }
+        return ProcessInfo.processInfo.systemUptime - lastAppSwitch
+    }
+
     static var secondsSinceSwitchKey: TimeInterval { ProcessInfo.processInfo.systemUptime - lastSwitchKey }
 
     /// Call on the main thread whenever the session count changes.
     @MainActor
     public static func setActive(_ active: Bool) {
+        enabled = active
+        if !active {
+            commandDown = false
+            switching = false
+            lastAppSwitch = -.infinity
+            lastSwitchKey = -.infinity
+        }
         if active && tap == nil { install() }
         if let tap { CGEvent.tapEnable(tap: tap, enable: active) }
     }
@@ -24,7 +41,7 @@ public enum InputMonitor {
     private static func install() {
         let types: [CGEventType] = [.keyDown, .flagsChanged]
         let mask = types.reduce(CGEventMask(0)) { $0 | (1 << $1.rawValue) }
-        guard let port = CGEvent.tapCreate(tap: .cgSessionEventTap, place: .tailAppendEventTap, options: .listenOnly,
+        guard let port = CGEvent.tapCreate(tap: .cgSessionEventTap, place: .headInsertEventTap, options: .listenOnly,
                                            eventsOfInterest: mask, callback: callback, userInfo: nil) else { return }
         let source = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, port, 0)
         CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
@@ -34,18 +51,27 @@ public enum InputMonitor {
     private static let callback: CGEventTapCallBack = { _, type, event, _ in
         let pass = Unmanaged.passUnretained(event)
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
-            if let tap = InputMonitor.tap, !PolicyEngine.shared.activeSessions.isEmpty { CGEvent.tapEnable(tap: tap, enable: true) }
+            if let tap = InputMonitor.tap, enabled { CGEvent.tapEnable(tap: tap, enable: true) }
             return pass
         }
         // Physical iff not sourced by our own process (HID events carry 0, ours carry getpid()).
         guard event.getIntegerValueField(.eventSourceUnixProcessID) != Int64(getpid()) else { return pass }
         if type == .flagsChanged {
             let down = event.flags.contains(.maskCommand)
-            if commandDown && !down { lastSwitchKey = ProcessInfo.processInfo.systemUptime }
+            if commandDown && !down {
+                lastSwitchKey = ProcessInfo.processInfo.systemUptime
+                if switching { lastAppSwitch = lastSwitchKey }
+                switching = false
+            }
             commandDown = down
             return pass
         }
         let code = event.getIntegerValueField(.keyboardEventKeycode)
+        if type == .keyDown, code == 48, event.flags.contains(.maskCommand) {
+            switching = true
+            commandDown = true
+            lastAppSwitch = ProcessInfo.processInfo.systemUptime
+        } else if code == 53 { switching = false; lastAppSwitch = -.infinity }
         if type == .keyDown, !event.flags.intersection([.maskCommand, .maskControl, .maskAlternate]).isEmpty || code == 36 || code == 76 {
             lastSwitchKey = ProcessInfo.processInfo.systemUptime
         }

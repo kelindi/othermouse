@@ -1,9 +1,10 @@
 // Firefox WebExtension. Only tabs claimed or created by the requesting session accept actions.
 const leases = new Map();
+let colors;
+const clearPointer = id => browser.tabs.sendMessage(id, { command: "clearPointer" }, { frameId: 0 }).catch(() => {});
 const web = url => /^https?:\/\//i.test(url);
 const info = tab => ({ id: String(tab.id), url: tab.url, title: tab.title });
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-browser.tabs.onRemoved.addListener(id => leases.delete(id));
 function lease(id, session) {
   const entry = leases.get(id);
   if (!entry || entry.session !== session) throw new Error("Claim this Firefox tab first.");
@@ -38,8 +39,8 @@ async function action(session, command, p) {
     } else {
       if (command !== "playwright_dom_snapshot" && !command.startsWith("playwright_locator_")) throw new Error("Unsupported Firefox action.");
       const [probe] = await browser.scripting.executeScript({ target: { tabId: id }, func: () => !!globalThis.otherMouseReady });
-      if (!probe?.result) await browser.scripting.executeScript({ target: { tabId: id }, files: ["selectors.js", "content.js"] });
-      const reply = await browser.tabs.sendMessage(id, { command, p }, { frameId: 0 });
+      if (!probe?.result) await browser.scripting.executeScript({ target: { tabId: id }, files: ["selectors.js", "cursor.js", "content.js"] });
+      const reply = await browser.tabs.sendMessage(id, { command, p, colors }, { frameId: 0 });
       if (reply.error) throw new Error(reply.error);
       return reply.result;
     }
@@ -82,11 +83,19 @@ async function handle(method, p) {
     case "nameSession": return {};
     case "getCommittedTabUrl": lease(id, session); return { url: (await browser.tabs.get(id)).url };
     case "executeUnhandledCommand":
+      if (p.capability === "viewer" && p.command === "reveal") {
+        const tabId = Number(p.args.tabId);
+        lease(tabId, session);
+        const tab = await browser.tabs.update(tabId, { active: true });
+        await browser.windows.update(tab.windowId, { focused: true });
+        return {};
+      }
       if (p.capability === "firefox") return action(session, p.command, p.args);
       break;
     case "turnEnded":
       for (const [key, entry] of leases) {
         if (entry.session !== session) continue;
+        await clearPointer(key);
         if (entry.mark === "handoff") { entry.mark = undefined; continue; }
         leases.delete(key);
         if (entry.created && !entry.mark) await browser.tabs.remove(key).catch(() => {});
@@ -101,7 +110,15 @@ async function connect() {
   const { extensionInstanceId = crypto.randomUUID() } = await browser.storage.local.get("extensionInstanceId");
   await browser.storage.local.set({ extensionInstanceId });
   const port = browser.runtime.connectNative("com.othermouse.browser");
+  const onRemoved = tabId => {
+    if (leases.delete(tabId)) port.postMessage({ type: "event", message: {
+      jsonrpc: "2.0", method: "onPageEvent", params: { tabId: String(tabId), type: "closed" },
+    } });
+  };
+  browser.tabs.onRemoved.addListener(onRemoved);
   port.onDisconnect.addListener(() => {
+    browser.tabs.onRemoved.removeListener(onRemoved);
+    for (const id of leases.keys()) void clearPointer(id);
     leases.clear();
     browser.alarms.create("retry", { delayInMinutes: 0.5 });
   });
@@ -116,6 +133,7 @@ async function connect() {
       chunks.delete(id);
       msg = JSON.parse(await new Blob(parts).text());
     }
+    if (msg.type === "config") { colors = { front: msg.cursorColor, trail: msg.trailColor, enabled: msg.cursorEnabled }; return; }
     if (msg.type === "ping") return port.postMessage({ type: "pong" });
     if (msg.type !== "rpc" || !msg.message.method) return;
     const { method, params, id } = msg.message;

@@ -182,7 +182,7 @@ extension TCUPolicyModule {
         }
 
         // 4. Bring Here / Send Back.
-        desks.bringHere(pid: pid)
+        await desks.bringHere(pid: pid)
         await sleep(0.8)
         check(Self.frames(pid).filter(\.1).allSatisfy { Self.onUserDisplay($0.0) }, "Bring Here: windows on the user's display")
         check(!desks.deskPIDs.contains(pid), "Bring Here: no longer bounced")

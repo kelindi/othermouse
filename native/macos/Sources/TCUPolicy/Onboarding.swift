@@ -131,6 +131,33 @@ enum BrowserBridge {
     /// Where `install chrome` copies the extension (Chrome's Load unpacked picker can't open an .app bundle).
     static let copiedExtension = "Library/Application Support/Other Mouse/extension"
 
+    /// Build 16 loaded unpacked scripts from Application Support. Refresh just those scripts
+    /// on upgrade, preserving the browser registration, manifest, and Firefox selector engine.
+    static func upgradeBrowserScripts(home: URL, resources: URL) {
+        let chrome = resources.appendingPathComponent("extension")
+        let firefox = resources.appendingPathComponent("cli/node_modules/@tcu/browser/firefox")
+        let folder = home.appendingPathComponent(copiedExtension).deletingLastPathComponent()
+        for (source, name) in [(chrome, "extension"), (firefox, "firefox")] {
+            let target = folder.appendingPathComponent(name)
+            guard target.resolvingSymlinksInPath().standardizedFileURL == target.standardizedFileURL,
+                  let manifest = try? Data(contentsOf: source.appendingPathComponent("manifest.json")),
+                  (try? Data(contentsOf: target.appendingPathComponent("manifest.json"))) == manifest,
+                  let previous = try? String(contentsOf: target.appendingPathComponent("background.js"), encoding: .utf8),
+                  !previous.contains("\"cursor.js\""),
+                  let cursor = try? Data(contentsOf: chrome.appendingPathComponent("cursor.js")),
+                  let content = try? Data(contentsOf: source.appendingPathComponent("content.js")),
+                  let background = try? Data(contentsOf: source.appendingPathComponent("background.js")) else { continue }
+            do {
+                // Write the loader last. An interrupted migration retries on the next launch.
+                try cursor.write(to: target.appendingPathComponent("cursor.js"), options: .atomic)
+                try content.write(to: target.appendingPathComponent("content.js"), options: .atomic)
+                try background.write(to: target.appendingPathComponent("background.js"), options: .atomic)
+            } catch {
+                NSLog("Could not update Other Mouse browser scripts for \(name): \(error.localizedDescription)")
+            }
+        }
+    }
+
     /// The host is registered with any of the browsers.
     static func installed(home: URL) -> Bool {
         roots.contains {

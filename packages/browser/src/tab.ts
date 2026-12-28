@@ -675,6 +675,7 @@ export class TabController {
     if (!ok) {
       // Fall back to a real click on the element, then re-verify.
       const p = await this.clickPoint(index, el, obj);
+      this.ctx.moveMouse?.(p.x, p.y);
       await this.mouse("mouseMoved", p.x, p.y);
       await this.mouse("mousePressed", p.x, p.y, { button: "left", buttons: 1, clickCount: 1 });
       await this.mouse("mouseReleased", p.x, p.y, { button: "left", buttons: 0, clickCount: 1 });
@@ -851,15 +852,18 @@ export class TabController {
         return this.mouse("mouseMoved", p.x, p.y, { modifiers: mods(p.keys) });
       case "scroll":
         await this.checkPoint(p.x, p.y);
+        this.ctx.moveMouse?.(p.x, p.y);
         await this.mouse("mouseMoved", p.x, p.y);
         return this.mouse("mouseWheel", p.x, p.y, { deltaX: p.scroll_x, deltaY: p.scroll_y, modifiers: mods(p.keys) });
       case "drag": {
         const path: { x: number; y: number }[] = p.path;
         if (path.length < 2) throw new TabError("Drag path needs at least two points.");
+        this.ctx.moveMouse?.(path[0]!.x, path[0]!.y);
         await this.mouse("mouseMoved", path[0]!.x, path[0]!.y);
         await this.mouse("mousePressed", path[0]!.x, path[0]!.y, { button: "left", buttons: 1, clickCount: 1, modifiers: mods(p.keys) });
         for (const pt of path.slice(1)) await this.mouse("mouseMoved", pt.x, pt.y, { button: "left", buttons: 1, modifiers: mods(p.keys) });
         const last = path.at(-1)!;
+        this.ctx.moveMouse?.(last.x, last.y);
         return this.mouse("mouseReleased", last.x, last.y, { button: "left", buttons: 0, clickCount: 1, modifiers: mods(p.keys) });
       }
       case "type":

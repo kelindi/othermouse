@@ -126,7 +126,7 @@ function onPortMessage(msg) {
   }
   if (msg.type === "ping") return send({ type: "pong" });
   // Cursor colors from the native host (~/.tcu/config.json: cursor.color, and cursor.trailColor when fixed).
-  if (msg.type === "config") return void (cursorColors = { front: msg.cursorColor, trail: msg.trailColor });
+  if (msg.type === "config") return void (cursorColors = { front: msg.cursorColor, trail: msg.trailColor, enabled: msg.cursorEnabled });
   if (msg.type === "rpc") return void onRpc(msg.client, msg.message);
 }
 
@@ -244,7 +244,7 @@ async function addLease(p, tabId, origin) {
 }
 
 async function injectMonitor(tabId) {
-  await chrome.scripting.executeScript({ target: { tabId, allFrames: true }, files: ["content.js"] }).catch(() => {});
+  await chrome.scripting.executeScript({ target: { tabId, allFrames: true }, files: ["cursor.js", "content.js"] }).catch(() => {});
 }
 
 async function lastNormalWindow() {
@@ -481,6 +481,12 @@ const methods = {
   },
 
   async executeUnhandledCommand(p) {
+    if (p.capability === "viewer" && p.command === "reveal") {
+      const { tabId } = lease(p.session_id, p.args.tabId);
+      const tab = await chrome.tabs.update(tabId, { active: true });
+      await chrome.windows.update(tab.windowId, { focused: true });
+      return {};
+    }
     if (p.capability === "viewport") {
       const mine = leases.filter((l) => l.sessionId === p.session_id && attached.has(l.tabId));
       if (p.command === "set") {
